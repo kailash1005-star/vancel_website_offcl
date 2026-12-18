@@ -1,4 +1,10 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Shield, Server, Database, ShieldCheck, CloudOff } from 'lucide-react';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export type StackVariant = 'sovereign' | 'external' | 'private-ai' | 'data-engineering' | 'ai-safety';
 
@@ -15,7 +21,54 @@ const VARIANT_IMAGES: Partial<Record<StackVariant, string>> = {
 };
 
 export function SpatialGlassStack({ variant, tiltDirection = 'left' }: SpatialGlassStackProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const backPlaneRef = useRef<HTMLDivElement>(null);
+  const frontPlaneRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
   const bgImage = VARIANT_IMAGES[variant];
+
+  useEffect(() => {
+    if (reducedMotion || !wrapRef.current) return;
+    const ctx = gsap.context(() => {
+      if (backPlaneRef.current) {
+        gsap.fromTo(
+          backPlaneRef.current,
+          { x: 14, y: -8 },
+          {
+            x: 34,
+            y: -20,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: wrapRef.current,
+              start: 'top 85%',
+              end: 'bottom 20%',
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
+      if (frontPlaneRef.current) {
+        gsap.fromTo(
+          frontPlaneRef.current,
+          { x: -10, y: 6 },
+          {
+            x: -28,
+            y: 16,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: wrapRef.current,
+              start: 'top 85%',
+              end: 'bottom 20%',
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+    }, wrapRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
   const rotationClass =
     tiltDirection === 'left'
       ? '[transform:rotateY(-16deg)_rotateX(7deg)]'
@@ -24,14 +77,15 @@ export function SpatialGlassStack({ variant, tiltDirection = 'left' }: SpatialGl
         : '[transform:rotateY(-6deg)_rotateX(5deg)]';
 
   return (
-    <div className="relative w-full py-6 md:py-10 [perspective:1400px] select-none">
+    <div ref={wrapRef} className="relative w-full py-6 md:py-10 [perspective:1400px] select-none">
       <div
         className={`relative mx-auto w-full max-w-[520px] aspect-[16/11] transition-transform duration-700 ease-expo [transform-style:preserve-3d] ${rotationClass}`}
       >
         {/* BACK GLASS PLANE (Z = -56px) */}
         <div
+          ref={backPlaneRef}
           aria-hidden="true"
-          className="absolute inset-0 rounded-2xl border border-white/15 bg-white/[0.02] [transform:translateZ(-56px)_translateX(26px)_translateY(-14px)] transition-transform duration-700 ease-expo"
+          className="absolute inset-0 rounded-2xl border border-white/15 bg-white/[0.03] [transform:translateZ(-56px)]"
         >
           <div className="absolute top-3 right-4 font-mono text-[10px] tracking-widest text-white/30">
             LAYER 03 // INFRASTRUCTURE
@@ -176,8 +230,9 @@ export function SpatialGlassStack({ variant, tiltDirection = 'left' }: SpatialGl
 
         {/* FRONT VECTOR CONTOUR & PIPELINE WIRE OVERLAY (Z = +68px) */}
         <div
+          ref={frontPlaneRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-2xl border border-white/30 [transform:translateZ(68px)_translateX(-18px)_translateY(10px)] transition-transform duration-700 ease-expo overflow-hidden"
+          className="pointer-events-none absolute inset-0 rounded-2xl border border-white/30 [transform:translateZ(68px)] overflow-hidden"
         >
           <svg
             viewBox="0 0 480 330"

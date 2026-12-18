@@ -62,6 +62,43 @@ export function App() {
           }
         );
       });
+
+      // Creative non-hiding section seam transitions (chamfered clip-path + depth settle on entry)
+      gsap.utils.toArray<HTMLElement>('.seam-chamfer-entry').forEach((sec) => {
+        gsap.fromTo(
+          sec,
+          {
+            clipPath: 'polygon(0 44px, 100% 0, 100% 100%, 0 100%)',
+          },
+          {
+            clipPath: 'polygon(0 0px, 100% 0, 100% 100%, 0 100%)',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sec,
+              start: 'top 95%',
+              end: 'top 45%',
+              scrub: 0.5,
+            },
+          }
+        );
+      });
+
+      gsap.utils.toArray<HTMLElement>('.seam-scale-entry').forEach((sec) => {
+        gsap.fromTo(
+          sec,
+          { scale: 0.96, transformOrigin: 'center top' },
+          {
+            scale: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sec,
+              start: 'top 95%',
+              end: 'top 55%',
+              scrub: 0.5,
+            },
+          }
+        );
+      });
     });
 
     return () => {
@@ -84,14 +121,28 @@ export function App() {
 
       <main id="main-content" ref={mainRef} className="relative">
         <HeroSection />
-        <TrustStripSection />
-        <ProblemSection />
-        <GuideSection />
+        <div className="seam-chamfer-entry">
+          <TrustStripSection />
+        </div>
+        <div className="seam-scale-entry">
+          <ProblemSection />
+        </div>
+        <div className="seam-chamfer-entry">
+          <GuideSection />
+        </div>
         <PillarsSection />
-        <PlanSection />
-        <SuccessSection />
-        <CaseStudyTeaserSection />
-        <ResearchTeaserSection />
+        <div className="seam-chamfer-entry">
+          <PlanSection />
+        </div>
+        <div className="seam-scale-entry">
+          <SuccessSection />
+        </div>
+        <div className="seam-chamfer-entry">
+          <CaseStudyTeaserSection />
+        </div>
+        <div className="seam-scale-entry">
+          <ResearchTeaserSection />
+        </div>
         <ClosingCtaSection />
       </main>
 

@@ -113,8 +113,10 @@ export function ResearchTeaserSection() {
       {/* Centered editorial core */}
       <div className="relative z-10 max-w-site mx-auto px-6 md:px-10 text-center flex flex-col items-center">
         <h2 className="research-reveal font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.65rem,5.4vw,4.75rem)] leading-[1.02] max-w-[18ch]">
-          {RESEARCH_COPY.heading}
+          Thinking that goes{' '}
+          <span className="text-[#93C5FD]">beyond the pitch.</span>
         </h2>
+        <span className="sr-only">{RESEARCH_COPY.heading}</span>
 
         <p className="research-reveal mt-7 text-lg md:text-xl leading-[1.7] text-slate-200 max-w-[50ch]">
           {RESEARCH_COPY.body}
