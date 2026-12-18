@@ -129,24 +129,24 @@ export function PlanSection() {
                 data-parallax={idx % 2 === 0 ? '-12' : '16'}
                 onMouseEnter={() => setActiveStep(idx)}
                 style={{ clipPath: media.clipPath }}
-                className={`plan-step group relative overflow-hidden bg-[#06070A] p-8 md:p-10 flex flex-col justify-between transition-all duration-500 ${media.spanClass} ${media.offsetClass} ${media.heightClass}`}
+                className={`plan-step group relative overflow-hidden bg-[#1E293B] p-8 md:p-10 flex flex-col justify-between transition-all duration-500 ${media.spanClass} ${media.offsetClass} ${media.heightClass}`}
               >
                 {/* Step architectural photograph */}
                 <img
                   src={media.image}
                   alt={media.alt}
                   loading="lazy"
-                  className={`pointer-events-none absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
+                  className={`pointer-events-none absolute inset-0 w-full h-full object-cover brightness-125 contrast-105 transition-all duration-700 ${
                     isActive
-                      ? 'opacity-45 scale-100'
-                      : 'opacity-25 scale-105 group-hover:opacity-40 group-hover:scale-100'
+                      ? 'opacity-85 scale-100'
+                      : 'opacity-70 scale-105 group-hover:opacity-85 group-hover:scale-100'
                   }`}
                 />
 
-                {/* Deep editorial gradient for guaranteed contrast */}
+                {/* Mild bottom-weighted slate gradient so imagery stays visible while text stays crisp */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06070A] via-[#06070A]/75 to-black/40"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/35 to-transparent"
                 />
 
                 {/* Subtle rigid perimeter inner frame */}

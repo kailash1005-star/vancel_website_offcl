@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
-import { HERO_COPY } from '../content/homepage';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, ChevronDown, Factory, HeartPulse, Landmark } from 'lucide-react';
+import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
 import { SPLINE_SCENES } from '../config/spline';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -35,6 +35,8 @@ const HERO_SLIDES = [
     alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
   },
 ] as const;
+
+const TRUST_ICONS = [Landmark, HeartPulse, Building2, Factory];
 
 const DECK_BEHIND_CARDS = [
   {
@@ -75,6 +77,7 @@ export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const deckBundleRef = useRef<HTMLDivElement>(null);
   const frontCardRef = useRef<HTMLDivElement>(null);
+  const nextSectionCardRef = useRef<HTMLDivElement>(null);
   const deckShadowRef = useRef<HTMLDivElement>(null);
   const bgStageRef = useRef<HTMLDivElement>(null);
   const midgroundRef = useRef<HTMLDivElement>(null);
@@ -167,15 +170,25 @@ export function HeroSection() {
       mm.add('(min-width: 1024px)', () => {
         if (!deckBundleRef.current || !frontCardRef.current || !deckShadowRef.current) return;
 
+        const setDeckNavHidden = (hidden: boolean) => {
+          window.dispatchEvent(new CustomEvent('vancel:deck-nav', { detail: { hidden } }));
+        };
+
         const deckTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
             start: 'top top',
-            end: '+=160%',
+            end: '+=200%',
             pin: true,
             pinSpacing: true,
             scrub: 0.8,
             anticipatePin: 1,
+            onUpdate: (self) => {
+              const inDeck = self.progress > 0.03 && self.progress < 0.88;
+              setDeckNavHidden(inDeck);
+            },
+            onLeave: () => setDeckNavHidden(false),
+            onLeaveBack: () => setDeckNavHidden(false),
           },
         });
 
@@ -189,7 +202,7 @@ export function HeroSection() {
               rotateX: 7,
               x: -55,
               y: -15,
-              duration: 0.5,
+              duration: 0.38,
               ease: 'power2.inOut',
             },
             0
@@ -198,7 +211,7 @@ export function HeroSection() {
             frontCardRef.current,
             {
               borderRadius: '24px',
-              duration: 0.4,
+              duration: 0.34,
               ease: 'power2.inOut',
             },
             0
@@ -207,44 +220,77 @@ export function HeroSection() {
             '.deck-behind-card',
             {
               opacity: 1,
-              duration: 0.35,
-              stagger: 0.05,
+              duration: 0.3,
+              stagger: 0.04,
               ease: 'power2.out',
             },
-            0.1
+            0.08
           )
           .to(
             deckShadowRef.current,
             {
               opacity: 0.65,
               scale: 1,
-              duration: 0.45,
+              duration: 0.35,
               ease: 'power2.out',
             },
             0.08
           )
-          // Phase 2: Peel the Hero card away to reveal the next card in the deck
+          // Phase 2: Peel Hero card cleanly off to the left
           .to(
             frontCardRef.current,
             {
-              xPercent: -125,
-              rotateY: -28,
+              xPercent: -135,
+              rotateY: -32,
               opacity: 0,
-              duration: 0.45,
+              duration: 0.34,
               ease: 'power2.in',
             },
-            0.55
+            0.4
+          )
+          // Phase 3: Pull the next section card forward and expand to full viewport
+          .to(
+            nextSectionCardRef.current,
+            {
+              z: 0,
+              x: 0,
+              y: 0,
+              borderRadius: '0px',
+              duration: 0.38,
+              ease: 'power2.out',
+            },
+            0.6
+          )
+          .to(
+            '.deck-tail-card',
+            {
+              opacity: 0,
+              duration: 0.25,
+              ease: 'power2.out',
+            },
+            0.62
+          )
+          .to(
+            deckShadowRef.current,
+            {
+              opacity: 0,
+              duration: 0.25,
+              ease: 'power2.out',
+            },
+            0.62
           )
           .to(
             deckBundleRef.current,
             {
-              rotateY: -10,
-              scale: 0.72,
-              x: -20,
-              duration: 0.45,
-              ease: 'power2.out',
+              scale: 1,
+              rotateY: 0,
+              rotateX: 0,
+              x: 0,
+              y: 0,
+              duration: 0.4,
+              ease: 'power2.inOut',
             },
-            0.55
+            0.62
           );
       });
     }, sectionRef);
@@ -277,26 +323,62 @@ export function HeroSection() {
         className="relative w-full h-[100svh] [transform-style:preserve-3d] will-change-transform"
       >
         {/* Behind Cards in the Deck (Sections 02..05 stacked in Z-depth) */}
-        {DECK_BEHIND_CARDS.map((card, idx) => (
-          <div
-            key={card.index}
-            aria-hidden="true"
-            style={{
-              transform: `translateZ(${card.zOffset}px) translateX(${card.xOffset}px) translateY(${card.yOffset}px)`,
-              zIndex: 10 - idx,
-            }}
-            className={`deck-behind-card hidden lg:flex opacity-0 absolute inset-0 rounded-3xl border p-14 flex-col justify-between shadow-[0_30px_70px_-20px_rgba(15,23,42,0.3)] ${card.bg}`}
-          >
-            <div className="flex items-center justify-between font-mono text-xs tracking-widest opacity-70">
-              <span>{card.index} // VANCEL</span>
-              <span>SECTION PREVIEW</span>
+        {DECK_BEHIND_CARDS.map((card, idx) => {
+          const isNextSection = idx === 0;
+          return (
+            <div
+              key={card.index}
+              ref={isNextSection ? nextSectionCardRef : undefined}
+              aria-hidden="true"
+              style={{
+                transform: `translateZ(${card.zOffset}px) translateX(${card.xOffset}px) translateY(${card.yOffset}px)`,
+                zIndex: 10 - idx,
+              }}
+              className={`deck-behind-card ${
+                isNextSection ? '' : 'deck-tail-card'
+              } hidden lg:flex opacity-0 absolute inset-0 rounded-3xl border p-14 flex-col justify-between shadow-[0_30px_70px_-20px_rgba(15,23,42,0.3)] ${card.bg}`}
+            >
+              <div className="flex items-center justify-between font-mono text-xs tracking-widest opacity-70">
+                <span>{card.index} // VANCEL</span>
+                <span>{isNextSection ? 'NEXT SECTION' : 'SECTION PREVIEW'}</span>
+              </div>
+
+              <div className="my-auto max-w-site w-full mx-auto">
+                <p className="font-display text-4xl xl:text-5xl font-semibold tracking-[-0.03em] max-w-[24ch] leading-[1.06]">
+                  {card.title}
+                </p>
+
+                {isNextSection && (
+                  <div className="mt-12 grid grid-cols-4 border border-slate-300 gap-px bg-slate-300">
+                    {TRUST_STRIP_COPY.industries.map((ind, i) => {
+                      const SectorIcon = TRUST_ICONS[i] ?? Building2;
+                      return (
+                        <div
+                          key={ind}
+                          className="bg-[#F8FAFC] p-7 flex flex-col justify-between min-h-[160px]"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-xs tracking-widest text-slate-500">
+                              0{i + 1}
+                            </span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-100 text-slate-700">
+                              <SectorIcon className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                          </div>
+                          <span className="font-display text-lg xl:text-xl font-semibold text-[#0F172A] pt-6">
+                            {ind}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="h-px w-32 bg-cobalt/50" />
             </div>
-            <p className="font-display text-4xl xl:text-5xl font-semibold tracking-[-0.03em] max-w-[20ch] leading-[1.06]">
-              {card.title}
-            </p>
-            <div className="h-px w-32 bg-cobalt/50" />
-          </div>
-        ))}
+          );
+        })}
 
         {/* Front Card: Full Hero Experience */}
         <div

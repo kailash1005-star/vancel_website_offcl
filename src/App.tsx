@@ -139,7 +139,10 @@ export function App() {
 
       <main id="main-content" ref={mainRef} className="relative">
         <HeroSection />
-        <TrustStripSection />
+        {/* On desktop with motion enabled, TrustStrip is pulled directly from the Hero 3D deck */}
+        <div className={reducedMotion ? '' : 'lg:hidden'}>
+          <TrustStripSection />
+        </div>
         <ProblemSection />
         <GuideSection />
         <PillarsSection />

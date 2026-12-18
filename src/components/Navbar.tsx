@@ -5,6 +5,7 @@ import { NAV_LINKS, PRIMARY_CTA } from '../content/homepage';
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hiddenByDeck, setHiddenByDeck] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -13,6 +14,15 @@ export function Navbar() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onDeckNav = (e: Event) => {
+      const detail = (e as CustomEvent<{ hidden: boolean }>).detail;
+      setHiddenByDeck(Boolean(detail?.hidden));
+    };
+    window.addEventListener('vancel:deck-nav', onDeckNav);
+    return () => window.removeEventListener('vancel:deck-nav', onDeckNav);
   }, []);
 
   useEffect(() => {
@@ -25,6 +35,10 @@ export function Navbar() {
   return (
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-expo ${
+        hiddenByDeck && !mobileOpen
+          ? '-translate-y-full opacity-0 pointer-events-none'
+          : 'translate-y-0 opacity-100'
+      } ${
         scrolled
           ? 'bg-[#06070A]/85 backdrop-blur-md border-b border-white/[0.08] py-3.5'
           : 'bg-transparent border-b border-transparent py-5'
