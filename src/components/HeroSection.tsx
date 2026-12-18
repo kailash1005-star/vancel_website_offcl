@@ -1,0 +1,348 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { HERO_COPY } from '../content/homepage';
+import { SPLINE_SCENES } from '../config/spline';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+
+const SplineScene = lazy(() =>
+  import('./SplineScene').then((m) => ({ default: m.SplineScene }))
+);
+
+gsap.registerPlugin(ScrollTrigger);
+
+const HERO_SLIDES = [
+  {
+    id: 'private-ai',
+    index: '01',
+    label: 'Private AI',
+    image: '/assets/hero-sovereign-vault.jpg',
+    alt: 'On-premise sovereign AI compute monolith in brushed black aluminum and cobalt light',
+  },
+  {
+    id: 'data-engineering',
+    index: '02',
+    label: 'Data engineering',
+    image: '/assets/hero-data-layers.jpg',
+    alt: 'Precision-stacked architectural glass layers representing structured enterprise data',
+  },
+  {
+    id: 'ai-safety',
+    index: '03',
+    label: 'AI safety',
+    image: '/assets/hero-safety-prism.jpg',
+    alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
+  },
+] as const;
+
+export function HeroSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const bgStageRef = useRef<HTMLDivElement>(null);
+  const midgroundRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const reducedMotion = useReducedMotion();
+
+  // Auto-advance artistic parallax slides
+  useEffect(() => {
+    if (reducedMotion || isPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [reducedMotion, isPaused]);
+
+  // Multi-layer pointer parallax (Artistic Parallax Slider signature)
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const section = sectionRef.current;
+
+    const xToBg = bgStageRef.current
+      ? gsap.quickTo(bgStageRef.current, 'x', { duration: 0.9, ease: 'power3.out' })
+      : null;
+    const yToBg = bgStageRef.current
+      ? gsap.quickTo(bgStageRef.current, 'y', { duration: 0.9, ease: 'power3.out' })
+      : null;
+
+    const xToMid = midgroundRef.current
+      ? gsap.quickTo(midgroundRef.current, 'x', { duration: 0.75, ease: 'power3.out' })
+      : null;
+    const yToMid = midgroundRef.current
+      ? gsap.quickTo(midgroundRef.current, 'y', { duration: 0.75, ease: 'power3.out' })
+      : null;
+
+    const xToFg = contentRef.current
+      ? gsap.quickTo(contentRef.current, 'x', { duration: 0.65, ease: 'power3.out' })
+      : null;
+    const yToFg = contentRef.current
+      ? gsap.quickTo(contentRef.current, 'y', { duration: 0.65, ease: 'power3.out' })
+      : null;
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = section.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5; // -0.5 to 0.5
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+
+      xToBg?.(nx * -34);
+      yToBg?.(ny * -24);
+      xToMid?.(nx * 24);
+      yToMid?.(ny * 16);
+      xToFg?.(nx * 10);
+      yToFg?.(ny * 8);
+    };
+
+    section.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => {
+      section.removeEventListener('pointermove', onPointerMove);
+    };
+  }, [reducedMotion]);
+
+  // Entrance & scroll-inward transition
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+
+      tl.fromTo(
+        '.hero-line-inner',
+        { yPercent: 115, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 1.05, stagger: 0.12 }
+      )
+        .fromTo(
+          '.hero-sub',
+          { y: 22, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.85 },
+          '-=0.65'
+        )
+        .fromTo(
+          '.hero-actions',
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.75 },
+          '-=0.6'
+        );
+
+      if (bgStageRef.current && contentRef.current) {
+        gsap.to(bgStageRef.current, {
+          scale: 1.18,
+          opacity: 0.2,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+
+        gsap.to(contentRef.current, {
+          yPercent: -14,
+          opacity: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: '18% top',
+            end: '88% top',
+            scrub: true,
+          },
+        });
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  const prevSlide = () =>
+    setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  const nextSlide = () => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+
+  return (
+    <section
+      id="top"
+      ref={sectionRef}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="relative min-h-[100svh] flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-black"
+    >
+      {/* LAYER 0: Spline 3D Scene (when configured) + Artistic Parallax Slide Stack */}
+      <div
+        ref={bgStageRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-8 will-change-transform"
+      >
+        {SPLINE_SCENES.hero ? (
+          <Suspense fallback={null}>
+            <SplineScene
+              sceneUrl={SPLINE_SCENES.hero}
+              className="pointer-events-auto"
+              fallback={
+                <>
+                  {HERO_SLIDES.map((slide, idx) => {
+                    const isActive = idx === activeSlide;
+                    return (
+                      <div
+                        key={slide.id}
+                        className={`absolute inset-0 transition-all duration-[1100ms] ease-expo ${
+                          isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0'
+                        }`}
+                      >
+                        <img
+                          src={slide.image}
+                          alt={slide.alt}
+                          className="w-full h-full object-cover object-center"
+                        />
+                      </div>
+                    );
+                  })}
+                </>
+              }
+            />
+          </Suspense>
+        ) : (
+          HERO_SLIDES.map((slide, idx) => {
+            const isActive = idx === activeSlide;
+            return (
+              <div
+                key={slide.id}
+                className={`absolute inset-0 transition-all duration-[1100ms] ease-expo ${
+                  isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0'
+                }`}
+              >
+                <img
+                  src={slide.image}
+                  alt={slide.alt}
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+            );
+          })
+        )}
+
+        {/* Editorial legibility gradient veil */}
+        <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/90 via-black/65 to-black/35" />
+        <div className="absolute inset-0 z-20 bg-gradient-to-t from-black via-transparent to-black/70" />
+      </div>
+
+      {/* LAYER 1: Midground Floating Architectural Frame & Vector Crosshairs */}
+      <div
+        ref={midgroundRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-6 md:inset-12 z-10 border border-white/[0.07] rounded-2xl will-change-transform hidden sm:block"
+      >
+        <div className="absolute top-4 left-5 flex items-center gap-3 font-mono text-[11px] tracking-widest uppercase text-[#9CA3AF]">
+          <span className="h-1.5 w-1.5 rounded-full bg-cobalt-light" />
+          <span>{HERO_SLIDES[activeSlide].label}</span>
+        </div>
+        <div className="absolute top-4 right-5 font-mono text-[11px] tracking-widest text-[#788194]">
+          {HERO_SLIDES[activeSlide].index} / 0{HERO_SLIDES.length}
+        </div>
+      </div>
+
+      {/* LAYER 2: Foreground Editorial Typography & Actions */}
+      <div
+        ref={contentRef}
+        className="relative z-20 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
+      >
+        <div className="max-w-[780px]">
+          <h1 className="font-display font-semibold tracking-[-0.04em] text-[#F3F4F6] text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
+            <span className="reveal-mask block">
+              <span className="hero-line-inner block">Adopt AI without</span>
+            </span>
+            <span className="reveal-mask block mt-1">
+              <span className="hero-line-inner block">
+                handing over{' '}
+                <span className="font-serif italic font-normal text-[#93C5FD] tracking-[-0.01em]">
+                  your data.
+                </span>
+              </span>
+            </span>
+          </h1>
+          <span className="sr-only">{HERO_COPY.h1}</span>
+
+          <p className="hero-sub mt-7 text-base sm:text-lg md:text-[1.22rem] leading-[1.6] text-[#D1D5DB] max-w-[52ch]">
+            {HERO_COPY.subhead}
+          </p>
+
+          <div className="hero-actions mt-9 flex flex-wrap items-center gap-5">
+            <a
+              href="#cta"
+              className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-cobalt-light shadow-[0_12px_36px_-8px_rgba(37,99,235,0.65)]"
+            >
+              <span>{HERO_COPY.primaryCta}</span>
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+
+            <a
+              href="#pillars"
+              className="group inline-flex items-center gap-2 rounded-md border border-white/[0.18] bg-black/55 backdrop-blur-sm px-5 py-4 text-sm md:text-base font-medium text-[#F3F4F6] hover:border-white/40 transition-all"
+            >
+              <span>{HERO_COPY.secondaryLink}</span>
+              <ArrowRight
+                className="w-4 h-4 text-[#9CA3AF] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-cobalt-light"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Parallax Slider Controls & Scroll Cue */}
+      <div className="absolute bottom-7 inset-x-0 z-20 max-w-site mx-auto px-6 md:px-14 flex items-center justify-between gap-4">
+        {/* Slide Switcher */}
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={prevSlide}
+              aria-label="Previous visual scene"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-[#D1D5DB] hover:border-white/40 hover:text-white transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={nextSlide}
+              aria-label="Next visual scene"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-[#D1D5DB] hover:border-white/40 hover:text-white transition-colors"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-2.5">
+            {HERO_SLIDES.map((slide, idx) => (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => setActiveSlide(idx)}
+                className={`group flex items-center gap-2 text-xs font-mono transition-colors ${
+                  idx === activeSlide ? 'text-white' : 'text-[#788194] hover:text-[#D1D5DB]'
+                }`}
+              >
+                <span>{slide.index}</span>
+                <span
+                  className={`h-px transition-all duration-500 ${
+                    idx === activeSlide ? 'w-8 bg-cobalt-light' : 'w-3 bg-white/20'
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Scroll cue */}
+        <a
+          href="#trust"
+          aria-label="Scroll to explore"
+          className="inline-flex items-center gap-2 text-[11px] font-mono tracking-widest uppercase text-[#9CA3AF] hover:text-white transition-colors"
+        >
+          <span>Scroll</span>
+          <ChevronDown className="w-4 h-4 animate-bounce" aria-hidden="true" />
+        </a>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,87 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowUpRight } from 'lucide-react';
+import { CLOSING_CTA_COPY } from '../content/homepage';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+
+gsap.registerPlugin(ScrollTrigger);
+
+export function ClosingCtaSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        sectionRef.current,
+        { clipPath: 'inset(10% 4% 0% 4% round 32px)' },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 0px)',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 90%',
+            end: 'top 25%',
+            scrub: true,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        '.cta-reveal',
+        { y: 26, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.85,
+          stagger: 0.12,
+          ease: 'expo.out',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 78%',
+            once: true,
+          },
+        }
+      );
+    }, sectionRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  return (
+    <section
+      id="cta"
+      ref={sectionRef}
+      className="py-28 md:py-40 bg-[#06070A] bg-arch-grid relative overflow-hidden"
+    >
+      {/* Concentric architectural perimeter glow */}
+      <div
+        data-parallax="-28"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(37,99,235,0.14),transparent_60%)]"
+      />
+
+      <div data-parallax="14" className="relative z-10 max-w-site mx-auto px-6 md:px-10 text-center flex flex-col items-center">
+        <h2 className="cta-reveal font-display font-semibold tracking-[-0.035em] text-[#F3F4F6] text-[clamp(2.25rem,4.5vw,3.9rem)] leading-[1.06] max-w-[20ch]">
+          {CLOSING_CTA_COPY.heading}
+        </h2>
+
+        <p className="cta-reveal mt-6 text-base md:text-lg leading-[1.65] text-[#A1A8B8] max-w-[54ch]">
+          {CLOSING_CTA_COPY.body}
+        </p>
+
+        <div className="cta-reveal mt-10">
+          <a
+            href="#cta"
+            className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-base font-medium text-white transition-all duration-300 hover:bg-cobalt-light shadow-[0_12px_32px_-8px_rgba(37,99,235,0.55)]"
+          >
+            <span>{CLOSING_CTA_COPY.button}</span>
+            <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+

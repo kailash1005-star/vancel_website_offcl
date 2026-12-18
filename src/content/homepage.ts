@@ -1,0 +1,153 @@
+export const NAV_LINKS = [
+  { label: 'Home', href: '#top' },
+  { label: 'What we do', href: '#pillars' },
+  { label: 'Research', href: '#research' },
+  { label: 'Team', href: '#guide' },
+  { label: 'Case studies', href: '#case-studies' },
+  { label: 'Contact', href: '#cta' },
+] as const;
+
+export const PRIMARY_CTA = 'Request a private AI assessment';
+
+export const HERO_COPY = {
+  h1: 'Adopt AI without handing over your data.',
+  subhead:
+    'Vancel designs, builds and runs private AI inside your own infrastructure, on data that is ready for it, with safety built in from the first day.',
+  primaryCta: PRIMARY_CTA,
+  secondaryLink: 'See what we do',
+} as const;
+
+export const TRUST_STRIP_COPY = {
+  label: 'Built for organisations where data cannot leave.',
+  industries: ['Banking', 'Healthcare', 'Public sector', 'Manufacturing and energy'],
+} as const;
+
+export const PROBLEM_COPY = {
+  heading: 'The AI your teams want is the AI your compliance team cannot approve.',
+  body: 'You have seen what AI can do. You have also seen what happens when sensitive data goes into someone else’s cloud. So pilots stall, shadow tools spread, and the token bill grows with every question asked.',
+  items: [
+    {
+      title: 'Stuck pilots.',
+      description: 'Promising demos that never clear security review.',
+    },
+    {
+      title: 'Data you cannot trust.',
+      description: 'Models are only as good as the data behind them, and most enterprise data is not ready.',
+    },
+    {
+      title: 'Rented intelligence.',
+      description: 'Every query is metered, and every prompt leaves your control.',
+    },
+  ],
+  stakes: 'Wait too long and competitors move. Move too fast and a single leak undoes years of trust.',
+} as const;
+
+export const GUIDE_COPY = {
+  heading: 'We have a simple belief: you should own your intelligence.',
+  body: 'Vancel is an AI-native company. We put models, orchestration and pipelines inside your infrastructure, so your sensitive data stays where it is and your AI belongs to you. We care as much about how AI is adopted as how fast. Safety is how regulated organisations get to production, so we design for it from the start.',
+  researchLinkLabel: 'Read our research',
+} as const;
+
+export const PILLARS_COPY = {
+  heading: 'Three things, done properly.',
+  items: [
+    {
+      id: 'private-ai',
+      number: '01',
+      name: 'Private AI',
+      headline: 'Intelligence that runs on your ground',
+      description:
+        'On-premise and local models, orchestration and pipelines inside your infrastructure. No data leaves, no per-token cost.',
+      linkLabel: 'Learn more',
+    },
+    {
+      id: 'data-engineering',
+      number: '02',
+      name: 'Data engineering',
+      headline: 'Data your AI can actually learn from',
+      description:
+        'Cleaned, labelled, deduplicated and warehouse-ready, so accuracy starts high and stays high.',
+      linkLabel: 'Learn more',
+    },
+    {
+      id: 'ai-safety',
+      number: '03',
+      name: 'AI safety',
+      headline: 'Fast because it is safe',
+      description:
+        'Explainability, governance and risk controls designed in, so approval is a step, not a roadblock.',
+      linkLabel: 'Learn more',
+    },
+  ],
+} as const;
+
+export const PLAN_COPY = {
+  heading: 'From first conversation to production, in plain steps.',
+  steps: [
+    {
+      number: '01',
+      title: 'Assess.',
+      description:
+        'We review your data, infrastructure and risk requirements and tell you honestly what is possible.',
+    },
+    {
+      number: '02',
+      title: 'Prepare.',
+      description: 'We clean and structure the data your AI will depend on.',
+    },
+    {
+      number: '03',
+      title: 'Deploy.',
+      description: 'We run models and pipelines inside your environment.',
+    },
+    {
+      number: '04',
+      title: 'Govern.',
+      description: 'We put monitoring, explainability and safety controls in place, and keep them working.',
+    },
+  ],
+} as const;
+
+export const SUCCESS_COPY = {
+  heading: 'AI your security team signs off on and your people actually use.',
+  outcomes: [
+    'Sensitive data stays inside your infrastructure.',
+    'Your own models, trained on your own data.',
+    'Costs you can predict, not a meter that runs on every question.',
+    'Decisions you can explain to an auditor.',
+  ],
+} as const;
+
+export const CASE_STUDIES_COPY = {
+  heading: 'What this looks like in practice.',
+  slots: [
+    {
+      sector: 'Banking',
+      status: 'Case study slot',
+      note: 'Reserved for approved client story.',
+    },
+    {
+      sector: 'Healthcare',
+      status: 'Case study slot',
+      note: 'Reserved for approved client story.',
+    },
+    {
+      sector: 'Public sector & Energy',
+      status: 'Case study slot',
+      note: 'Reserved for approved client story.',
+    },
+  ],
+} as const;
+
+export const RESEARCH_COPY = {
+  heading: 'Thinking that goes beyond the pitch.',
+  body: 'We publish research on how AI should behave when the stakes are real. Start with our work on causal explainability in ML-driven investment decisions.',
+  linkLabel: 'Read our research',
+} as const;
+
+export const CLOSING_CTA_COPY = {
+  heading: 'Find out what private AI could look like for you.',
+  body: 'A private AI assessment is a focused conversation with our engineers. You leave with a clear view of your data readiness, your options and your risks.',
+  button: PRIMARY_CTA,
+} as const;
+
