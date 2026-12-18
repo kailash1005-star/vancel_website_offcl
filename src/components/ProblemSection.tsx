@@ -47,13 +47,23 @@ export function ProblemSection() {
 
     mm.add('(min-width: 1024px)', () => {
       const beats = gsap.utils.toArray<HTMLElement>('.walkthrough-beat');
+      const slots = [
+        { x: 0, y: 0, scale: 1, opacity: 1, zIndex: 40 },
+        { x: 16, y: -14, scale: 0.96, opacity: 0.96, zIndex: 30 },
+        { x: 32, y: -28, scale: 0.92, opacity: 0.9, zIndex: 20 },
+        { x: 48, y: -42, scale: 0.88, opacity: 0.84, zIndex: 10 },
+      ];
 
-      // Initial state: Beat 0 visible, Beats 1..3 waiting below
+      // Initial state: all 4 cards stacked one behind another in order
       beats.forEach((beat, i) => {
+        const slot = slots[i] ?? slots[3];
         gsap.set(beat, {
-          yPercent: i === 0 ? 0 : 28,
-          opacity: i === 0 ? 1 : 0,
-          pointerEvents: i === 0 ? 'auto' : 'none',
+          x: slot.x,
+          y: slot.y,
+          scale: slot.scale,
+          opacity: slot.opacity,
+          zIndex: slot.zIndex,
+          rotate: 0,
         });
       });
 
@@ -61,13 +71,14 @@ export function ProblemSection() {
         scrollTrigger: {
           trigger: stageRef.current,
           start: 'top top',
-          end: '+=155%',
+          end: '+=180%',
           pin: true,
           pinSpacing: true,
-          scrub: 0.6,
+          scrub: 0.45,
           anticipatePin: 1,
           onUpdate: (self) => {
-            const idx = Math.min(3, Math.floor(self.progress * 3.99));
+            const p = self.progress;
+            const idx = p < 0.23 ? 0 : p < 0.55 ? 1 : p < 0.86 ? 2 : 3;
             setActiveBeat(idx);
           },
         },
@@ -82,33 +93,70 @@ export function ProblemSection() {
         );
       }
 
-      // Sequential walkthrough transitions between the 4 beats
-      beats.forEach((beat, i) => {
-        if (i === 0) return;
-        const prev = beats[i - 1];
-        const pos = (i - 1) * 0.32 + 0.12;
+      // Shuffle step 0 -> 1 -> 2 -> 3: front card peels out to the side and tucks behind
+      const shuffleStarts = [0.14, 0.46, 0.78];
+      shuffleStarts.forEach((startAt, step) => {
+        const frontIdx = step;
+        const midAt = startAt + 0.08;
+        const endAt = startAt + 0.16;
 
+        // Current front card slides out to the side, drops behind, and tucks into slot 3
         tl.to(
-          prev,
+          beats[frontIdx],
           {
-            yPercent: -24,
-            opacity: 0,
-            duration: 0.18,
+            x: 115,
+            y: 8,
+            rotate: 3,
+            scale: 0.96,
+            duration: 0.08,
             ease: 'power2.in',
           },
-          pos
-        ).fromTo(
-          beat,
-          { yPercent: 24, opacity: 0 },
-          {
-            yPercent: 0,
-            opacity: 1,
-            duration: 0.2,
-            ease: 'power2.out',
-          },
-          pos + 0.1
-        );
+          startAt
+        )
+          .set(beats[frontIdx], { zIndex: 5 }, midAt)
+          .to(
+            beats[frontIdx],
+            {
+              x: slots[3].x,
+              y: slots[3].y,
+              rotate: 0,
+              scale: slots[3].scale,
+              opacity: slots[3].opacity,
+              zIndex: slots[3].zIndex,
+              duration: 0.08,
+              ease: 'power2.out',
+            },
+            midAt
+          );
+
+        // Remaining cards step forward one position in the stack
+        for (let offset = 1; offset <= 3; offset++) {
+          const cardIdx = (frontIdx + offset) % 4;
+          const targetSlot = slots[offset - 1];
+          // Wrapped cards stay behind; advancing cards move forward
+          const isAdvancing = cardIdx > frontIdx;
+          const slotIndex = isAdvancing ? offset - 1 : 3 - (frontIdx - cardIdx);
+          const target = slots[slotIndex] ?? targetSlot;
+
+          tl.to(
+            beats[cardIdx],
+            {
+              x: target.x,
+              y: target.y,
+              scale: target.scale,
+              opacity: target.opacity,
+              zIndex: target.zIndex,
+              duration: 0.14,
+              ease: 'power2.inOut',
+            },
+            startAt + 0.02
+          );
+        }
+
+        // Ensure endAt aligns cleanly
+        void endAt;
       });
+      tl.to({}, { duration: 0.06 }, 0.94);
     });
 
     return () => mm.revert();
@@ -173,41 +221,63 @@ export function ProblemSection() {
             </div>
           </div>
 
-          {/* Right walkthrough stage: 4 sequential editorial beats */}
-          <div className="col-span-6 relative min-h-[340px] flex items-center border-l border-slate-300 pl-14">
-            {WALKTHROUGH_BEATS.map((beat, idx) => {
-              const isStakes = idx === 3;
-              return (
-                <div
-                  key={beat.index}
-                  className="walkthrough-beat absolute inset-y-0 left-14 right-0 flex flex-col justify-center"
-                >
-                  <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
-                    {isStakes ? 'THE STAKES' : `BLOCKER ${beat.index}`}
-                  </span>
+          {/* Right stacked deck stage: cards stacked one behind another, shuffling to front on scroll */}
+          <div className="col-span-6 relative h-[380px] xl:h-[400px]">
+            <div className="relative w-full h-full pr-12 pt-10">
+              {WALKTHROUGH_BEATS.map((beat, idx) => {
+                const isStakes = idx === 3;
+                const cardTheme =
+                  idx === 0
+                    ? 'bg-white border-slate-200/90 text-[#0F172A] shadow-[0_24px_60px_-18px_rgba(15,23,42,0.1)]'
+                    : idx === 1
+                      ? 'bg-[#F8FAFC] border-cobalt/25 text-[#0F172A] shadow-[0_24px_60px_-18px_rgba(37,99,235,0.1)]'
+                      : idx === 2
+                        ? 'bg-[#EAF0F8] border-slate-300/90 text-[#0F172A] shadow-[0_24px_60px_-18px_rgba(15,23,42,0.1)]'
+                        : 'bg-[#0F172A] border-slate-800 text-white shadow-[0_28px_70px_-18px_rgba(15,23,42,0.34)]';
+                return (
+                  <div
+                    key={beat.index}
+                    className={`walkthrough-beat absolute top-10 bottom-0 left-0 right-12 rounded-2xl border p-8 xl:p-9 flex flex-col justify-between will-change-transform ${cardTheme}`}
+                  >
+                  <div>
+                    <span
+                      className={`font-mono text-xs tracking-widest uppercase font-semibold ${
+                        isStakes ? 'text-cobalt-soft' : 'text-cobalt'
+                      }`}
+                    >
+                      {isStakes ? 'THE STAKES' : `BLOCKER ${beat.index}`}
+                    </span>
 
-                  <h3
-                    className={`mt-4 font-display font-semibold tracking-[-0.035em] text-[#0F172A] leading-[1.08] ${
+                    <h3
+                      className={`mt-4 font-display font-semibold tracking-[-0.035em] leading-[1.08] ${
+                        isStakes
+                          ? 'text-[clamp(1.75rem,2.75vw,2.4rem)] text-white'
+                          : 'text-[clamp(2.15rem,3.4vw,3rem)] text-[#0F172A]'
+                      }`}
+                    >
+                      {beat.title}
+                    </h3>
+
+                    {beat.description && (
+                      <p className="mt-4 text-lg xl:text-xl leading-[1.6] text-slate-600 max-w-[38ch]">
+                        {beat.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    className={`pt-5 border-t font-mono text-xs tracking-wider ${
                       isStakes
-                        ? 'text-[clamp(1.85rem,3vw,2.65rem)]'
-                        : 'text-[clamp(2.25rem,3.6vw,3.25rem)]'
+                        ? 'border-white/15 text-slate-300'
+                        : 'border-slate-200 text-slate-500'
                     }`}
                   >
-                    {beat.title}
-                  </h3>
-
-                  {beat.description && (
-                    <p className="mt-5 text-xl leading-[1.6] text-slate-700 max-w-[38ch]">
-                      {beat.description}
-                    </p>
-                  )}
-
-                  <div className="mt-10 pt-5 border-t border-slate-300 font-mono text-xs tracking-wider text-slate-600">
                     {beat.diagramLabel}
                   </div>
-                </div>
-              );
-            })}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

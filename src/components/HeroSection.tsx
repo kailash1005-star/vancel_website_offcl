@@ -34,20 +34,6 @@ const HERO_SLIDES = [
     image: '/assets/hero-safety-prism-light.jpg',
     alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
   },
-  {
-    id: 'neural-mesh',
-    index: '04',
-    label: 'Neural mesh',
-    image: '/assets/hero-neural-mesh-light.jpg',
-    alt: '3D multi-layered neural network lattice with cobalt and platinum synaptic nodes',
-  },
-  {
-    id: 'neural-core',
-    index: '05',
-    label: 'Neural core',
-    image: '/assets/hero-neural-core-light.jpg',
-    alt: '3D spherical neural core with interconnected cobalt and silver nodes inside orbital bounds',
-  },
 ] as const;
 
 const SECTOR_IMAGES = [
