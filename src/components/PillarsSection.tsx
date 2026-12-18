@@ -74,7 +74,11 @@ export function PillarsSection() {
   }, [reducedMotion]);
 
   return (
-    <section id="pillars" ref={sectionRef} className="bg-black relative">
+    <section
+      id="pillars"
+      ref={sectionRef}
+      className="bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(59,130,246,0.16),transparent_70%),linear-gradient(180deg,#131C31_0%,#1B2845_100%)] relative"
+    >
       {/* Desktop pinned ScrollTrigger stage */}
       <div
         ref={stageRef}

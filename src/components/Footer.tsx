@@ -2,13 +2,13 @@ import { NAV_LINKS } from '../content/homepage';
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/[0.08] bg-[#06070A] py-12 md:py-16">
+    <footer className="border-t border-white/[0.1] bg-[#0F172A] py-14 md:py-18">
       <div className="max-w-site mx-auto px-6 md:px-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
         <div>
-          <span className="font-display font-semibold tracking-[-0.03em] text-lg text-[#F3F4F6]">
+          <span className="font-display font-semibold tracking-[-0.03em] text-xl text-white">
             Vancel
           </span>
-          <p className="mt-2 text-xs text-[#788194]">
+          <p className="mt-2 text-sm text-slate-300">
             Private, safe AI for regulated enterprises.
           </p>
         </div>
@@ -18,7 +18,7 @@ export function Footer() {
             <a
               key={item.label}
               href={item.href}
-              className="text-sm text-[#A1A8B8] hover:text-[#F3F4F6] transition-colors"
+              className="text-sm text-slate-300 hover:text-white transition-colors"
             >
               {item.label}
             </a>

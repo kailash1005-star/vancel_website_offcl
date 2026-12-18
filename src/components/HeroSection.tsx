@@ -165,7 +165,7 @@ export function HeroSection() {
       ref={sectionRef}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative min-h-[100svh] flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-black"
+      className="relative min-h-[100svh] flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-[#0F172A]"
     >
       {/* LAYER 0: Spline 3D Scene (when configured) + Artistic Parallax Slide Stack */}
       <div
@@ -221,9 +221,9 @@ export function HeroSection() {
           })
         )}
 
-        {/* Editorial legibility gradient veil */}
-        <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/90 via-black/65 to-black/35" />
-        <div className="absolute inset-0 z-20 bg-gradient-to-t from-black via-transparent to-black/70" />
+        {/* Editorial legibility gradient veil (twilight slate, not pitch black) */}
+        <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/65 to-[#1E293B]/35" />
+        <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#0F172A] via-transparent to-[#0F172A]/75" />
       </div>
 
       {/* LAYER 1: Midground Floating Architectural Frame & Vector Crosshairs */}

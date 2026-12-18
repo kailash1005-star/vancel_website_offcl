@@ -7,6 +7,37 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const RESEARCH_TILES = [
+  {
+    image: '/assets/plan-assess.jpg',
+    label: 'Causal explainability',
+    speedY: '-22',
+    speedX: '-18',
+    positionClass: 'top-12 left-[5%] w-52 h-36',
+  },
+  {
+    image: '/assets/hero-data-layers.jpg',
+    label: 'Data readiness',
+    speedY: '-28',
+    speedX: '18',
+    positionClass: 'top-16 right-[6%] w-48 h-40',
+  },
+  {
+    image: '/assets/research-safety-lens.jpg',
+    label: 'Model inspection',
+    speedY: '16',
+    speedX: '-16',
+    positionClass: 'bottom-14 left-[8%] w-48 h-40',
+  },
+  {
+    image: '/assets/plan-govern.jpg',
+    label: 'Governance & risk',
+    speedY: '24',
+    speedX: '16',
+    positionClass: 'bottom-16 right-[7%] w-52 h-36',
+  },
+] as const;
+
 export function ResearchTeaserSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
@@ -32,9 +63,11 @@ export function ResearchTeaserSection() {
       );
 
       gsap.utils.toArray<HTMLElement>('.research-parallax-tile').forEach((tile) => {
-        const speed = Number(tile.dataset.speed ?? -18);
+        const speedY = Number(tile.dataset.speed ?? -18);
+        const speedX = Number(tile.dataset.speedx ?? 0);
         gsap.to(tile, {
-          yPercent: speed,
+          yPercent: speedY,
+          xPercent: speedX,
           ease: 'none',
           scrollTrigger: {
             trigger: sectionRef.current,
@@ -52,81 +85,45 @@ export function ResearchTeaserSection() {
     <section
       id="research"
       ref={sectionRef}
-      className="relative z-10 py-28 md:py-44 bg-alabaster text-ink rounded-t-[2rem] md:rounded-t-[3rem] -mt-6 md:-mt-10 shadow-[0_-24px_80px_rgba(0,0,0,0.4)] overflow-hidden"
+      className="relative py-32 md:py-48 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.16),transparent_60%),linear-gradient(180deg,#1E293B_0%,#283548_100%)] text-white overflow-hidden"
     >
-      {/* Floating parallax research artifact tiles (desktop) */}
+      {/* Floating parallax research photographic mosaic (desktop) */}
       <div aria-hidden="true" className="hidden lg:block pointer-events-none">
-        {/* Tile 1: Top-left Causal Graph */}
-        <div
-          data-speed="-22"
-          className="research-parallax-tile absolute top-14 left-[6%] w-52 rounded-2xl border border-black/10 bg-white p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)]"
-        >
-          <div className="font-mono text-[10px] text-[#6B7280] mb-2">CAUSAL GRAPH</div>
-          <svg viewBox="0 0 160 64" className="w-full h-auto" fill="none">
-            <path d="M16 16 C60 16, 60 44, 100 32" stroke="#2563EB" strokeWidth="1.5" />
-            <path d="M16 48 C60 48, 60 32, 100 32" stroke="#9CA3AF" strokeWidth="1.25" />
-            <path d="M100 32 L144 32" stroke="#10B981" strokeWidth="1.5" />
-            <circle cx="16" cy="16" r="4" fill="#2563EB" />
-            <circle cx="16" cy="48" r="4" fill="#9CA3AF" />
-            <circle cx="100" cy="32" r="5" fill="#090B10" />
-            <circle cx="144" cy="32" r="5" fill="#10B981" />
-          </svg>
-        </div>
-
-        {/* Tile 2: Top-right Explainability Matrix */}
-        <div
-          data-speed="-30"
-          className="research-parallax-tile absolute top-20 right-[7%] w-48 rounded-2xl border border-black/10 bg-[#090B10] text-white p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.2)]"
-        >
-          <div className="font-mono text-[10px] text-[#9CA3AF] mb-2.5">ATTRIBUTION</div>
-          <div className="space-y-2">
-            <div className="h-1.5 rounded bg-cobalt-light w-4/5" />
-            <div className="h-1.5 rounded bg-white/25 w-3/5" />
-            <div className="h-1.5 rounded bg-emerald-verified w-2/5" />
+        {RESEARCH_TILES.map((tile) => (
+          <div
+            key={tile.label}
+            data-speed={tile.speedY}
+            data-speedx={tile.speedX}
+            className={`research-parallax-tile absolute rounded-2xl overflow-hidden border border-white/20 bg-[#0F172A] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] ${tile.positionClass}`}
+          >
+            <img
+              src={tile.image}
+              alt=""
+              loading="lazy"
+              className="w-full h-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+            <span className="absolute bottom-3 left-3.5 font-mono text-[10px] tracking-wider uppercase text-[#E5E7EB]">
+              {tile.label}
+            </span>
           </div>
-        </div>
-
-        {/* Tile 3: Bottom-left Boundary Proof */}
-        <div
-          data-speed="16"
-          className="research-parallax-tile absolute bottom-16 left-[9%] w-48 rounded-2xl border border-black/10 bg-white p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)]"
-        >
-          <div className="font-mono text-[10px] text-[#6B7280] mb-1.5">MODEL RISK</div>
-          <div className="flex items-center justify-between text-xs font-medium text-ink">
-            <span>Decision trace</span>
-            <span className="font-mono text-[10px] text-emerald-verified">VERIFIED</span>
-          </div>
-        </div>
-
-        {/* Tile 4: Bottom-right Causal Node */}
-        <div
-          data-speed="24"
-          className="research-parallax-tile absolute bottom-20 right-[8%] w-52 rounded-2xl border border-black/10 bg-white p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)]"
-        >
-          <div className="font-mono text-[10px] text-[#6B7280] mb-2">INVESTMENT ML</div>
-          <div className="grid grid-cols-4 gap-1.5">
-            <div className="h-5 rounded bg-cobalt/20" />
-            <div className="h-5 rounded bg-cobalt/40" />
-            <div className="h-5 rounded bg-cobalt/80" />
-            <div className="h-5 rounded bg-emerald-verified/50" />
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Centered editorial core */}
       <div className="relative z-10 max-w-site mx-auto px-6 md:px-10 text-center flex flex-col items-center">
-        <h2 className="research-reveal font-display font-semibold tracking-[-0.035em] text-ink text-[clamp(2.25rem,4.8vw,4.25rem)] leading-[1.04] max-w-[18ch]">
+        <h2 className="research-reveal font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.65rem,5.4vw,4.75rem)] leading-[1.02] max-w-[18ch]">
           {RESEARCH_COPY.heading}
         </h2>
 
-        <p className="research-reveal mt-7 text-base md:text-lg leading-[1.7] text-[#4B5563] max-w-[50ch]">
+        <p className="research-reveal mt-7 text-lg md:text-xl leading-[1.7] text-slate-200 max-w-[50ch]">
           {RESEARCH_COPY.body}
         </p>
 
         <div className="research-reveal mt-10">
           <a
             href="#research"
-            className="group inline-flex items-center gap-2.5 rounded-md bg-ink px-6 py-3.5 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-cobalt"
+            className="group inline-flex items-center gap-2.5 rounded-md bg-white px-6 py-3.5 text-sm md:text-base font-semibold text-[#0F172A] transition-all duration-300 hover:bg-cobalt-soft hover:text-white"
           >
             <span>{RESEARCH_COPY.linkLabel}</span>
             <ArrowRight

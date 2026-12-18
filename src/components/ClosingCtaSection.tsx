@@ -53,7 +53,7 @@ export function ClosingCtaSection() {
     <section
       id="cta"
       ref={sectionRef}
-      className="py-28 md:py-40 bg-[#06070A] bg-arch-grid relative overflow-hidden"
+      className="py-32 md:py-44 bg-[radial-gradient(circle_at_50%_50%,rgba(37,99,235,0.22),transparent_62%),linear-gradient(180deg,#0F172A_0%,#172554_100%)] bg-arch-grid relative overflow-hidden"
     >
       {/* Concentric architectural perimeter glow */}
       <div

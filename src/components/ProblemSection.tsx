@@ -15,19 +15,53 @@ export function ProblemSection() {
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
+      // Diagonal opposing spread for the asymmetric problem blocks
       gsap.fromTo(
-        '.problem-reveal',
-        { y: 26, opacity: 0 },
+        '.problem-diag-left',
+        { x: -34, y: 24, opacity: 0.75 },
         {
+          x: 0,
           y: 0,
           opacity: 1,
-          duration: 0.85,
-          stagger: 0.12,
-          ease: 'expo.out',
+          ease: 'none',
           scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 76%',
-            once: true,
+            trigger: '.problem-diag-left',
+            start: 'top 92%',
+            end: 'top 45%',
+            scrub: 0.6,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        '.problem-diag-right',
+        { x: 34, y: -16, opacity: 0.75 },
+        {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.problem-diag-right',
+            start: 'top 92%',
+            end: 'top 45%',
+            scrub: 0.6,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        '.problem-expand-band',
+        { scaleX: 0.92, opacity: 0.75 },
+        {
+          scaleX: 1,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.problem-expand-band',
+            start: 'top 92%',
+            end: 'top 52%',
+            scrub: 0.6,
           },
         }
       );
@@ -57,17 +91,20 @@ export function ProblemSection() {
   const stakesWords = PROBLEM_COPY.stakes.split(' ');
 
   return (
-    <section ref={sectionRef} className="py-24 md:py-36 bg-[#06070A] relative">
+    <section
+      ref={sectionRef}
+      className="py-28 md:py-40 bg-[radial-gradient(ellipse_70%_45%_at_80%_20%,rgba(59,130,246,0.16),transparent_65%),linear-gradient(180deg,#1E293B_0%,#263348_100%)] relative overflow-hidden"
+    >
       <div className="max-w-site mx-auto px-6 md:px-10">
         {/* Editorial opener */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end pb-16 md:pb-20 border-b border-white/[0.08]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end pb-16 md:pb-20 border-b border-white/[0.14]">
           <div data-parallax="-14" className="lg:col-span-7">
-            <h2 className="problem-reveal font-display font-semibold tracking-[-0.03em] text-[#F3F4F6] text-[clamp(2rem,3.8vw,3.4rem)] leading-[1.08]">
+            <h2 className="problem-reveal font-display font-semibold tracking-[-0.035em] text-white text-[clamp(2.25rem,4.4vw,3.9rem)] leading-[1.04]">
               {PROBLEM_COPY.heading}
             </h2>
           </div>
           <div data-parallax="14" className="lg:col-span-5">
-            <p className="problem-reveal text-base md:text-lg leading-[1.65] text-[#A1A8B8]">
+            <p className="problem-reveal text-lg md:text-xl leading-[1.65] text-slate-200">
               {PROBLEM_COPY.body}
             </p>
           </div>
@@ -76,7 +113,7 @@ export function ProblemSection() {
         {/* Asymmetric 3-part problem composition (NOT identical cards) */}
         <div className="mt-14 md:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
           {/* Problem 1: Wide feature block */}
-          <article data-parallax="-16" className="problem-reveal lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#0C0E14] p-8 md:p-10 flex flex-col justify-between gap-8 transition-colors duration-300 hover:border-white/[0.16]">
+          <article className="problem-diag-left lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#0C0E14] p-8 md:p-10 flex flex-col justify-between gap-8 transition-colors duration-300 hover:border-white/[0.16]">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em] text-[#F3F4F6]">
@@ -110,7 +147,7 @@ export function ProblemSection() {
           </article>
 
           {/* Problem 2: Tall vertical contrast block */}
-          <article data-parallax="22" className="problem-reveal lg:col-span-5 rounded-2xl border border-white/[0.08] bg-[#12151E]/60 p-8 md:p-10 flex flex-col justify-between gap-8 transition-colors duration-300 hover:border-white/[0.16]">
+          <article className="problem-diag-right lg:col-span-5 rounded-2xl border border-white/[0.08] bg-[#12151E]/60 p-8 md:p-10 flex flex-col justify-between gap-8 transition-colors duration-300 hover:border-white/[0.16]">
             <div>
               <div className="flex items-center justify-between gap-4">
                 <h3 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em] text-[#F3F4F6]">
@@ -141,7 +178,7 @@ export function ProblemSection() {
           </article>
 
           {/* Problem 3: Full-width horizontal tension band */}
-          <article className="problem-reveal lg:col-span-12 rounded-2xl border border-white/[0.08] bg-[#0C0E14] p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center transition-colors duration-300 hover:border-white/[0.16]">
+          <article className="problem-expand-band lg:col-span-12 rounded-2xl border border-white/[0.08] bg-[#0C0E14] p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center transition-colors duration-300 hover:border-white/[0.16]">
             <div className="lg:col-span-7">
               <h3 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em] text-[#F3F4F6]">
                 {rentedIntelligence.title}

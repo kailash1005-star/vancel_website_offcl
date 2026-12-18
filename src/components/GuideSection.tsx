@@ -17,18 +17,34 @@ export function GuideSection() {
     if (reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        '.guide-reveal',
-        { y: 28, opacity: 0 },
+        '.guide-copy-x',
+        { x: -32, opacity: 0.35 },
         {
-          y: 0,
+          x: 0,
           opacity: 1,
-          duration: 0.85,
-          stagger: 0.12,
-          ease: 'expo.out',
+          ease: 'none',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 75%',
-            once: true,
+            start: 'top 85%',
+            end: 'top 35%',
+            scrub: 0.6,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        '.guide-stack-rot',
+        { rotateY: -18, rotateX: 8, scale: 0.92 },
+        {
+          rotateY: 4,
+          rotateX: -2,
+          scale: 1.02,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 85%',
+            end: 'bottom 25%',
+            scrub: 0.7,
           },
         }
       );
@@ -40,16 +56,16 @@ export function GuideSection() {
     <section
       id="guide"
       ref={sectionRef}
-      className="py-24 md:py-36 bg-black border-y border-white/[0.08] relative overflow-hidden"
+      className="py-28 md:py-40 bg-[radial-gradient(ellipse_60%_50%_at_25%_50%,rgba(37,99,235,0.08),transparent_70%),linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative overflow-hidden"
     >
       <div className="max-w-site mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
         {/* Left storytelling copy */}
-        <div data-parallax="-18" className="lg:col-span-5">
-          <h2 className="guide-reveal font-display font-semibold tracking-[-0.03em] text-[#F3F4F6] text-[clamp(2rem,3.8vw,3.35rem)] leading-[1.08]">
+        <div className="guide-copy-x lg:col-span-5">
+          <h2 className="guide-reveal font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,4.4vw,3.85rem)] leading-[1.04]">
             {GUIDE_COPY.heading}
           </h2>
 
-          <p className="guide-reveal mt-7 text-base md:text-lg leading-[1.7] text-[#A1A8B8] max-w-[56ch]">
+          <p className="guide-reveal mt-7 text-lg md:text-xl leading-[1.65] text-slate-700 max-w-[56ch]">
             {GUIDE_COPY.body}
           </p>
 
@@ -57,7 +73,7 @@ export function GuideSection() {
             <div
               role="tablist"
               aria-label="Infrastructure comparison"
-              className="inline-flex rounded-lg border border-white/[0.12] bg-[#080B12] p-1"
+              className="inline-flex rounded-lg border border-slate-300 bg-white p-1 shadow-sm"
             >
               <button
                 type="button"
@@ -67,7 +83,7 @@ export function GuideSection() {
                 className={`px-4 py-2 rounded-md text-xs md:text-sm font-medium transition-all ${
                   mode === 'sovereign'
                     ? 'bg-cobalt text-white shadow-sm'
-                    : 'text-[#A1A8B8] hover:text-white'
+                    : 'text-slate-600 hover:text-[#0F172A]'
                 }`}
               >
                 Your infrastructure
@@ -79,8 +95,8 @@ export function GuideSection() {
                 onClick={() => setMode('external')}
                 className={`px-4 py-2 rounded-md text-xs md:text-sm font-medium transition-all ${
                   mode === 'external'
-                    ? 'bg-white/10 text-white'
-                    : 'text-[#A1A8B8] hover:text-white'
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-600 hover:text-[#0F172A]'
                 }`}
               >
                 External cloud
@@ -89,11 +105,11 @@ export function GuideSection() {
 
             <a
               href="#research"
-              className="group inline-flex items-center gap-2 text-sm md:text-base font-medium text-[#F3F4F6] hover:text-cobalt-light transition-colors"
+              className="group inline-flex items-center gap-2 text-sm md:text-base font-semibold text-[#0F172A] hover:text-cobalt transition-colors"
             >
               <span>{GUIDE_COPY.researchLinkLabel}</span>
               <ArrowRight
-                className="w-4 h-4 text-cobalt-light transition-transform duration-300 group-hover:translate-x-1"
+                className="w-4 h-4 text-cobalt transition-transform duration-300 group-hover:translate-x-1"
                 aria-hidden="true"
               />
             </a>
@@ -101,7 +117,7 @@ export function GuideSection() {
         </div>
 
         {/* Right 3D Isometric Spatial Glass Stack */}
-        <div data-parallax="22" className="guide-reveal lg:col-span-7">
+        <div className="guide-stack-rot lg:col-span-7 [perspective:1400px]">
           <SpatialGlassStack variant={mode} tiltDirection={mode === 'sovereign' ? 'left' : 'right'} />
         </div>
       </div>

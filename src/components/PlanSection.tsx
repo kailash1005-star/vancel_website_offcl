@@ -6,6 +6,47 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const PLAN_MEDIA = [
+  {
+    image: '/assets/plan-assess.jpg',
+    alt: 'Dark architectural blueprints and precision calipers with cobalt laser alignment',
+    // Cut top-right chamfer
+    clipPath: 'polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%)',
+    offsetClass: 'lg:mt-0',
+    spanClass: 'lg:col-span-6',
+    heightClass: 'min-h-[340px] md:min-h-[380px]',
+  },
+  {
+    image: '/assets/plan-prepare.jpg',
+    alt: 'Precision-aligned fiber-optic cables and smoked glass server trays',
+    // Octagonal rigid bevel (top-left + bottom-right)
+    clipPath:
+      'polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px)',
+    offsetClass: 'lg:mt-14',
+    spanClass: 'lg:col-span-6',
+    heightClass: 'min-h-[340px] md:min-h-[380px]',
+  },
+  {
+    image: '/assets/plan-deploy.jpg',
+    alt: 'Matte-black enterprise server rack with vertical cobalt light strip',
+    // Cut bottom-left chamfer
+    clipPath: 'polygon(0 0, 100% 0, 100% 100%, 34px 100%, 0 calc(100% - 34px))',
+    offsetClass: 'lg:-mt-4',
+    spanClass: 'lg:col-span-5',
+    heightClass: 'min-h-[320px] md:min-h-[360px]',
+  },
+  {
+    image: '/assets/plan-govern.jpg',
+    alt: 'Monolithic fluted architectural glass partition with cobalt and emerald refraction',
+    // Cut top-left + bottom-right rigid keystone
+    clipPath:
+      'polygon(28px 0, 100% 0, 100% calc(100% - 34px), calc(100% - 34px) 100%, 0 100%, 0 28px)',
+    offsetClass: 'lg:mt-8',
+    spanClass: 'lg:col-span-7',
+    heightClass: 'min-h-[320px] md:min-h-[360px]',
+  },
+] as const;
+
 export function PlanSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const progressLineRef = useRef<HTMLDivElement>(null);
@@ -38,16 +79,17 @@ export function PlanSection() {
 
       gsap.fromTo(
         '.plan-step',
-        { y: 24, opacity: 0 },
+        { x: 42, rotateY: 10, opacity: 0 },
         {
-          y: 0,
+          x: 0,
+          rotateY: 0,
           opacity: 1,
-          duration: 0.75,
-          stagger: 0.1,
+          duration: 0.85,
+          stagger: 0.14,
           ease: 'expo.out',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 75%',
+            start: 'top 72%',
             once: true,
           },
         }
@@ -59,58 +101,88 @@ export function PlanSection() {
   return (
     <section
       ref={sectionRef}
-      className="py-24 md:py-36 bg-[#0C0E14] border-t border-white/[0.08] relative"
+      className="py-28 md:py-40 bg-[radial-gradient(ellipse_55%_45%_at_50%_0%,rgba(37,99,235,0.08),transparent_65%),linear-gradient(180deg,#E8EDF5_0%,#F8FAFC_100%)] text-[#0F172A] border-t border-slate-300/80 relative overflow-hidden"
     >
       <div className="max-w-site mx-auto px-6 md:px-10">
-        <div data-parallax="-12" className="max-w-[46ch] mb-16 md:mb-20">
-          <h2 className="font-display font-semibold tracking-[-0.03em] text-[#F3F4F6] text-[clamp(2rem,3.8vw,3.35rem)] leading-[1.08]">
+        <div data-parallax="-12" className="max-w-[46ch] mb-14 md:mb-16">
+          <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,4.4vw,3.85rem)] leading-[1.04]">
             {PLAN_COPY.heading}
           </h2>
         </div>
 
-        {/* Connected progression track (desktop) */}
-        <div className="hidden lg:block relative mb-10 h-px bg-white/[0.08]">
+        {/* Connected progression track */}
+        <div className="hidden lg:block relative mb-12 h-[2px] bg-slate-300">
           <div
             ref={progressLineRef}
-            className="absolute inset-y-0 left-0 w-full bg-cobalt-light origin-left"
+            className="absolute inset-y-0 left-0 w-full bg-cobalt origin-left"
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+        {/* Asymmetric 12-column grid of rigid polygonal architectural shapes */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-start [perspective:1200px]">
           {PLAN_COPY.steps.map((step, idx) => {
             const isActive = idx <= activeStep;
+            const media = PLAN_MEDIA[idx];
             return (
               <article
                 key={step.number}
-                data-parallax={idx % 2 === 0 ? '-14' : '18'}
+                data-parallax={idx % 2 === 0 ? '-12' : '16'}
                 onMouseEnter={() => setActiveStep(idx)}
-                className={`plan-step rounded-2xl border p-7 md:p-8 transition-all duration-300 ${
-                  isActive
-                    ? 'border-cobalt-light/45 bg-[#12151E]'
-                    : 'border-white/[0.08] bg-[#06070A]'
-                }`}
+                style={{ clipPath: media.clipPath }}
+                className={`plan-step group relative overflow-hidden bg-[#06070A] p-8 md:p-10 flex flex-col justify-between transition-all duration-500 ${media.spanClass} ${media.offsetClass} ${media.heightClass}`}
               >
-                <div className="flex items-center justify-between mb-6">
+                {/* Step architectural photograph */}
+                <img
+                  src={media.image}
+                  alt={media.alt}
+                  loading="lazy"
+                  className={`pointer-events-none absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
+                    isActive
+                      ? 'opacity-45 scale-100'
+                      : 'opacity-25 scale-105 group-hover:opacity-40 group-hover:scale-100'
+                  }`}
+                />
+
+                {/* Deep editorial gradient for guaranteed contrast */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06070A] via-[#06070A]/75 to-black/40"
+                />
+
+                {/* Subtle rigid perimeter inner frame */}
+                <div
+                  aria-hidden="true"
+                  style={{ clipPath: media.clipPath }}
+                  className={`pointer-events-none absolute inset-0 border transition-colors duration-300 ${
+                    isActive ? 'border-cobalt-light/45' : 'border-white/10'
+                  }`}
+                />
+
+                {/* Top row: index + active indicator */}
+                <div className="relative z-10 flex items-center justify-between">
                   <span
-                    className={`font-mono text-sm font-medium transition-colors ${
-                      isActive ? 'text-cobalt-light' : 'text-[#788194]'
+                    className={`font-mono text-sm font-medium tracking-wider transition-colors ${
+                      isActive ? 'text-cobalt-soft' : 'text-[#9CA3AF]'
                     }`}
                   >
                     {step.number}
                   </span>
                   <span
-                    className={`h-2 w-2 rounded-full transition-colors ${
-                      isActive ? 'bg-cobalt-light' : 'bg-white/15'
+                    className={`h-2.5 w-2.5 rotate-45 transition-colors ${
+                      isActive ? 'bg-cobalt-light' : 'bg-white/20'
                     }`}
                   />
                 </div>
 
-                <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#F3F4F6]">
-                  {step.title}
-                </h3>
-                <p className="mt-3 text-sm md:text-base leading-[1.65] text-[#A1A8B8]">
-                  {step.description}
-                </p>
+                {/* Bottom copy */}
+                <div className="relative z-10 pt-16">
+                  <h3 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em] text-[#F3F4F6]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-3 text-sm md:text-base leading-[1.65] text-[#D1D5DB] max-w-[46ch]">
+                    {step.description}
+                  </p>
+                </div>
               </article>
             );
           })}
@@ -119,4 +191,3 @@ export function PlanSection() {
     </section>
   );
 }
-

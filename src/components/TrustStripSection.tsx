@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Building2, HeartPulse, Landmark, Factory } from 'lucide-react';
+import { Building2, HeartPulse, Landmark, Factory, ArrowUpRight } from 'lucide-react';
 import { TRUST_STRIP_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -11,28 +11,71 @@ const INDUSTRY_ICONS = [Landmark, HeartPulse, Building2, Factory];
 
 export function TrustStripSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const tickerRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
+      // Masked curtain entrance for the heading
       gsap.fromTo(
-        '.trust-chip',
-        { y: 14, opacity: 0 },
+        '.trust-heading-reveal',
+        { clipPath: 'inset(0 100% 0 0)', opacity: 0.2 },
         {
-          y: 0,
+          clipPath: 'inset(0 0% 0 0)',
           opacity: 1,
-          duration: 0.65,
-          stagger: 0.08,
+          duration: 1.0,
           ease: 'expo.out',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 88%',
+            start: 'top 85%',
             once: true,
           },
         }
       );
+
+      // Staggered rigid clip-path rise for the 4 sector modules
+      gsap.fromTo(
+        '.trust-sector-cell',
+        {
+          clipPath: 'inset(100% 0% 0% 0%)',
+          y: 28,
+          opacity: 0,
+        },
+        {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          y: 0,
+          opacity: 1,
+          duration: 0.85,
+          stagger: 0.1,
+          ease: 'expo.out',
+          scrollTrigger: {
+            trigger: '.trust-grid',
+            start: 'top 86%',
+            once: true,
+          },
+        }
+      );
+
+      // Scroll-scrubbed horizontal drift on the background architectural ticker
+      if (tickerRef.current) {
+        gsap.fromTo(
+          tickerRef.current,
+          { xPercent: 4 },
+          {
+            xPercent: -14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
     }, sectionRef);
+
     return () => ctx.revert();
   }, [reducedMotion]);
 
@@ -41,26 +84,70 @@ export function TrustStripSection() {
       id="trust"
       ref={sectionRef}
       aria-label="Regulated industries"
-      className="border-y border-white/[0.08] bg-[#0C0E14]/60 py-10 md:py-12"
+      className="relative py-24 md:py-32 bg-[linear-gradient(180deg,#E8EDF5_0%,#F1F5F9_100%)] text-[#0F172A] border-y border-slate-300/70 overflow-hidden"
     >
-      <div className="max-w-site mx-auto px-6 md:px-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-        <p data-parallax="-12" className="text-sm md:text-base font-medium text-[#A1A8B8] shrink-0">
-          {TRUST_STRIP_COPY.label}
-        </p>
+      {/* Subtle scroll-driven architectural typography watermark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden opacity-[0.045]"
+      >
+        <div
+          ref={tickerRef}
+          className="whitespace-nowrap font-display font-bold text-[clamp(4rem,10vw,8.5rem)] tracking-[-0.04em] text-[#0F172A]"
+        >
+          {TRUST_STRIP_COPY.industries.join(' · ')} · {TRUST_STRIP_COPY.industries.join(' · ')}
+        </div>
+      </div>
 
-        <ul data-parallax="12" className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-3">
+      <div className="relative z-10 max-w-site mx-auto px-6 md:px-10">
+        {/* Top editorial label */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-14">
+          <p
+            data-parallax="-10"
+            className="trust-heading-reveal font-display text-3xl md:text-[2.4rem] font-semibold tracking-[-0.03em] text-[#0F172A] max-w-[30ch] leading-[1.12]"
+          >
+            {TRUST_STRIP_COPY.label}
+          </p>
+          <span
+            aria-hidden="true"
+            className="hidden md:inline-block h-px flex-1 max-w-[240px] bg-gradient-to-r from-cobalt/60 to-transparent mb-2"
+          />
+        </div>
+
+        {/* 4-column architectural sector grid with alternating parallax */}
+        <ul className="trust-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-300 divide-y sm:divide-y-0 sm:gap-px bg-slate-300">
           {TRUST_STRIP_COPY.industries.map((industry, idx) => {
             const Icon = INDUSTRY_ICONS[idx] ?? Building2;
             return (
               <li
                 key={industry}
-                className="trust-chip group inline-flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#06070A] px-4 py-2.5 text-sm font-medium text-[#E5E7EB] transition-colors duration-300 hover:border-cobalt-light/50 hover:bg-[#12151E]"
+                data-parallax={idx % 2 === 0 ? '-10' : '12'}
+                className="trust-sector-cell group relative bg-[#F8FAFC] p-7 md:p-8 flex flex-col justify-between min-h-[180px] transition-colors duration-500 hover:bg-white"
               >
-                <Icon
-                  className="w-4 h-4 text-cobalt-light transition-transform duration-300 group-hover:scale-110"
+                {/* Hover top accent line */}
+                <span
                   aria-hidden="true"
+                  className="absolute top-0 inset-x-0 h-[2px] bg-cobalt scale-x-0 origin-left transition-transform duration-500 ease-expo group-hover:scale-x-100"
                 />
-                <span>{industry}</span>
+
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs tracking-widest text-slate-600 group-hover:text-cobalt transition-colors">
+                    0{idx + 1}
+                  </span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-100 text-slate-700 transition-all duration-300 group-hover:border-cobalt/40 group-hover:text-cobalt">
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div className="pt-8 flex items-end justify-between gap-3">
+                  <span className="font-display text-xl md:text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
+                    {industry}
+                  </span>
+                  <ArrowUpRight
+                    className="w-4 h-4 text-slate-500 opacity-0 -translate-x-1 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:text-cobalt shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
               </li>
             );
           })}
@@ -69,4 +156,3 @@ export function TrustStripSection() {
     </section>
   );
 }
-
