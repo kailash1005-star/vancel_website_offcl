@@ -38,7 +38,7 @@ export function PillarsSection() {
         scrollTrigger: {
           trigger: stageRef.current,
           start: 'top top',
-          end: '+=260%',
+          end: '+=180%',
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
@@ -51,47 +51,23 @@ export function PillarsSection() {
         {
           x: 0,
           borderRadius: '18px',
-          duration: 0.25,
+          duration: 0.35,
           ease: 'power2.inOut',
         },
         0
       );
 
-      // Phase 2: Flip all three cards 180deg in 3D with subtle stagger
+      // Phase 2: Flip all three cards 180deg in 3D with subtle stagger, then hold to read
       tl.to(
         inners,
         {
           rotateY: 180,
-          duration: 0.32,
-          stagger: 0.06,
+          duration: 0.55,
+          stagger: 0.1,
           ease: 'power2.inOut',
         },
-        0.22
-      );
-
-      // Phase 3: Full back-flip exit (180 -> 360) on further scroll before next section appears
-      tl.to(
-        inners,
-        {
-          rotateY: 360,
-          rotateX: -16,
-          scale: 0.86,
-          opacity: 0,
-          duration: 0.3,
-          stagger: 0.05,
-          ease: 'power2.in',
-        },
-        0.7
-      ).to(
-        '.pillars-header-bar',
-        {
-          y: -24,
-          opacity: 0,
-          duration: 0.25,
-          ease: 'power2.in',
-        },
-        0.72
-      );
+        0.3
+      ).to({}, { duration: 0.3 });
     });
 
     return () => mm.revert();

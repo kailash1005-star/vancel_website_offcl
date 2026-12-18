@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, ChevronDown, Factory, HeartPulse, Landmark } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
 import { SPLINE_SCENES } from '../config/spline';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -36,7 +36,12 @@ const HERO_SLIDES = [
   },
 ] as const;
 
-const TRUST_ICONS = [Landmark, HeartPulse, Building2, Factory];
+const SECTOR_IMAGES = [
+  '/assets/sector-banking.jpg',
+  '/assets/sector-healthcare.jpg',
+  '/assets/sector-public.jpg',
+  '/assets/sector-energy.jpg',
+] as const;
 
 const DECK_BEHIND_CARDS = [
   {
@@ -78,12 +83,14 @@ export function HeroSection() {
   const deckBundleRef = useRef<HTMLDivElement>(null);
   const frontCardRef = useRef<HTMLDivElement>(null);
   const nextSectionCardRef = useRef<HTMLDivElement>(null);
+  const nextHeadingRef = useRef<HTMLParagraphElement>(null);
   const deckShadowRef = useRef<HTMLDivElement>(null);
   const bgStageRef = useRef<HTMLDivElement>(null);
   const midgroundRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const [activeSlide, setActiveSlide] = useState(0);
+  const [activeSector, setActiveSector] = useState<number>(0);
   const [isPaused, setIsPaused] = useState(false);
   const reducedMotion = useReducedMotion();
 
@@ -291,6 +298,12 @@ export function HeroSection() {
               ease: 'power2.inOut',
             },
             0.62
+          )
+          .fromTo(
+            nextHeadingRef.current,
+            { x: -48 },
+            { x: 0, duration: 0.38, ease: 'power2.out' },
+            0.62
           );
       });
     }, sectionRef);
@@ -344,30 +357,51 @@ export function HeroSection() {
               </div>
 
               <div className="my-auto max-w-site w-full mx-auto">
-                <p className="font-display text-4xl xl:text-5xl font-semibold tracking-[-0.03em] max-w-[24ch] leading-[1.06]">
+                <p
+                  ref={isNextSection ? nextHeadingRef : undefined}
+                  className="font-display text-4xl xl:text-5xl font-semibold tracking-[-0.03em] max-w-[24ch] leading-[1.06]"
+                >
                   {card.title}
                 </p>
 
                 {isNextSection && (
-                  <div className="mt-12 grid grid-cols-4 border border-slate-300 gap-px bg-slate-300">
+                  <div className="mt-10 flex items-stretch gap-3 h-[320px] pointer-events-auto">
                     {TRUST_STRIP_COPY.industries.map((ind, i) => {
-                      const SectorIcon = TRUST_ICONS[i] ?? Building2;
+                      const isExpanded = activeSector === i;
                       return (
                         <div
                           key={ind}
-                          className="bg-[#F8FAFC] p-7 flex flex-col justify-between min-h-[160px]"
+                          onMouseEnter={() => setActiveSector(i)}
+                          className={`group relative rounded-2xl overflow-hidden border border-slate-300/80 bg-[#0F172A] transition-all duration-700 ease-expo cursor-pointer ${
+                            isExpanded ? 'flex-[2.2]' : 'flex-[0.85]'
+                          }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono text-xs tracking-widest text-slate-500">
-                              0{i + 1}
-                            </span>
-                            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-100 text-slate-700">
-                              <SectorIcon className="w-4 h-4" aria-hidden="true" />
-                            </span>
+                          <img
+                            src={SECTOR_IMAGES[i]}
+                            alt={ind}
+                            className={`w-full h-full object-cover transition-all duration-700 ${
+                              isExpanded
+                                ? 'scale-105 opacity-95 brightness-105'
+                                : 'scale-100 opacity-70 grayscale-[35%]'
+                            }`}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/25 to-transparent" />
+                          <div className="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between gap-3">
+                            <div>
+                              <span className="font-mono text-xs tracking-widest text-cobalt-soft">
+                                0{i + 1}
+                              </span>
+                              <h3 className="mt-1 font-display text-xl xl:text-2xl font-semibold text-white whitespace-nowrap">
+                                {ind}
+                              </h3>
+                            </div>
+                            <ArrowUpRight
+                              className={`w-4 h-4 text-cobalt-soft transition-opacity duration-300 ${
+                                isExpanded ? 'opacity-100' : 'opacity-0'
+                              }`}
+                              aria-hidden="true"
+                            />
                           </div>
-                          <span className="font-display text-lg xl:text-xl font-semibold text-[#0F172A] pt-6">
-                            {ind}
-                          </span>
                         </div>
                       );
                     })}
