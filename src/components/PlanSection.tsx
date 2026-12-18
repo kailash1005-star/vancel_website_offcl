@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger);
 const PLAN_MEDIA = [
   {
     image: '/assets/plan-assess.jpg',
-    alt: 'Dark architectural blueprints and precision calipers with cobalt laser alignment',
+    alt: 'Engineering architecture planning and system review whiteboard',
     // Cut top-right chamfer
     clipPath: 'polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%)',
     offsetClass: 'lg:mt-0',
@@ -18,7 +18,7 @@ const PLAN_MEDIA = [
   },
   {
     image: '/assets/plan-prepare.jpg',
-    alt: 'Precision-aligned fiber-optic cables and smoked glass server trays',
+    alt: 'Data engineering and pipeline preparation workstation',
     // Octagonal rigid bevel (top-left + bottom-right)
     clipPath:
       'polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px)',
@@ -28,7 +28,7 @@ const PLAN_MEDIA = [
   },
   {
     image: '/assets/plan-deploy.jpg',
-    alt: 'Matte-black enterprise server rack with vertical cobalt light strip',
+    alt: 'Enterprise on-premise data center server racks corridor',
     // Cut bottom-left chamfer
     clipPath: 'polygon(0 0, 100% 0, 100% 100%, 34px 100%, 0 calc(100% - 34px))',
     offsetClass: 'lg:-mt-4',
@@ -37,7 +37,7 @@ const PLAN_MEDIA = [
   },
   {
     image: '/assets/plan-govern.jpg',
-    alt: 'Monolithic fluted architectural glass partition with cobalt and emerald refraction',
+    alt: 'Network operations and AI governance monitoring control room',
     // Cut top-left + bottom-right rigid keystone
     clipPath:
       'polygon(28px 0, 100% 0, 100% calc(100% - 34px), calc(100% - 34px) 100%, 0 100%, 0 28px)',
