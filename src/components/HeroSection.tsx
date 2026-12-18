@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
 import { SPLINE_SCENES } from '../config/spline';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -33,6 +33,20 @@ const HERO_SLIDES = [
     label: 'AI safety',
     image: '/assets/hero-safety-prism-light.jpg',
     alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
+  },
+  {
+    id: 'neural-mesh',
+    index: '04',
+    label: 'Neural mesh',
+    image: '/assets/hero-neural-mesh-light.jpg',
+    alt: '3D multi-layered neural network lattice with cobalt and platinum synaptic nodes',
+  },
+  {
+    id: 'neural-core',
+    index: '05',
+    label: 'Neural core',
+    image: '/assets/hero-neural-core-light.jpg',
+    alt: '3D spherical neural core with interconnected cobalt and silver nodes inside orbital bounds',
   },
 ] as const;
 
@@ -91,17 +105,16 @@ export function HeroSection() {
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeSector, setActiveSector] = useState<number>(0);
-  const [isPaused, setIsPaused] = useState(false);
   const reducedMotion = useReducedMotion();
 
-  // Auto-advance artistic parallax slides
+  // Auto-advance artistic parallax slides every few seconds
   useEffect(() => {
-    if (reducedMotion || isPaused) return;
+    if (reducedMotion) return;
     const timer = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 6500);
+    }, 4500);
     return () => window.clearInterval(timer);
-  }, [reducedMotion, isPaused]);
+  }, [reducedMotion, activeSlide]);
 
   // Multi-layer pointer parallax
   useEffect(() => {
@@ -311,16 +324,17 @@ export function HeroSection() {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  const prevSlide = () =>
-    setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
   const nextSlide = () => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+
+  const handleHeroClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('a, button')) return;
+    nextSlide();
+  };
 
   return (
     <section
       id="top"
       ref={sectionRef}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       className="relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#EAEFF6] [perspective:1800px]"
     >
       {/* Ground Shadow under the 3D Deck on plain light background */}
@@ -412,8 +426,9 @@ export function HeroSection() {
         {/* Front Card: Full Hero Experience */}
         <div
           ref={frontCardRef}
+          onClick={handleHeroClick}
           style={{ zIndex: 20, transform: 'translateZ(0px)' }}
-          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)] shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)]"
+          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)] shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)] cursor-pointer"
         >
           {/* LAYER 0: Spline 3D Scene (when configured) + Artistic Parallax Slide Stack */}
           <div
@@ -529,27 +544,8 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Bottom Parallax Slider Controls & Scroll Cue */}
-          <div className="absolute bottom-7 inset-x-0 z-20 max-w-site mx-auto px-6 md:px-14 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={prevSlide}
-                aria-label="Previous visual scene"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300/90 bg-white/80 backdrop-blur-sm text-slate-700 hover:border-slate-500 hover:text-[#0F172A] transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={nextSlide}
-                aria-label="Next visual scene"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300/90 bg-white/80 backdrop-blur-sm text-slate-700 hover:border-slate-500 hover:text-[#0F172A] transition-colors"
-              >
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
+          {/* Bottom Scroll Cue */}
+          <div className="absolute bottom-7 inset-x-0 z-20 max-w-site mx-auto px-6 md:px-14 flex items-center justify-end">
             <a
               href="#trust"
               aria-label="Scroll to explore"

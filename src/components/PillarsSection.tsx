@@ -9,10 +9,11 @@ gsap.registerPlugin(ScrollTrigger);
 
 const PILLAR_ICONS = [Server, Database, ShieldCheck];
 const PILLAR_IMAGES = [
-  '/assets/plan-deploy.jpg',
-  '/assets/plan-prepare.jpg',
-  '/assets/plan-govern.jpg',
+  '/assets/hero-sovereign-vault.jpg',
+  '/assets/hero-data-layers.jpg',
+  '/assets/hero-safety-prism.jpg',
 ];
+const PILLAR_IMAGE_POS = ['object-[72%_center]', 'object-[75%_center]', 'object-center'];
 
 export function PillarsSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -84,13 +85,10 @@ export function PillarsSection() {
         ref={stageRef}
         className="hidden lg:flex min-h-screen flex-col justify-center pt-28 pb-16 max-w-site mx-auto px-10"
       >
-        <div className="pillars-header-bar mb-12 flex items-end justify-between gap-8">
+        <div className="pillars-header-bar mb-12">
           <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08]">
             {PILLARS_COPY.heading}
           </h2>
-          <span className="font-mono text-xs tracking-widest uppercase text-slate-600">
-            Scroll to reveal
-          </span>
         </div>
 
         {/* 3 stuck-together photo panels -> split -> 3 flipping 3D cards (100% same effect) */}
@@ -115,7 +113,7 @@ export function PillarsSection() {
                     <img
                       src={PILLAR_IMAGES[idx]}
                       alt={pillar.name}
-                      className="w-full h-full object-cover brightness-110"
+                      className={`w-full h-full object-cover brightness-110 ${PILLAR_IMAGE_POS[idx] ?? 'object-center'}`}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/15 to-transparent" />
                     <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between">

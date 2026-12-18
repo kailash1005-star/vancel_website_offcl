@@ -48,31 +48,17 @@ export function Navbar() {
         }`}
       >
         <div className="flex items-center justify-between gap-6">
-          {/* Bold geometric brand mark + wordmark */}
+          {/* Exact Vancel brand logo */}
           <a
             href="#top"
-            className="group inline-flex items-center gap-2.5 font-display font-bold tracking-[-0.04em] text-xl text-[#0A0B0E] transition-colors"
+            className="group inline-flex items-center transition-opacity hover:opacity-85"
             aria-label="Vancel Home"
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="transition-transform duration-300 group-hover:scale-105"
-            >
-              <path
-                d="M3 4L10.5 20H14L6.5 4H3Z"
-                fill="currentColor"
-              />
-              <path
-                d="M15.5 4L12.5 11L14.5 15L19.5 4H15.5Z"
-                fill="#2563EB"
-              />
-              <circle cx="19" cy="18.5" r="2.2" fill="currentColor" />
-            </svg>
-            <span>Vancel</span>
+            <img
+              src="/assets/vancel-logo.png"
+              alt="Vancel"
+              className="h-8 md:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+            />
           </a>
 
           {/* Centered minimal navigation links */}
