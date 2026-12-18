@@ -85,7 +85,7 @@ export function ResearchTeaserSection() {
     <section
       id="research"
       ref={sectionRef}
-      className="relative py-32 md:py-48 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.16),transparent_60%),linear-gradient(180deg,#1E293B_0%,#283548_100%)] text-white overflow-hidden"
+      className="relative py-32 md:py-48 bg-[radial-gradient(circle_at_50%_50%,rgba(37,99,235,0.08),transparent_60%),linear-gradient(180deg,#E8EEF6_0%,#F8FAFC_100%)] text-[#0F172A] border-t border-slate-300/70 overflow-hidden"
     >
       {/* Floating parallax research photographic mosaic (desktop) */}
       <div aria-hidden="true" className="hidden lg:block pointer-events-none">
@@ -94,7 +94,7 @@ export function ResearchTeaserSection() {
             key={tile.label}
             data-speed={tile.speedY}
             data-speedx={tile.speedX}
-            className={`research-parallax-tile absolute rounded-2xl overflow-hidden border border-white/20 bg-[#0F172A] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] ${tile.positionClass}`}
+            className={`research-parallax-tile absolute rounded-2xl overflow-hidden border border-slate-300/80 bg-[#0F172A] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] ${tile.positionClass}`}
           >
             <img
               src={tile.image}
@@ -112,20 +112,20 @@ export function ResearchTeaserSection() {
 
       {/* Centered editorial core */}
       <div className="relative z-10 max-w-site mx-auto px-6 md:px-10 text-center flex flex-col items-center">
-        <h2 className="research-reveal font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.65rem,5.4vw,4.75rem)] leading-[1.02] max-w-[18ch]">
+        <h2 className="research-reveal font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.65rem,5.4vw,4.75rem)] leading-[1.02] max-w-[18ch]">
           Thinking that goes{' '}
-          <span className="text-[#93C5FD]">beyond the pitch.</span>
+          <span className="font-serif italic font-normal text-cobalt">beyond the pitch.</span>
         </h2>
         <span className="sr-only">{RESEARCH_COPY.heading}</span>
 
-        <p className="research-reveal mt-7 text-lg md:text-xl leading-[1.7] text-slate-200 max-w-[50ch]">
+        <p className="research-reveal mt-7 text-lg md:text-xl leading-[1.7] text-slate-700 max-w-[50ch]">
           {RESEARCH_COPY.body}
         </p>
 
         <div className="research-reveal mt-10">
           <a
             href="#research"
-            className="group inline-flex items-center gap-2.5 rounded-md bg-white px-6 py-3.5 text-sm md:text-base font-semibold text-[#0F172A] transition-all duration-300 hover:bg-cobalt-soft hover:text-white"
+            className="group inline-flex items-center gap-2.5 rounded-md bg-[#0F172A] px-6 py-3.5 text-sm md:text-base font-semibold text-white transition-all duration-300 hover:bg-cobalt"
           >
             <span>{RESEARCH_COPY.linkLabel}</span>
             <ArrowRight

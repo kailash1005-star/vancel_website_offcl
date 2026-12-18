@@ -82,23 +82,23 @@ export function CaseStudyTeaserSection() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12 border-t border-slate-300 pt-10">
           {CASE_STUDIES_COPY.slots.map((slot, idx) => (
             <article
               key={slot.sector}
               data-parallax={idx === 1 ? '-18' : '16'}
-              className="case-slot rounded-2xl border border-dashed border-slate-400/70 bg-white/80 p-7 md:p-8 flex flex-col justify-between min-h-[240px] shadow-sm"
+              className="case-slot flex flex-col justify-between min-h-[200px] md:border-l md:first:border-l-0 border-slate-300 md:pl-8 md:first:pl-0"
             >
               <div className="flex items-center justify-between gap-4">
-                <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-xs font-semibold text-[#0F172A]">
+                <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
                   {slot.sector}
                 </span>
-                <span className="font-mono text-xs text-slate-600">0{idx + 1}</span>
+                <span className="font-mono text-xs text-slate-500">0{idx + 1}</span>
               </div>
 
-              <div className="pt-10">
-                <p className="text-sm font-semibold text-slate-800">{slot.status}</p>
-                <p className="mt-1.5 text-sm text-slate-600">{slot.note}</p>
+              <div className="pt-12">
+                <p className="font-display text-xl font-semibold text-[#0F172A]">{slot.status}</p>
+                <p className="mt-2 text-base text-slate-600">{slot.note}</p>
               </div>
             </article>
           ))}
