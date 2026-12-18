@@ -17,21 +17,21 @@ const HERO_SLIDES = [
     id: 'private-ai',
     index: '01',
     label: 'Private AI',
-    image: '/assets/hero-sovereign-vault.jpg',
-    alt: 'On-premise sovereign AI compute monolith in brushed black aluminum and cobalt light',
+    image: '/assets/hero-sovereign-vault-light.jpg',
+    alt: 'On-premise sovereign AI compute monolith in brushed platinum aluminum and cobalt light',
   },
   {
     id: 'data-engineering',
     index: '02',
     label: 'Data engineering',
-    image: '/assets/hero-data-layers.jpg',
-    alt: 'Precision-stacked architectural glass layers representing structured enterprise data',
+    image: '/assets/hero-data-layers-light.jpg',
+    alt: 'Precision-stacked architectural frosted glass layers representing structured enterprise data',
   },
   {
     id: 'ai-safety',
     index: '03',
     label: 'AI safety',
-    image: '/assets/hero-safety-prism.jpg',
+    image: '/assets/hero-safety-prism-light.jpg',
     alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
   },
 ] as const;
@@ -351,11 +351,6 @@ export function HeroSection() {
                 isNextSection ? '' : 'deck-tail-card'
               } hidden lg:flex opacity-0 absolute inset-0 rounded-3xl border pt-24 pb-12 px-14 flex-col justify-between shadow-[0_30px_70px_-20px_rgba(15,23,42,0.3)] ${card.bg}`}
             >
-              <div className="flex items-center justify-between font-mono text-xs tracking-widest opacity-70">
-                <span>{card.index} // VANCEL</span>
-                <span>{isNextSection ? 'NEXT SECTION' : 'SECTION PREVIEW'}</span>
-              </div>
-
               <div className="my-auto max-w-site w-full mx-auto">
                 <p
                   ref={isNextSection ? nextHeadingRef : undefined}
@@ -418,7 +413,7 @@ export function HeroSection() {
         <div
           ref={frontCardRef}
           style={{ zIndex: 20, transform: 'translateZ(0px)' }}
-          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-[#0F172A] shadow-[0_35px_90px_-20px_rgba(15,23,42,0.5)]"
+          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)] shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)]"
         >
           {/* LAYER 0: Spline 3D Scene (when configured) + Artistic Parallax Slide Stack */}
           <div
@@ -445,7 +440,7 @@ export function HeroSection() {
                             <img
                               src={slide.image}
                               alt={slide.alt}
-                              className="w-full h-full object-cover object-center"
+                              className="w-full h-full object-cover object-center opacity-95"
                             />
                           </div>
                         );
@@ -467,7 +462,7 @@ export function HeroSection() {
                     <img
                       src={slide.image}
                       alt={slide.alt}
-                      className="w-full h-full object-cover object-center"
+                      className="w-full h-full object-cover object-center opacity-95"
                     />
                   </div>
                 );
@@ -475,24 +470,16 @@ export function HeroSection() {
             )}
 
             {/* Editorial legibility gradient veil */}
-            <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/65 to-[#1E293B]/35" />
-            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#0F172A] via-transparent to-[#0F172A]/75" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#F4F7FB]/90 via-[#F4F7FB]/55 to-transparent" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#F4F7FB]/85 via-transparent to-[#F4F7FB]/55" />
           </div>
 
           {/* LAYER 1: Midground Floating Architectural Frame */}
           <div
             ref={midgroundRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-6 md:inset-12 z-10 border border-white/[0.07] rounded-2xl will-change-transform hidden sm:block"
-          >
-            <div className="absolute top-4 left-5 flex items-center gap-3 font-mono text-[11px] tracking-widest uppercase text-[#9CA3AF]">
-              <span className="h-1.5 w-1.5 rounded-full bg-cobalt-light" />
-              <span>{HERO_SLIDES[activeSlide].label}</span>
-            </div>
-            <div className="absolute top-4 right-5 font-mono text-[11px] tracking-widest text-[#788194]">
-              {HERO_SLIDES[activeSlide].index} / 0{HERO_SLIDES.length}
-            </div>
-          </div>
+            className="pointer-events-none absolute inset-6 md:inset-12 z-10 border border-slate-400/35 rounded-2xl will-change-transform hidden sm:block"
+          />
 
           {/* LAYER 2: Foreground Editorial Typography & Actions */}
           <div
@@ -500,14 +487,14 @@ export function HeroSection() {
             className="relative z-20 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
           >
             <div className="max-w-[780px]">
-              <h1 className="font-display font-semibold tracking-[-0.04em] text-[#F3F4F6] text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
+              <h1 className="font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
                 <span className="reveal-mask block">
                   <span className="hero-line-inner block">Adopt AI without</span>
                 </span>
                 <span className="reveal-mask block mt-1">
                   <span className="hero-line-inner block">
                     handing over{' '}
-                    <span className="font-serif italic font-normal text-[#93C5FD] tracking-[-0.01em]">
+                    <span className="font-serif italic font-normal text-cobalt tracking-[-0.01em]">
                       your data.
                     </span>
                   </span>
@@ -515,14 +502,14 @@ export function HeroSection() {
               </h1>
               <span className="sr-only">{HERO_COPY.h1}</span>
 
-              <p className="hero-sub mt-7 text-base sm:text-lg md:text-[1.22rem] leading-[1.6] text-[#D1D5DB] max-w-[52ch]">
+              <p className="hero-sub mt-7 text-base sm:text-lg md:text-[1.22rem] leading-[1.6] text-slate-700 max-w-[52ch]">
                 {HERO_COPY.subhead}
               </p>
 
               <div className="hero-actions mt-9 flex flex-wrap items-center gap-5">
                 <a
                   href="#cta"
-                  className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-cobalt-light shadow-[0_12px_36px_-8px_rgba(37,99,235,0.65)]"
+                  className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-[#1D4ED8] shadow-[0_12px_32px_-8px_rgba(37,99,235,0.45)]"
                 >
                   <span>{HERO_COPY.primaryCta}</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -530,11 +517,11 @@ export function HeroSection() {
 
                 <a
                   href="#pillars"
-                  className="group inline-flex items-center gap-2 rounded-md border border-white/[0.18] bg-black/55 backdrop-blur-sm px-5 py-4 text-sm md:text-base font-medium text-[#F3F4F6] hover:border-white/40 transition-all"
+                  className="group inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white/85 backdrop-blur-sm px-5 py-4 text-sm md:text-base font-medium text-[#0F172A] hover:border-slate-500 hover:bg-white transition-all"
                 >
                   <span>{HERO_COPY.secondaryLink}</span>
                   <ArrowRight
-                    className="w-4 h-4 text-[#9CA3AF] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-cobalt-light"
+                    className="w-4 h-4 text-slate-500 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-cobalt"
                     aria-hidden="true"
                   />
                 </a>
@@ -544,53 +531,30 @@ export function HeroSection() {
 
           {/* Bottom Parallax Slider Controls & Scroll Cue */}
           <div className="absolute bottom-7 inset-x-0 z-20 max-w-site mx-auto px-6 md:px-14 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={prevSlide}
-                  aria-label="Previous visual scene"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-[#D1D5DB] hover:border-white/40 hover:text-white transition-colors"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={nextSlide}
-                  aria-label="Next visual scene"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-[#D1D5DB] hover:border-white/40 hover:text-white transition-colors"
-                >
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="hidden sm:flex items-center gap-2.5">
-                {HERO_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => setActiveSlide(idx)}
-                    className={`group flex items-center gap-2 text-xs font-mono transition-colors ${
-                      idx === activeSlide ? 'text-white' : 'text-[#788194] hover:text-[#D1D5DB]'
-                    }`}
-                  >
-                    <span>{slide.index}</span>
-                    <span
-                      className={`h-px transition-all duration-500 ${
-                        idx === activeSlide ? 'w-8 bg-cobalt-light' : 'w-3 bg-white/20'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label="Previous visual scene"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300/90 bg-white/80 backdrop-blur-sm text-slate-700 hover:border-slate-500 hover:text-[#0F172A] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Next visual scene"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300/90 bg-white/80 backdrop-blur-sm text-slate-700 hover:border-slate-500 hover:text-[#0F172A] transition-colors"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
 
             <a
               href="#trust"
               aria-label="Scroll to explore"
-              className="inline-flex items-center gap-2 text-[11px] font-mono tracking-widest uppercase text-[#9CA3AF] hover:text-white transition-colors"
+              className="inline-flex items-center justify-center text-slate-500 hover:text-[#0F172A] transition-colors"
             >
-              <span>Scroll</span>
               <ChevronDown className="w-4 h-4 animate-bounce" aria-hidden="true" />
             </a>
           </div>

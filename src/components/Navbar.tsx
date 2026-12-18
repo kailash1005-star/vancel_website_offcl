@@ -51,9 +51,7 @@ export function Navbar() {
           {/* Bold geometric brand mark + wordmark */}
           <a
             href="#top"
-            className={`group inline-flex items-center gap-2.5 font-display font-bold tracking-[-0.04em] text-xl transition-colors ${
-              scrolled ? 'text-[#0A0B0E]' : 'text-[#F8FAFC]'
-            }`}
+            className="group inline-flex items-center gap-2.5 font-display font-bold tracking-[-0.04em] text-xl text-[#0A0B0E] transition-colors"
             aria-label="Vancel Home"
           >
             <svg
@@ -84,13 +82,11 @@ export function Navbar() {
                 key={item.label}
                 href={item.href}
                 className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
-                  scrolled
-                    ? idx === 0
-                      ? 'font-semibold text-[#0A0B0E]'
-                      : 'font-medium text-slate-500 hover:text-[#0A0B0E]'
-                    : idx === 0
-                      ? 'font-semibold text-white'
-                      : 'font-medium text-slate-300 hover:text-white'
+                  idx === 0
+                    ? 'font-semibold text-[#0A0B0E]'
+                    : scrolled
+                      ? 'font-medium text-slate-500 hover:text-[#0A0B0E]'
+                      : 'font-medium text-slate-600 hover:text-[#0A0B0E]'
                 }`}
               >
                 {item.label}
@@ -102,11 +98,7 @@ export function Navbar() {
           <div className="flex items-center gap-3">
             <a
               href="#cta"
-              className={`group hidden sm:inline-flex items-center gap-2.5 rounded-xl px-5 py-2.5 text-[13.5px] font-medium transition-all duration-300 ${
-                scrolled
-                  ? 'bg-[#0A0B0E] text-white hover:bg-cobalt shadow-sm'
-                  : 'bg-cobalt text-white hover:bg-cobalt-light shadow-[0_8px_24px_-6px_rgba(37,99,235,0.5)]'
-              }`}
+              className="group hidden sm:inline-flex items-center gap-2.5 rounded-xl bg-[#0A0B0E] px-5 py-2.5 text-[13.5px] font-medium text-white transition-all duration-300 hover:bg-cobalt shadow-sm"
             >
               <span>{PRIMARY_CTA}</span>
               <ArrowRight
@@ -118,11 +110,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className={`lg:hidden inline-flex items-center justify-center rounded-xl border p-2.5 transition-colors ${
-                scrolled
-                  ? 'border-slate-300 bg-white text-[#0A0B0E] hover:border-slate-400'
-                  : 'border-white/15 bg-[#0C0E14] text-[#F3F4F6] hover:border-white/30'
-              }`}
+              className="lg:hidden inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white p-2.5 text-[#0A0B0E] hover:border-slate-400 transition-colors"
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >

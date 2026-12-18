@@ -128,7 +128,7 @@ export function ProblemSection() {
         <div className="mb-12">
           <div className="flex items-center justify-between mb-3">
             <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
-              03 // The Problem — Guided Walkthrough
+              03 // The Problem
             </span>
             <span className="font-mono text-xs tracking-widest text-slate-600">
               {WALKTHROUGH_BEATS[activeBeat]?.index} / STAKES
