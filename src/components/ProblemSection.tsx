@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PROBLEM_COPY } from '../content/homepage';
@@ -6,210 +6,241 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const WALKTHROUGH_BEATS = [
+  {
+    index: '01',
+    title: PROBLEM_COPY.items[0].title,
+    description: PROBLEM_COPY.items[0].description,
+    diagramLabel: 'PROTOTYPE  ──✕  SECURITY REVIEW  ┄┄  PRODUCTION',
+  },
+  {
+    index: '02',
+    title: PROBLEM_COPY.items[1].title,
+    description: PROBLEM_COPY.items[1].description,
+    diagramLabel: 'SILOED SOURCES  ──✕  UNVERIFIED RECORDS  ┄┄  MODEL ACCURACY',
+  },
+  {
+    index: '03',
+    title: PROBLEM_COPY.items[2].title,
+    description: PROBLEM_COPY.items[2].description,
+    diagramLabel: 'ENTERPRISE PROMPT  ──→  EXTERNAL CLOUD  ──→  PER-TOKEN METER',
+  },
+  {
+    index: 'STAKES',
+    title: PROBLEM_COPY.stakes,
+    description: '',
+    diagramLabel: 'SPEED WITHOUT CONTROL  =  EXPOSURE',
+  },
+] as const;
+
 export function ProblemSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const [activeBeat, setActiveBeat] = useState(0);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (reducedMotion || !sectionRef.current || !gridRef.current) return;
+    if (reducedMotion || !sectionRef.current || !stageRef.current) return;
 
     const mm = gsap.matchMedia();
 
     mm.add('(min-width: 1024px)', () => {
-      const tiles = gsap.utils.toArray<HTMLElement>('.chess-tile');
+      const beats = gsap.utils.toArray<HTMLElement>('.walkthrough-beat');
 
-      // Each cube enters from a different off-screen direction in 1:1 sync with scroll
-      const entryDirections = [
-        { x: '-95vw', y: '-35vh' },
-        { x: '0vw', y: '-75vh' },
-        { x: '95vw', y: '-30vh' },
-        { x: '-95vw', y: '35vh' },
-        { x: '-35vw', y: '75vh' },
-        { x: '35vw', y: '75vh' },
-        { x: '95vw', y: '35vh' },
-      ];
-
-      tiles.forEach((tile, i) => {
-        const dir = entryDirections[i % entryDirections.length];
-        gsap.fromTo(
-          tile,
-          { x: dir.x, y: dir.y },
-          {
-            x: 0,
-            y: 0,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 98%',
-              end: 'top 20%',
-              scrub: true,
-            },
-          }
-        );
+      // Initial state: Beat 0 visible, Beats 1..3 waiting below
+      beats.forEach((beat, i) => {
+        gsap.set(beat, {
+          yPercent: i === 0 ? 0 : 28,
+          opacity: i === 0 ? 1 : 0,
+          pointerEvents: i === 0 ? 'auto' : 'none',
+        });
       });
 
-      // Late exit fade only after scrolling well past the assembled grid
-      gsap.fromTo(
-        gridRef.current,
-        { opacity: 1 },
-        {
-          opacity: 0.35,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'bottom 35%',
-            end: 'bottom 5%',
-            scrub: true,
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: stageRef.current,
+          start: 'top top',
+          end: '+=155%',
+          pin: true,
+          pinSpacing: true,
+          scrub: 0.6,
+          anticipatePin: 1,
+          onUpdate: (self) => {
+            const idx = Math.min(3, Math.floor(self.progress * 3.99));
+            setActiveBeat(idx);
           },
-        }
-      );
+        },
+      });
+
+      if (progressBarRef.current) {
+        tl.fromTo(
+          progressBarRef.current,
+          { scaleX: 0.1 },
+          { scaleX: 1, duration: 1, ease: 'none' },
+          0
+        );
+      }
+
+      // Sequential walkthrough transitions between the 4 beats
+      beats.forEach((beat, i) => {
+        if (i === 0) return;
+        const prev = beats[i - 1];
+        const pos = (i - 1) * 0.32 + 0.12;
+
+        tl.to(
+          prev,
+          {
+            yPercent: -24,
+            opacity: 0,
+            duration: 0.18,
+            ease: 'power2.in',
+          },
+          pos
+        ).fromTo(
+          beat,
+          { yPercent: 24, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.2,
+            ease: 'power2.out',
+          },
+          pos + 0.1
+        );
+      });
     });
 
     return () => mm.revert();
   }, [reducedMotion]);
 
-  const [stuckPilots, dataNotTrusted, rentedIntelligence] = PROBLEM_COPY.items;
-
   return (
     <section
       ref={sectionRef}
-      className="bg-[#E8EEF6] text-[#0F172A] relative overflow-hidden border-y border-slate-300/80 py-24 md:py-32"
+      className="bg-[linear-gradient(180deg,#F4F7FB_0%,#EBF0F7_100%)] text-[#0F172A] border-y border-slate-300/80 overflow-hidden"
     >
-      {/* Desktop: Directional Off-Screen Chessboard Assemble */}
-      <div className="hidden lg:flex flex-col justify-center max-w-site mx-auto px-10">
-        <div className="mb-8 flex items-center justify-between">
-          <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
-            03 // The Problem
-          </span>
-          <span className="font-mono text-xs tracking-widest text-slate-600">
-            Hover any square to inspect
-          </span>
+      {/* Desktop: Pinned 360Labs-Inspired Guided Scroll Walkthrough */}
+      <div
+        ref={stageRef}
+        className="hidden lg:flex min-h-screen flex-col justify-center max-w-site mx-auto px-10 py-20"
+      >
+        {/* Top walkthrough progress rail */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-3">
+            <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
+              03 // The Problem — Guided Walkthrough
+            </span>
+            <span className="font-mono text-xs tracking-widest text-slate-600">
+              {WALKTHROUGH_BEATS[activeBeat]?.index} / STAKES
+            </span>
+          </div>
+          <div className="h-[2px] w-full bg-slate-300 relative overflow-hidden">
+            <div
+              ref={progressBarRef}
+              className="absolute inset-y-0 left-0 w-full bg-cobalt origin-left"
+            />
+          </div>
         </div>
 
-        {/* 4-column x 2-row Architectural Chessboard */}
-        <div ref={gridRef} className="grid grid-cols-4 gap-3.5">
-          {/* TILE 0 (Col 1-2, Row 1): Dark Slate Opener */}
-          <div className="chess-tile col-span-2 rounded-2xl bg-[#0F172A] text-white p-9 flex flex-col justify-between min-h-[270px] border border-white/10 shadow-xl">
-            <h2 className="font-display font-semibold tracking-[-0.035em] text-white text-[clamp(1.75rem,2.7vw,2.45rem)] leading-[1.08]">
-              {PROBLEM_COPY.heading}
+        <div className="grid grid-cols-12 gap-14 items-center">
+          {/* Left pinned anchor: Opener + Step indicators */}
+          <div className="col-span-6 flex flex-col justify-between">
+            <h2 className="font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.3rem,4.1vw,3.75rem)] leading-[1.03] max-w-[18ch]">
+              The AI your teams want is the AI your{' '}
+              <span className="font-serif italic font-normal text-cobalt tracking-[-0.01em]">
+                compliance team
+              </span>{' '}
+              cannot approve.
             </h2>
-            <p className="mt-4 text-sm xl:text-base leading-[1.6] text-slate-200 max-w-[54ch]">
+            <span className="sr-only">{PROBLEM_COPY.heading}</span>
+
+            <p className="mt-7 text-lg leading-[1.68] text-slate-700 border-l-2 border-cobalt pl-6 max-w-[46ch]">
               {PROBLEM_COPY.body}
             </p>
+
+            {/* Stepper index */}
+            <div className="mt-10 flex items-center gap-6">
+              {WALKTHROUGH_BEATS.map((b, idx) => (
+                <div
+                  key={b.index}
+                  className={`font-mono text-xs tracking-widest transition-colors duration-300 ${
+                    activeBeat === idx ? 'text-cobalt font-semibold' : 'text-slate-400'
+                  }`}
+                >
+                  {b.index}
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* TILE 1 (Col 3, Row 1): Crisp White — Stuck pilots */}
-          <article className="chess-tile col-span-1 rounded-2xl bg-white text-[#0F172A] p-7 flex flex-col justify-between min-h-[270px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-cobalt">
-            <span className="font-mono text-xs font-semibold text-cobalt">01</span>
+          {/* Right walkthrough stage: 4 sequential editorial beats */}
+          <div className="col-span-6 relative min-h-[340px] flex items-center border-l border-slate-300 pl-14">
+            {WALKTHROUGH_BEATS.map((beat, idx) => {
+              const isStakes = idx === 3;
+              return (
+                <div
+                  key={beat.index}
+                  className="walkthrough-beat absolute inset-y-0 left-14 right-0 flex flex-col justify-center"
+                >
+                  <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
+                    {isStakes ? 'THE STAKES' : `BLOCKER ${beat.index}`}
+                  </span>
 
-            <div>
-              <h3 className="font-display text-2xl font-semibold tracking-[-0.02em]">
-                {stuckPilots.title}
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.55] text-slate-700">
-                {stuckPilots.description}
-              </p>
-            </div>
-          </article>
+                  <h3
+                    className={`mt-4 font-display font-semibold tracking-[-0.035em] text-[#0F172A] leading-[1.08] ${
+                      isStakes
+                        ? 'text-[clamp(1.85rem,3vw,2.65rem)]'
+                        : 'text-[clamp(2.25rem,3.6vw,3.25rem)]'
+                    }`}
+                  >
+                    {beat.title}
+                  </h3>
 
-          {/* TILE 2 (Col 4, Row 1): Dark Visual Square — On-premise infrastructure */}
-          <div className="chess-tile col-span-1 relative rounded-2xl overflow-hidden bg-[#1E293B] min-h-[270px] border border-white/15 shadow-xl transition-transform duration-300 hover:-translate-y-1">
-            <img
-              src="/assets/plan-deploy.jpg"
-              alt=""
-              aria-hidden="true"
-              className="w-full h-full object-cover brightness-125 opacity-85 transition-transform duration-700 hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-transparent to-transparent" />
-            <span className="absolute bottom-4 left-5 font-mono text-[11px] tracking-widest uppercase text-slate-200">
-              Stalled Gate
-            </span>
-          </div>
+                  {beat.description && (
+                    <p className="mt-5 text-xl leading-[1.6] text-slate-700 max-w-[38ch]">
+                      {beat.description}
+                    </p>
+                  )}
 
-          {/* TILE 3 (Col 1, Row 2): Crisp Visual Square — Data layers */}
-          <div className="chess-tile col-span-1 relative rounded-2xl overflow-hidden bg-[#1E293B] min-h-[260px] border border-slate-300 shadow-lg transition-transform duration-300 hover:-translate-y-1">
-            <img
-              src="/assets/hero-data-layers.jpg"
-              alt=""
-              aria-hidden="true"
-              className="w-full h-full object-cover brightness-125 opacity-90 transition-transform duration-700 hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-transparent to-transparent" />
-            <span className="absolute bottom-4 left-5 font-mono text-[11px] tracking-widest uppercase text-slate-200">
-              Siloed Data
-            </span>
-          </div>
-
-          {/* TILE 4 (Col 2, Row 2): Dark Slate — Data you cannot trust */}
-          <article className="chess-tile col-span-1 rounded-2xl bg-[#1E293B] text-white p-7 flex flex-col justify-between min-h-[260px] border border-white/15 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cobalt-light">
-            <span className="font-mono text-xs font-semibold text-cobalt-soft">02</span>
-
-            <div>
-              <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-white">
-                {dataNotTrusted.title}
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.55] text-slate-200">
-                {dataNotTrusted.description}
-              </p>
-            </div>
-          </article>
-
-          {/* TILE 5 (Col 3, Row 2): Crisp White — Rented intelligence */}
-          <article className="chess-tile col-span-1 rounded-2xl bg-white text-[#0F172A] p-7 flex flex-col justify-between min-h-[260px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-cobalt">
-            <span className="font-mono text-xs font-semibold text-cobalt">03</span>
-
-            <div>
-              <h3 className="font-display text-2xl font-semibold tracking-[-0.02em]">
-                {rentedIntelligence.title}
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.55] text-slate-700">
-                {rentedIntelligence.description}
-              </p>
-            </div>
-          </article>
-
-          {/* TILE 6 (Col 4, Row 2): Sovereign Cobalt — Stakes Line */}
-          <div className="chess-tile col-span-1 rounded-2xl bg-[linear-gradient(135deg,#1D4ED8_0%,#1E3A8A_100%)] text-white p-7 flex flex-col justify-between min-h-[260px] border border-cobalt-light/40 shadow-xl transition-transform duration-300 hover:-translate-y-1">
-            <span className="font-mono text-[11px] tracking-widest uppercase text-blue-200">
-              The Stakes
-            </span>
-            <p className="font-display text-lg xl:text-xl font-semibold tracking-[-0.02em] leading-[1.28] text-white">
-              {PROBLEM_COPY.stakes}
-            </p>
+                  <div className="mt-10 pt-5 border-t border-slate-300 font-mono text-xs tracking-wider text-slate-600">
+                    {beat.diagramLabel}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Mobile / Reduced-motion Chessboard Stack */}
-      <div className="lg:hidden py-12 px-6 max-w-site mx-auto space-y-5">
-        <div className="rounded-2xl bg-[#0F172A] text-white p-7">
-          <h2 className="font-display font-semibold tracking-[-0.03em] text-2xl leading-[1.1]">
+      {/* Mobile / Reduced-motion clean vertical typographic ledger */}
+      <div className="lg:hidden py-24 px-6 max-w-site mx-auto space-y-12">
+        <div>
+          <span className="block font-mono text-xs tracking-widest uppercase text-cobalt font-semibold mb-4">
+            03 // The Problem
+          </span>
+          <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2rem,6vw,2.75rem)] leading-[1.06]">
             {PROBLEM_COPY.heading}
           </h2>
-          <p className="mt-4 text-base text-slate-200">{PROBLEM_COPY.body}</p>
+          <p className="mt-5 text-base leading-[1.65] text-slate-700 border-l-2 border-cobalt pl-4">
+            {PROBLEM_COPY.body}
+          </p>
         </div>
 
-        {PROBLEM_COPY.items.map((item, idx) => (
-          <article
-            key={item.title}
-            className={`rounded-2xl p-7 border ${
-              idx % 2 === 0
-                ? 'bg-white text-[#0F172A] border-slate-300'
-                : 'bg-[#1E293B] text-white border-white/15'
-            }`}
-          >
-            <span className="font-mono text-xs text-cobalt-light">0{idx + 1}</span>
-            <h3 className="mt-2 font-display text-2xl font-semibold">{item.title}</h3>
-            <p className={`mt-2 text-base ${idx % 2 === 0 ? 'text-slate-700' : 'text-slate-200'}`}>
-              {item.description}
-            </p>
-          </article>
-        ))}
-
-        <div className="rounded-2xl bg-cobalt text-white p-7">
-          <p className="font-display text-xl font-semibold leading-[1.3]">{PROBLEM_COPY.stakes}</p>
+        <div className="divide-y divide-slate-300 border-y border-slate-300">
+          {PROBLEM_COPY.items.map((item, idx) => (
+            <article key={item.title} className="py-7">
+              <span className="font-mono text-xs text-cobalt font-semibold">0{idx + 1}</span>
+              <h3 className="mt-2 font-display text-2xl font-semibold text-[#0F172A]">
+                {item.title}
+              </h3>
+              <p className="mt-2 text-base text-slate-700">{item.description}</p>
+            </article>
+          ))}
         </div>
+
+        <p className="font-display text-xl font-semibold text-[#0F172A] leading-[1.3]">
+          {PROBLEM_COPY.stakes}
+        </p>
       </div>
     </section>
   );
