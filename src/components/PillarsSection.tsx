@@ -38,7 +38,7 @@ export function PillarsSection() {
         scrollTrigger: {
           trigger: stageRef.current,
           start: 'top top',
-          end: '+=200%',
+          end: '+=260%',
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
@@ -51,7 +51,7 @@ export function PillarsSection() {
         {
           x: 0,
           borderRadius: '18px',
-          duration: 0.4,
+          duration: 0.25,
           ease: 'power2.inOut',
         },
         0
@@ -62,11 +62,35 @@ export function PillarsSection() {
         inners,
         {
           rotateY: 180,
-          duration: 0.7,
-          stagger: 0.12,
+          duration: 0.32,
+          stagger: 0.06,
           ease: 'power2.inOut',
         },
-        0.35
+        0.22
+      );
+
+      // Phase 3: Full back-flip exit (180 -> 360) on further scroll before next section appears
+      tl.to(
+        inners,
+        {
+          rotateY: 360,
+          rotateX: -16,
+          scale: 0.86,
+          opacity: 0,
+          duration: 0.3,
+          stagger: 0.05,
+          ease: 'power2.in',
+        },
+        0.7
+      ).to(
+        '.pillars-header-bar',
+        {
+          y: -24,
+          opacity: 0,
+          duration: 0.25,
+          ease: 'power2.in',
+        },
+        0.72
       );
     });
 
@@ -84,7 +108,7 @@ export function PillarsSection() {
         ref={stageRef}
         className="hidden lg:flex min-h-screen flex-col justify-center py-20 max-w-site mx-auto px-10"
       >
-        <div className="mb-12 flex items-end justify-between gap-8">
+        <div className="pillars-header-bar mb-12 flex items-end justify-between gap-8">
           <h2 className="font-display font-semibold tracking-[-0.03em] text-[#F3F4F6] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08]">
             {PILLARS_COPY.heading}
           </h2>

@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Lock, AlertTriangle, ArrowUpRight, ShieldAlert } from 'lucide-react';
 import { PROBLEM_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -9,67 +8,62 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function ProblemSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [hoveredTile, setHoveredTile] = useState<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (reducedMotion || !sectionRef.current || !stageRef.current) return;
+    if (reducedMotion || !sectionRef.current || !gridRef.current) return;
 
     const mm = gsap.matchMedia();
 
     mm.add('(min-width: 1024px)', () => {
       const tiles = gsap.utils.toArray<HTMLElement>('.chess-tile');
 
-      // Scatter offsets so the chessboard squares assemble cleanly into place on scroll
-      const scatterOffsets = [
-        { x: -120, y: -90, rotateX: 28, rotateY: -24, scale: 0.72 },
-        { x: 90, y: -110, rotateX: -22, rotateY: 18, scale: 0.75 },
-        { x: 140, y: -60, rotateX: 24, rotateY: 28, scale: 0.7 },
-        { x: -130, y: 80, rotateX: -26, rotateY: -18, scale: 0.74 },
-        { x: -60, y: 120, rotateX: 22, rotateY: 20, scale: 0.72 },
-        { x: 80, y: 110, rotateX: -24, rotateY: -22, scale: 0.76 },
-        { x: 150, y: 95, rotateX: 26, rotateY: 24, scale: 0.7 },
+      // Each cube enters from a different off-screen direction in 1:1 sync with scroll
+      const entryDirections = [
+        { x: '-95vw', y: '-35vh' },
+        { x: '0vw', y: '-75vh' },
+        { x: '95vw', y: '-30vh' },
+        { x: '-95vw', y: '35vh' },
+        { x: '-35vw', y: '75vh' },
+        { x: '35vw', y: '75vh' },
+        { x: '95vw', y: '35vh' },
       ];
 
       tiles.forEach((tile, i) => {
-        const offset = scatterOffsets[i % scatterOffsets.length];
-        gsap.set(tile, {
-          x: offset.x,
-          y: offset.y,
-          rotateX: offset.rotateX,
-          rotateY: offset.rotateY,
-          scale: offset.scale,
-          opacity: 0.15,
-        });
+        const dir = entryDirections[i % entryDirections.length];
+        gsap.fromTo(
+          tile,
+          { x: dir.x, y: dir.y },
+          {
+            x: 0,
+            y: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 98%',
+              end: 'top 20%',
+              scrub: true,
+            },
+          }
+        );
       });
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: stageRef.current,
-          start: 'top top',
-          end: '+=150%',
-          pin: true,
-          pinSpacing: true,
-          scrub: 0.75,
-          anticipatePin: 1,
-        },
-      });
-
-      tl.to(tiles, {
-        x: 0,
-        y: 0,
-        rotateX: 0,
-        rotateY: 0,
-        scale: 1,
-        opacity: 1,
-        duration: 0.75,
-        stagger: {
-          amount: 0.35,
-          from: 'random',
-        },
-        ease: 'power3.out',
-      });
+      // Late exit fade only after scrolling well past the assembled grid
+      gsap.fromTo(
+        gridRef.current,
+        { opacity: 1 },
+        {
+          opacity: 0.35,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'bottom 35%',
+            end: 'bottom 5%',
+            scrub: true,
+          },
+        }
+      );
     });
 
     return () => mm.revert();
@@ -80,16 +74,13 @@ export function ProblemSection() {
   return (
     <section
       ref={sectionRef}
-      className="bg-[#E8EEF6] text-[#0F172A] relative overflow-hidden border-y border-slate-300/80"
+      className="bg-[#E8EEF6] text-[#0F172A] relative overflow-hidden border-y border-slate-300/80 py-24 md:py-32"
     >
-      {/* Desktop: Pinned Chessboard Square Pattern Assemble Stage */}
-      <div
-        ref={stageRef}
-        className="hidden lg:flex min-h-screen flex-col justify-center py-16 max-w-site mx-auto px-10 [perspective:1600px]"
-      >
-        <div className="mb-6 flex items-center justify-between">
+      {/* Desktop: Directional Off-Screen Chessboard Assemble */}
+      <div className="hidden lg:flex flex-col justify-center max-w-site mx-auto px-10">
+        <div className="mb-8 flex items-center justify-between">
           <span className="font-mono text-xs tracking-widest uppercase text-cobalt font-semibold">
-            03 // The Problem — Interactive Matrix
+            03 // The Problem
           </span>
           <span className="font-mono text-xs tracking-widest text-slate-600">
             Hover any square to inspect
@@ -97,15 +88,9 @@ export function ProblemSection() {
         </div>
 
         {/* 4-column x 2-row Architectural Chessboard */}
-        <div className="grid grid-cols-4 gap-3 [transform-style:preserve-3d]">
+        <div ref={gridRef} className="grid grid-cols-4 gap-3.5">
           {/* TILE 0 (Col 1-2, Row 1): Dark Slate Opener */}
-          <div
-            onMouseEnter={() => setHoveredTile(0)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-2 rounded-2xl bg-[#0F172A] text-white p-9 flex flex-col justify-between min-h-[270px] border border-white/10 shadow-xl transition-all duration-300 ${
-              hoveredTile !== null && hoveredTile !== 0 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
+          <div className="chess-tile col-span-2 rounded-2xl bg-[#0F172A] text-white p-9 flex flex-col justify-between min-h-[270px] border border-white/10 shadow-xl">
             <h2 className="font-display font-semibold tracking-[-0.035em] text-white text-[clamp(1.75rem,2.7vw,2.45rem)] leading-[1.08]">
               {PROBLEM_COPY.heading}
             </h2>
@@ -115,17 +100,8 @@ export function ProblemSection() {
           </div>
 
           {/* TILE 1 (Col 3, Row 1): Crisp White — Stuck pilots */}
-          <article
-            onMouseEnter={() => setHoveredTile(1)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-1 rounded-2xl bg-white text-[#0F172A] p-7 flex flex-col justify-between min-h-[270px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-cobalt ${
-              hoveredTile !== null && hoveredTile !== 1 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-semibold text-cobalt">01</span>
-              <Lock className="w-4 h-4 text-cobalt" aria-hidden="true" />
-            </div>
+          <article className="chess-tile col-span-1 rounded-2xl bg-white text-[#0F172A] p-7 flex flex-col justify-between min-h-[270px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-cobalt">
+            <span className="font-mono text-xs font-semibold text-cobalt">01</span>
 
             <div>
               <h3 className="font-display text-2xl font-semibold tracking-[-0.02em]">
@@ -135,21 +111,10 @@ export function ProblemSection() {
                 {stuckPilots.description}
               </p>
             </div>
-
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-amber-800 bg-amber-500/15 border border-amber-600/25 rounded-md px-2.5 py-1 w-fit">
-              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Security review</span>
-            </div>
           </article>
 
           {/* TILE 2 (Col 4, Row 1): Dark Visual Square — On-premise infrastructure */}
-          <div
-            onMouseEnter={() => setHoveredTile(2)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-1 relative rounded-2xl overflow-hidden bg-[#1E293B] min-h-[270px] border border-white/15 shadow-xl transition-all duration-300 hover:-translate-y-1 ${
-              hoveredTile !== null && hoveredTile !== 2 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
+          <div className="chess-tile col-span-1 relative rounded-2xl overflow-hidden bg-[#1E293B] min-h-[270px] border border-white/15 shadow-xl transition-transform duration-300 hover:-translate-y-1">
             <img
               src="/assets/plan-deploy.jpg"
               alt=""
@@ -163,13 +128,7 @@ export function ProblemSection() {
           </div>
 
           {/* TILE 3 (Col 1, Row 2): Crisp Visual Square — Data layers */}
-          <div
-            onMouseEnter={() => setHoveredTile(3)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-1 relative rounded-2xl overflow-hidden bg-[#1E293B] min-h-[260px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 ${
-              hoveredTile !== null && hoveredTile !== 3 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
+          <div className="chess-tile col-span-1 relative rounded-2xl overflow-hidden bg-[#1E293B] min-h-[260px] border border-slate-300 shadow-lg transition-transform duration-300 hover:-translate-y-1">
             <img
               src="/assets/hero-data-layers.jpg"
               alt=""
@@ -183,17 +142,8 @@ export function ProblemSection() {
           </div>
 
           {/* TILE 4 (Col 2, Row 2): Dark Slate — Data you cannot trust */}
-          <article
-            onMouseEnter={() => setHoveredTile(4)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-1 rounded-2xl bg-[#1E293B] text-white p-7 flex flex-col justify-between min-h-[260px] border border-white/15 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cobalt-light ${
-              hoveredTile !== null && hoveredTile !== 4 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-semibold text-cobalt-soft">02</span>
-              <AlertTriangle className="w-4 h-4 text-amber-300" aria-hidden="true" />
-            </div>
+          <article className="chess-tile col-span-1 rounded-2xl bg-[#1E293B] text-white p-7 flex flex-col justify-between min-h-[260px] border border-white/15 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cobalt-light">
+            <span className="font-mono text-xs font-semibold text-cobalt-soft">02</span>
 
             <div>
               <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-white">
@@ -206,17 +156,8 @@ export function ProblemSection() {
           </article>
 
           {/* TILE 5 (Col 3, Row 2): Crisp White — Rented intelligence */}
-          <article
-            onMouseEnter={() => setHoveredTile(5)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-1 rounded-2xl bg-white text-[#0F172A] p-7 flex flex-col justify-between min-h-[260px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-cobalt ${
-              hoveredTile !== null && hoveredTile !== 5 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-semibold text-cobalt">03</span>
-              <ArrowUpRight className="w-4 h-4 text-cobalt" aria-hidden="true" />
-            </div>
+          <article className="chess-tile col-span-1 rounded-2xl bg-white text-[#0F172A] p-7 flex flex-col justify-between min-h-[260px] border border-slate-300 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-cobalt">
+            <span className="font-mono text-xs font-semibold text-cobalt">03</span>
 
             <div>
               <h3 className="font-display text-2xl font-semibold tracking-[-0.02em]">
@@ -229,13 +170,7 @@ export function ProblemSection() {
           </article>
 
           {/* TILE 6 (Col 4, Row 2): Sovereign Cobalt — Stakes Line */}
-          <div
-            onMouseEnter={() => setHoveredTile(6)}
-            onMouseLeave={() => setHoveredTile(null)}
-            className={`chess-tile col-span-1 rounded-2xl bg-[linear-gradient(135deg,#1D4ED8_0%,#1E3A8A_100%)] text-white p-7 flex flex-col justify-between min-h-[260px] border border-cobalt-light/40 shadow-xl transition-all duration-300 hover:-translate-y-1 ${
-              hoveredTile !== null && hoveredTile !== 6 ? 'opacity-80' : 'opacity-100'
-            }`}
-          >
+          <div className="chess-tile col-span-1 rounded-2xl bg-[linear-gradient(135deg,#1D4ED8_0%,#1E3A8A_100%)] text-white p-7 flex flex-col justify-between min-h-[260px] border border-cobalt-light/40 shadow-xl transition-transform duration-300 hover:-translate-y-1">
             <span className="font-mono text-[11px] tracking-widest uppercase text-blue-200">
               The Stakes
             </span>
@@ -247,7 +182,7 @@ export function ProblemSection() {
       </div>
 
       {/* Mobile / Reduced-motion Chessboard Stack */}
-      <div className="lg:hidden py-24 px-6 max-w-site mx-auto space-y-5">
+      <div className="lg:hidden py-12 px-6 max-w-site mx-auto space-y-5">
         <div className="rounded-2xl bg-[#0F172A] text-white p-7">
           <h2 className="font-display font-semibold tracking-[-0.03em] text-2xl leading-[1.1]">
             {PROBLEM_COPY.heading}
