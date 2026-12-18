@@ -8,10 +8,10 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 gsap.registerPlugin(ScrollTrigger);
 
 const PILLAR_ICONS = [Server, Database, ShieldCheck];
-const PILLAR_BACK_IMAGES = [
-  '/assets/hero-sovereign-vault.jpg',
-  '/assets/hero-data-layers.jpg',
-  '/assets/hero-safety-prism.jpg',
+const PILLAR_IMAGES = [
+  '/assets/plan-deploy.jpg',
+  '/assets/plan-prepare.jpg',
+  '/assets/plan-govern.jpg',
 ];
 
 export function PillarsSection() {
@@ -77,7 +77,7 @@ export function PillarsSection() {
     <section
       id="pillars"
       ref={sectionRef}
-      className="bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(59,130,246,0.18),transparent_70%),linear-gradient(180deg,#1E293B_0%,#293548_100%)] relative"
+      className="bg-[linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative"
     >
       {/* Desktop pinned ScrollTrigger stage */}
       <div
@@ -85,19 +85,18 @@ export function PillarsSection() {
         className="hidden lg:flex min-h-screen flex-col justify-center py-20 max-w-site mx-auto px-10"
       >
         <div className="pillars-header-bar mb-12 flex items-end justify-between gap-8">
-          <h2 className="font-display font-semibold tracking-[-0.03em] text-[#F3F4F6] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08]">
+          <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08]">
             {PILLARS_COPY.heading}
           </h2>
-          <span className="font-mono text-xs tracking-widest uppercase text-[#788194]">
+          <span className="font-mono text-xs tracking-widest uppercase text-slate-600">
             Scroll to reveal
           </span>
         </div>
 
-        {/* 3-slice panoramic image -> 3 flipping 3D cards */}
+        {/* 3 stuck-together photo panels -> split -> 3 flipping 3D cards (100% same effect) */}
         <div className="grid grid-cols-3 gap-5 [perspective:1600px]">
           {PILLARS_COPY.items.map((pillar, idx) => {
             const Icon = PILLAR_ICONS[idx] ?? Server;
-            const bgPos = idx === 0 ? '0% 50%' : idx === 1 ? '50% 50%' : '100% 50%';
             const cornerClass =
               idx === 0
                 ? 'rounded-l-2xl'
@@ -111,34 +110,32 @@ export function PillarsSection() {
                 className={`flip-card-wrap h-[460px] overflow-visible ${cornerClass}`}
               >
                 <div className="flip-card-inner relative w-full h-full [transform-style:preserve-3d]">
-                  {/* FRONT FACE: Seamless 1/3 slice of unified panoramic image */}
-                  <div
-                    className="absolute inset-0 rounded-[inherit] overflow-hidden border border-white/[0.12] [backface-visibility:hidden]"
-                    style={{
-                      backgroundImage: "url('/assets/pillars-panoramic.jpg')",
-                      backgroundSize: '300% 100%',
-                      backgroundPosition: bgPos,
-                    }}
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/30" />
+                  {/* FRONT FACE: Content-relevant real-world photograph */}
+                  <div className="absolute inset-0 rounded-[inherit] overflow-hidden border border-slate-300/80 bg-[#0F172A] shadow-[0_24px_60px_-18px_rgba(15,23,42,0.28)] [backface-visibility:hidden]">
+                    <img
+                      src={PILLAR_IMAGES[idx]}
+                      alt={pillar.name}
+                      className="w-full h-full object-cover brightness-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/15 to-transparent" />
                     <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between">
-                      <span className="font-mono text-xs tracking-widest uppercase text-[#E5E7EB]">
+                      <span className="font-mono text-xs tracking-widest uppercase text-white">
                         {pillar.number} // {pillar.name}
                       </span>
                     </div>
                   </div>
 
                   {/* BACK FACE: Flipped 180deg revealing full pillar copy */}
-                  <article className="absolute inset-0 rounded-2xl border border-white/[0.16] bg-[#080B12] p-8 flex flex-col justify-between overflow-hidden [transform:rotateY(180deg)] [backface-visibility:hidden]">
+                  <article className="absolute inset-0 rounded-2xl border border-slate-300 bg-[#0F172A] p-8 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_-18px_rgba(15,23,42,0.3)] [transform:rotateY(180deg)] [backface-visibility:hidden]">
                     <img
-                      src={PILLAR_BACK_IMAGES[idx]}
+                      src={PILLAR_IMAGES[idx]}
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-lighten"
+                      className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-lighten"
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-[#080B12]/70 to-[#080B12]"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F172A]/45 via-[#0F172A]/80 to-[#0F172A]"
                     />
 
                     <div className="relative z-10 flex items-center justify-between">
@@ -181,7 +178,7 @@ export function PillarsSection() {
 
       {/* Mobile / Reduced-motion accessible layout */}
       <div className="lg:hidden py-20 px-6 max-w-site mx-auto">
-        <h2 className="font-display font-semibold tracking-[-0.03em] text-[#F3F4F6] text-[clamp(2rem,4vw,3rem)] leading-[1.08] mb-10">
+        <h2 className="font-display font-semibold tracking-[-0.03em] text-[#0F172A] text-[clamp(2rem,4vw,3rem)] leading-[1.08] mb-10">
           {PILLARS_COPY.heading}
         </h2>
 
@@ -191,13 +188,13 @@ export function PillarsSection() {
             return (
               <article
                 key={pillar.id}
-                className="relative rounded-2xl border border-white/[0.12] bg-[#080B12] p-7 overflow-hidden"
+                className="relative rounded-2xl border border-slate-300 bg-[#0F172A] p-7 overflow-hidden"
               >
                 <img
-                  src={PILLAR_BACK_IMAGES[idx]}
+                  src={PILLAR_IMAGES[idx]}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25"
                 />
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-5">
