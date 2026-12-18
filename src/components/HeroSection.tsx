@@ -126,28 +126,31 @@ export function HeroSection() {
         );
 
       if (bgStageRef.current && contentRef.current) {
-        gsap.to(bgStageRef.current, {
-          scale: 1.18,
-          opacity: 0.2,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
+        const mm = gsap.matchMedia();
+        mm.add('(min-width: 1024px)', () => {
+          const zoomTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: '+=70%',
+              pin: true,
+              pinSpacing: true,
+              scrub: 0.6,
+              anticipatePin: 1,
+            },
+          });
 
-        gsap.to(contentRef.current, {
-          yPercent: -14,
-          opacity: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: '18% top',
-            end: '88% top',
-            scrub: true,
-          },
+          zoomTl
+            .to(
+              bgStageRef.current,
+              { scale: 1.42, opacity: 0.15, ease: 'none' },
+              0
+            )
+            .to(
+              contentRef.current,
+              { scale: 1.24, opacity: 0, yPercent: -6, ease: 'none' },
+              0
+            );
         });
       }
     }, sectionRef);

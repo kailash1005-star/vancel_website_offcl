@@ -16,6 +16,23 @@ export function GuideSection() {
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
+      // 3D architectural hinge swing on entry
+      gsap.fromTo(
+        '.guide-hinge-stage',
+        { rotateX: -14, scale: 0.94, transformOrigin: 'center top' },
+        {
+          rotateX: 0,
+          scale: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 95%',
+            end: 'top 40%',
+            scrub: 0.6,
+          },
+        }
+      );
+
       gsap.fromTo(
         '.guide-copy-x',
         { x: -32, opacity: 0.35 },
@@ -56,9 +73,9 @@ export function GuideSection() {
     <section
       id="guide"
       ref={sectionRef}
-      className="py-28 md:py-40 bg-[radial-gradient(ellipse_60%_50%_at_25%_50%,rgba(37,99,235,0.08),transparent_70%),linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative overflow-hidden"
+      className="py-28 md:py-40 bg-[radial-gradient(ellipse_60%_50%_at_25%_50%,rgba(37,99,235,0.08),transparent_70%),linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative overflow-hidden [perspective:1600px]"
     >
-      <div className="max-w-site mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+      <div className="guide-hinge-stage max-w-site mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
         {/* Left storytelling copy */}
         <div className="guide-copy-x lg:col-span-5">
           <h2 className="guide-reveal font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,4.4vw,3.85rem)] leading-[1.04]">

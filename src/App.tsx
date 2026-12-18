@@ -83,6 +83,24 @@ export function App() {
         );
       });
 
+      gsap.utils.toArray<HTMLElement>('.seam-iris-entry').forEach((sec) => {
+        gsap.fromTo(
+          sec,
+          { clipPath: 'circle(16% at 50% 40%)', scale: 1.04 },
+          {
+            clipPath: 'circle(100% at 50% 50%)',
+            scale: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sec,
+              start: 'top 92%',
+              end: 'top 35%',
+              scrub: 0.6,
+            },
+          }
+        );
+      });
+
       gsap.utils.toArray<HTMLElement>('.seam-scale-entry').forEach((sec) => {
         gsap.fromTo(
           sec,
@@ -121,20 +139,14 @@ export function App() {
 
       <main id="main-content" ref={mainRef} className="relative">
         <HeroSection />
-        <div className="seam-chamfer-entry">
-          <TrustStripSection />
-        </div>
-        <div className="seam-scale-entry">
-          <ProblemSection />
-        </div>
-        <div className="seam-chamfer-entry">
-          <GuideSection />
-        </div>
+        <TrustStripSection />
+        <ProblemSection />
+        <GuideSection />
         <PillarsSection />
         <div className="seam-chamfer-entry">
           <PlanSection />
         </div>
-        <div className="seam-scale-entry">
+        <div className="seam-iris-entry">
           <SuccessSection />
         </div>
         <div className="seam-chamfer-entry">

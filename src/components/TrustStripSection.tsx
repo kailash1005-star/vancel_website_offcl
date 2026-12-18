@@ -17,6 +17,24 @@ export function TrustStripSection() {
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
+      // Z-depth 3D emergence into TrustStrip
+      gsap.fromTo(
+        '.trust-z-stage',
+        { scale: 0.88, rotateX: 8, opacity: 0.4, transformOrigin: 'center top' },
+        {
+          scale: 1,
+          rotateX: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 92%',
+            end: 'top 40%',
+            scrub: 0.6,
+          },
+        }
+      );
+
       // Masked curtain entrance for the heading
       gsap.fromTo(
         '.trust-heading-reveal',
@@ -99,7 +117,7 @@ export function TrustStripSection() {
         </div>
       </div>
 
-      <div className="relative z-10 max-w-site mx-auto px-6 md:px-10">
+      <div className="trust-z-stage relative z-10 max-w-site mx-auto px-6 md:px-10 [perspective:1400px]">
         {/* Top editorial label */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-14">
           <p
