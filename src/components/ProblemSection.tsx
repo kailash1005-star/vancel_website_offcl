@@ -122,7 +122,7 @@ export function ProblemSection() {
       {/* Desktop: Pinned 360Labs-Inspired Guided Scroll Walkthrough */}
       <div
         ref={stageRef}
-        className="hidden lg:flex min-h-screen flex-col justify-center max-w-site mx-auto px-10 py-20"
+        className="hidden lg:flex min-h-screen flex-col justify-center max-w-site mx-auto px-10 pt-28 pb-16"
       >
         {/* Top walkthrough progress rail */}
         <div className="mb-12">

@@ -25,6 +25,7 @@
     background-color: var(--bg-obsidian);
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    scroll-padding-top: 96px;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

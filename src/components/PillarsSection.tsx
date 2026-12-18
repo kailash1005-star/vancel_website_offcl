@@ -82,7 +82,7 @@ export function PillarsSection() {
       {/* Desktop pinned ScrollTrigger stage */}
       <div
         ref={stageRef}
-        className="hidden lg:flex min-h-screen flex-col justify-center py-20 max-w-site mx-auto px-10"
+        className="hidden lg:flex min-h-screen flex-col justify-center pt-28 pb-16 max-w-site mx-auto px-10"
       >
         <div className="pillars-header-bar mb-12 flex items-end justify-between gap-8">
           <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08]">

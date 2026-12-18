@@ -349,7 +349,7 @@ export function HeroSection() {
               }}
               className={`deck-behind-card ${
                 isNextSection ? '' : 'deck-tail-card'
-              } hidden lg:flex opacity-0 absolute inset-0 rounded-3xl border p-14 flex-col justify-between shadow-[0_30px_70px_-20px_rgba(15,23,42,0.3)] ${card.bg}`}
+              } hidden lg:flex opacity-0 absolute inset-0 rounded-3xl border pt-24 pb-12 px-14 flex-col justify-between shadow-[0_30px_70px_-20px_rgba(15,23,42,0.3)] ${card.bg}`}
             >
               <div className="flex items-center justify-between font-mono text-xs tracking-widest opacity-70">
                 <span>{card.index} // VANCEL</span>
@@ -391,7 +391,7 @@ export function HeroSection() {
                               <span className="font-mono text-xs tracking-widest text-cobalt-soft">
                                 0{i + 1}
                               </span>
-                              <h3 className="mt-1 font-display text-xl xl:text-2xl font-semibold text-white whitespace-nowrap">
+                              <h3 className="mt-1 font-display text-lg xl:text-xl font-semibold text-white leading-tight">
                                 {ind}
                               </h3>
                             </div>

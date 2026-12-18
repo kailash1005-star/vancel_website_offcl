@@ -108,7 +108,7 @@ export function TrustStripSection() {
                     <span className="font-mono text-xs tracking-widest text-cobalt-soft">
                       0{idx + 1}
                     </span>
-                    <h3 className="mt-1 font-display text-xl md:text-2xl font-semibold text-white">
+                    <h3 className="mt-1 font-display text-lg xl:text-xl font-semibold text-white leading-tight">
                       {industry}
                     </h3>
                   </div>
