@@ -1,0 +1,219 @@
+import { useEffect, useRef, type RefObject } from 'react';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import gsap from 'gsap';
+import { MARK_OUTLINE } from './markOutline';
+import { playOnIntroClock } from './clock';
+
+/*
+ * The Vancel mark as a glossy 3D object. It rolls in from the left edge,
+ * spinning, slows as it reaches the centre and locks into its slot with a
+ * small pulse and a ring of light; then it floats and leans toward the
+ * pointer. The canvas covers the whole intro; the mark fills `slotRef`, an
+ * empty box in the page layout, so the DOM decides where it lands.
+ */
+
+/** Seconds from mount: the roll starts, then locks. */
+export const MARK_ENTER = 0.35;
+export const MARK_ROLL = 2.5;
+export const MARK_LOCK = MARK_ENTER + MARK_ROLL;
+
+const FOV = 30;
+const CAM_Z = 8;
+
+function buildGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(MARK_OUTLINE[0], MARK_OUTLINE[1]);
+  for (let i = 2; i < MARK_OUTLINE.length; i += 2) shape.lineTo(MARK_OUTLINE[i], MARK_OUTLINE[i + 1]);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.16,
+    curveSegments: 1,
+    bevelEnabled: true,
+    bevelThickness: 0.15,
+    bevelSize: 0.075,
+    // Keep the silhouette the size of the flat mark: bevel inward.
+    bevelOffset: -0.075,
+    bevelSegments: 14,
+  });
+  geo.center();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function LogoMark3D({
+  slotRef,
+  still,
+  className,
+}: {
+  slotRef: RefObject<HTMLElement | null>;
+  /** Reduced motion: show the settled mark, no roll. */
+  still?: boolean;
+  className?: string;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // Neutral keeps the brand blue saturated (ACES washes it toward lilac).
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.setClearColor(0x000000, 0);
+    renderer.domElement.style.display = 'block';
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.55;
+
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+    camera.position.set(0, 0, CAM_Z);
+
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(-3, 4, 6);
+    const rimL = new THREE.DirectionalLight(0x60a5fa, 2.2);
+    rimL.position.set(-6, 1, -3);
+    const rimR = new THREE.DirectionalLight(0x93c5fd, 1.4);
+    rimR.position.set(6, -2, -2);
+    scene.add(key, rimL, rimR, new THREE.AmbientLight(0x1e3a8a, 0.6));
+
+    const geo = buildGeometry();
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: 0x1440c8,
+      metalness: 0.35,
+      roughness: 0.24,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.12,
+      emissive: 0x2563eb,
+      emissiveIntensity: 0,
+    });
+    const mark = new THREE.Mesh(geo, mat);
+
+    // Ring of light sent out when the mark locks in.
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x60a5fa,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.025, 160), ringMat);
+    ring.position.z = -0.3;
+
+    const pivot = new THREE.Group();
+    pivot.add(ring, mark);
+    scene.add(pivot);
+
+    // Animated state, relative to the slot: fly 1 = one screen to the left.
+    const s = { fly: still ? 0 : 1, rz: still ? 0 : Math.PI * 3, ry: still ? 0 : -1.1, rx: still ? 0 : 0.35, pulse: 0, ring: 0, float: 0 };
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    let W = 1;
+    let Hh = 1;
+    let target = { x: 0, y: 0, scale: 1, halfW: 1 };
+
+    const measure = () => {
+      const r = host.getBoundingClientRect();
+      W = Math.max(1, r.width);
+      Hh = Math.max(1, r.height);
+      renderer.setSize(W, Hh, false);
+      renderer.domElement.style.width = `${W}px`;
+      renderer.domElement.style.height = `${Hh}px`;
+      camera.aspect = W / Hh;
+      camera.updateProjectionMatrix();
+      const halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z;
+      const wpp = (2 * halfH) / Hh;
+      const slot = slotRef.current?.getBoundingClientRect();
+      if (slot && slot.width > 0) {
+        const cx = slot.left + slot.width / 2 - r.left;
+        const cy = slot.top + slot.height / 2 - r.top;
+        target = { x: (cx - W / 2) * wpp, y: -(cy - Hh / 2) * wpp, scale: (slot.width * wpp) / 2, halfW: halfH * camera.aspect };
+      } else {
+        target = { x: 0, y: 0, scale: 0.6, halfW: halfH * camera.aspect };
+      }
+    };
+
+    const render = (time: number) => {
+      tilt.x += (tilt.tx - tilt.x) * 0.06;
+      tilt.y += (tilt.ty - tilt.y) * 0.06;
+      const t = time / 1000;
+      const bob = s.float * Math.sin(t * 1.1) * 0.035 * target.scale;
+      pivot.position.set(target.x - s.fly * (target.halfW * 2 + 2.4 * target.scale), target.y + bob, 0);
+      pivot.scale.setScalar(target.scale * (1 + s.pulse * 0.07));
+      mark.rotation.set(s.rx + tilt.y, s.ry + tilt.x, s.rz);
+      mat.emissiveIntensity = s.pulse * 0.55;
+      ring.scale.setScalar(1.05 + s.ring * 1.4);
+      ringMat.opacity = s.ring > 0 && s.ring < 1 ? (1 - s.ring) * 0.85 : 0;
+      renderer.render(scene, camera);
+    };
+
+    let raf = 0;
+    let visible = true;
+    const loop = (time: number) => {
+      raf = requestAnimationFrame(loop);
+      if (!visible || document.hidden) return;
+      render(time);
+    };
+
+    const tl = gsap.timeline({ paused: true });
+    if (!still) {
+      tl.to(s, { fly: 0, duration: MARK_ROLL, ease: 'power3.out' }, MARK_ENTER)
+        .to(s, { rz: 0, duration: MARK_ROLL, ease: 'power4.out' }, MARK_ENTER)
+        .to(s, { ry: 0, rx: 0, duration: MARK_ROLL * 0.9, ease: 'power3.inOut' }, MARK_ENTER + MARK_ROLL * 0.1)
+        // Lock: a short pulse and a ring of light.
+        .to(s, { pulse: 1, duration: 0.14, ease: 'power2.out' }, MARK_LOCK - 0.08)
+        .to(s, { pulse: 0, duration: 0.9, ease: 'elastic.out(1, 0.5)' }, MARK_LOCK + 0.06)
+        .fromTo(s, { ring: 0 }, { ring: 1, duration: 1.3, ease: 'expo.out' }, MARK_LOCK - 0.05)
+        .to(s, { float: 1, duration: 1.2, ease: 'sine.inOut' }, MARK_LOCK + 0.4);
+    }
+    const detach = still ? () => {} : playOnIntroClock(tl);
+
+    const onPointer = (e: PointerEvent) => {
+      if (still) return;
+      tilt.tx = (e.clientX / window.innerWidth - 0.5) * 0.5;
+      tilt.ty = (e.clientY / window.innerHeight - 0.5) * 0.35;
+    };
+
+    measure();
+    render(0);
+    if (!still) raf = requestAnimationFrame(loop);
+
+    const ro = new ResizeObserver(() => {
+      measure();
+      if (still) render(0);
+    });
+    ro.observe(host);
+    if (slotRef.current) ro.observe(slotRef.current);
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    io.observe(host);
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    // Webfonts can move the slot after first layout.
+    document.fonts?.ready.then(() => measure());
+
+    return () => {
+      cancelAnimationFrame(raf);
+      detach();
+      tl.kill();
+      ro.disconnect();
+      io.disconnect();
+      window.removeEventListener('pointermove', onPointer);
+      geo.dispose();
+      mat.dispose();
+      ring.geometry.dispose();
+      ringMat.dispose();
+      envTex.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [slotRef, still]);
+
+  return <div ref={hostRef} aria-hidden="true" className={className} />;
+}
