@@ -1,11 +1,6 @@
-import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, Server, Database, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Check, Server, Database, ShieldCheck } from 'lucide-react';
 import { PILLARS_COPY } from '../content/homepage';
-import { useReducedMotion } from '../hooks/useReducedMotion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const PILLAR_ICONS = [Server, Database, ShieldCheck];
 const PILLAR_IMAGES = [
@@ -13,168 +8,211 @@ const PILLAR_IMAGES = [
   '/assets/hero-data-layers.jpg',
   '/assets/hero-safety-prism.jpg',
 ];
-const PILLAR_IMAGE_POS = ['object-[72%_center]', 'object-[75%_center]', 'object-center'];
+const PILLAR_IMAGE_POS = ['72% center', '75% center', 'center'];
+
+// Pyramid of three faceted glass tiles: apex, bottom-left, bottom-right (open inverted triangle between).
+const TILE_POS = ['left-1/4 top-0', 'left-0 top-1/2', 'left-1/2 top-1/2'];
 
 export function PillarsSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion || !sectionRef.current || !stageRef.current) return;
-
-    const mm = gsap.matchMedia();
-
-    mm.add('(min-width: 1024px)', () => {
-      const cards = gsap.utils.toArray<HTMLElement>('.flip-card-wrap');
-      const inners = gsap.utils.toArray<HTMLElement>('.flip-card-inner');
-
-      // Start as one unified seamless image (outer cards pulled inward to close gap)
-      gsap.set(cards[0], { x: 20, borderRadius: 0 });
-      gsap.set(cards[1], { x: 0, borderRadius: 0 });
-      gsap.set(cards[2], { x: -20, borderRadius: 0 });
-      gsap.set(inners, { rotateY: 0 });
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: stageRef.current,
-          start: 'top top',
-          end: '+=180%',
-          pin: true,
-          scrub: 0.8,
-          anticipatePin: 1,
-        },
-      });
-
-      // Phase 1: Split one unified image into three separate cards
-      tl.to(
-        cards,
-        {
-          x: 0,
-          borderRadius: '18px',
-          duration: 0.35,
-          ease: 'power2.inOut',
-        },
-        0
-      );
-
-      // Phase 2: Flip all three cards 180deg in 3D with subtle stagger, then hold to read
-      tl.to(
-        inners,
-        {
-          rotateY: 180,
-          duration: 0.55,
-          stagger: 0.1,
-          ease: 'power2.inOut',
-        },
-        0.3
-      ).to({}, { duration: 0.3 });
-    });
-
-    return () => mm.revert();
-  }, [reducedMotion]);
+  const [active, setActive] = useState<number | null>(null);
+  const current = active === null ? null : PILLARS_COPY.items[active];
+  const ActiveIcon = active === null ? Server : (PILLAR_ICONS[active] ?? Server);
+  const open = active !== null;
 
   return (
     <section
       id="pillars"
-      ref={sectionRef}
-      className="bg-[linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative"
+      className="bg-[linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative overflow-hidden"
     >
-      {/* Desktop pinned ScrollTrigger stage */}
-      <div
-        ref={stageRef}
-        className="hidden lg:flex min-h-screen flex-col justify-center pt-28 pb-16 max-w-site mx-auto px-10"
-      >
-        <div className="pillars-header-bar mb-12">
-          <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08]">
-            {PILLARS_COPY.heading}
-          </h2>
-        </div>
+      {/* Desktop: glass pyramid is the navigation; its content opens in a panel beside it */}
+      <div className="hidden lg:block max-w-site mx-auto px-10 py-28">
+        <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08] mb-14 text-center">
+          {PILLARS_COPY.heading}
+        </h2>
 
-        {/* 3 stuck-together photo panels -> split -> 3 flipping 3D cards (100% same effect) */}
-        <div className="grid grid-cols-3 gap-5 [perspective:1600px]">
-          {PILLARS_COPY.items.map((pillar, idx) => {
-            const Icon = PILLAR_ICONS[idx] ?? Server;
-            const cornerClass =
-              idx === 0
-                ? 'rounded-l-2xl'
-                : idx === 2
-                  ? 'rounded-r-2xl'
-                  : '';
+        <div
+          className="mx-auto flex w-fit items-center"
+          onMouseLeave={() => setActive(null)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActive(null);
+          }}
+        >
+          {/* Pyramid: shrinks and slides left while a pillar is open; never hidden */}
+          <div
+            className={`relative shrink-0 transition-[width] duration-700 ease-expo ${
+              open ? 'w-[500px]' : 'w-[680px]'
+            }`}
+          >
+            {/* Atmosphere: soft cobalt glow + faint concentric rings */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[110%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.16)_0%,rgba(37,99,235,0.05)_45%,transparent_70%)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-400/20"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cobalt/15"
+            />
 
-            return (
-              <div
-                key={pillar.id}
-                className={`flip-card-wrap h-[460px] overflow-visible ${cornerClass}`}
-              >
-                <div className="flip-card-inner relative w-full h-full [transform-style:preserve-3d]">
-                  {/* FRONT FACE: Content-relevant real-world photograph */}
-                  <div className="absolute inset-0 rounded-[inherit] overflow-hidden border border-slate-300/80 bg-[#0F172A] shadow-[0_24px_60px_-18px_rgba(15,23,42,0.28)] [backface-visibility:hidden]">
-                    <img
-                      src={PILLAR_IMAGES[idx]}
-                      alt={pillar.name}
-                      className={`w-full h-full object-cover brightness-110 ${PILLAR_IMAGE_POS[idx] ?? 'object-center'}`}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/15 to-transparent" />
-                    <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between">
-                      <span className="font-mono text-xs tracking-widest uppercase text-white">
-                        {pillar.number} // {pillar.name}
+            <div
+              className={`relative aspect-[100/86.6] w-full ${
+                open ? '' : 'animate-[pyramidFloat_7s_ease-in-out_infinite]'
+              }`}
+              role="tablist"
+              aria-label="Vancel pillars"
+            >
+              {PILLARS_COPY.items.map((pillar, idx) => {
+                const isActive = idx === active;
+                const dim = open && !isActive;
+                return (
+                  <div
+                    key={pillar.id}
+                    style={{ transformOrigin: '50% 66.7%' }}
+                    className={`absolute ${TILE_POS[idx]} h-1/2 w-1/2 transition-all duration-500 ease-expo ${
+                      isActive
+                        ? 'z-20 scale-[1.04] [filter:drop-shadow(0_0_1.5px_#60A5FA)_drop-shadow(0_0_16px_rgba(59,130,246,0.6))]'
+                        : `z-10 scale-[0.955] [filter:drop-shadow(0_18px_20px_rgba(15,23,42,0.25))] ${
+                            dim ? 'opacity-60' : ''
+                          }`
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls="pillar-panel"
+                      onMouseEnter={() => setActive(idx)}
+                      onFocus={() => setActive(idx)}
+                      onClick={() => setActive(idx)}
+                      style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }}
+                      className="group relative h-full w-full cursor-pointer overflow-hidden bg-[#0F172A] outline-none focus-visible:brightness-125"
+                    >
+                      <img
+                        src={PILLAR_IMAGES[idx]}
+                        alt=""
+                        aria-hidden="true"
+                        style={{ objectPosition: PILLAR_IMAGE_POS[idx] }}
+                        className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-expo ${
+                          isActive ? 'scale-[1.55]' : 'scale-[1.35] group-hover:scale-[1.45]'
+                        }`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-0 bg-[linear-gradient(160deg,rgba(37,99,235,0.28)_0%,rgba(15,23,42,0.15)_40%,rgba(15,23,42,0.78)_100%)]`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        style={{ animationDelay: `${idx * 1.4}s` }}
+                        className="absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 animate-[tileSheen_6s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                      />
+                      <span className="absolute inset-x-0 bottom-[11%] flex flex-col items-center gap-1.5 text-white">
+                        <span className="text-[11px] font-semibold tracking-[0.26em] text-cobalt-soft">
+                          {pillar.number}
+                        </span>
+                        <span className="px-3 text-center font-display text-lg font-semibold leading-tight tracking-[-0.02em] xl:text-[1.3rem]">
+                          {pillar.name}
+                        </span>
+                        <span className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-white/70 transition-all duration-300 group-hover:gap-2.5 group-hover:text-white">
+                          Explore <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </span>
                       </span>
-                    </div>
+                    </button>
                   </div>
+                );
+              })}
 
-                  {/* BACK FACE: Flipped 180deg revealing full pillar copy */}
-                  <article className="absolute inset-0 rounded-2xl border border-slate-300 bg-[#0F172A] p-8 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_-18px_rgba(15,23,42,0.3)] [transform:rotateY(180deg)] [backface-visibility:hidden]">
-                    <img
-                      src={PILLAR_IMAGES[idx]}
-                      alt=""
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-lighten"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F172A]/45 via-[#0F172A]/80 to-[#0F172A]"
-                    />
-
-                    <div className="relative z-10 flex items-center justify-between">
-                      <span className="font-mono text-xs tracking-widest uppercase text-cobalt-soft">
-                        {pillar.number} — {pillar.name}
-                      </span>
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-black/60 text-cobalt-light">
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                    </div>
-
-                    <div className="relative z-10 my-auto">
-                      <h3 className="font-display text-2xl xl:text-[1.75rem] font-semibold tracking-[-0.025em] text-[#F3F4F6] leading-[1.15]">
-                        {pillar.headline}
-                      </h3>
-                      <p className="mt-4 text-sm xl:text-base leading-[1.65] text-[#C4CAD6]">
-                        {pillar.description}
-                      </p>
-                    </div>
-
-                    <div className="relative z-10 pt-5 border-t border-white/[0.1]">
-                      <a
-                        href={`#${pillar.id}`}
-                        className="group inline-flex items-center gap-2 text-sm font-medium text-[#F3F4F6] hover:text-cobalt-light transition-colors"
-                      >
-                        <span>{pillar.linkLabel}</span>
-                        <ArrowRight
-                          className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1"
-                          aria-hidden="true"
-                        />
-                      </a>
-                    </div>
-                  </article>
-                </div>
+              {/* Focal point in the open inverted triangle */}
+              <div
+                className={`pointer-events-none absolute left-1/2 top-[61%] z-0 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-opacity duration-500 ${
+                  open ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                <span className="relative flex items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute h-20 w-20 animate-[markPulse_3.2s_ease-in-out_infinite] rounded-full bg-cobalt/25 blur-xl"
+                  />
+                  <img
+                    src="/assets/vancel-mark-exact.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="relative w-11 drop-shadow-[0_6px_14px_rgba(37,99,235,0.45)]"
+                  />
+                </span>
+                <span className="mt-6 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                  Hover a pillar
+                </span>
               </div>
-            );
-          })}
+            </div>
+          </div>
+
+          {/* Content panel: opens beside the pyramid, cross-fades between pillars */}
+          <div
+            id="pillar-panel"
+            role="tabpanel"
+            aria-live="polite"
+            className={`relative shrink-0 overflow-hidden transition-[width,margin,opacity] duration-700 ease-expo ${
+              open ? 'ml-10 w-[540px] opacity-100' : 'pointer-events-none ml-0 w-0 opacity-0'
+            }`}
+          >
+            <div className="relative min-h-[470px] w-[540px] overflow-hidden rounded-3xl border border-white/10 bg-[#0F172A] shadow-[0_40px_100px_-24px_rgba(15,23,42,0.65)]">
+              {active !== null && (
+                <img
+                  key={`bg-${active}`}
+                  src={PILLAR_IMAGES[active]}
+                  alt=""
+                  aria-hidden="true"
+                  style={{ objectPosition: PILLAR_IMAGE_POS[active] }}
+                  className="pointer-events-none absolute inset-0 h-full w-full animate-[pillarIn_600ms_ease-out] object-cover opacity-[0.22] mix-blend-lighten"
+                />
+              )}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F172A]/40 via-[#0F172A]/78 to-[#0F172A]"
+              />
+              {current && (
+                <article
+                  key={current.id}
+                  className="relative z-10 flex min-h-[470px] flex-col justify-center p-10 animate-[pillarIn_400ms_cubic-bezier(0.16,1,0.3,1)]"
+                >
+                  <div className="mb-5 flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-black/40 text-cobalt-light">
+                      <ActiveIcon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-cobalt-soft">
+                      {current.number} — {current.name}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-3xl font-semibold leading-[1.1] tracking-[-0.03em] text-[#F3F4F6]">
+                    {current.headline}
+                  </h3>
+                  <p className="mt-3 text-base leading-[1.6] text-[#C4CAD6]">{current.description}</p>
+                  <ul className="mt-5 space-y-2.5">
+                    {current.points.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2.5 text-sm leading-snug text-[#D5DAE3]">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-cobalt-light" aria-hidden="true" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href={`#${current.id}`}
+                    className="group mt-6 inline-flex w-fit items-center gap-2 text-sm font-medium text-[#F3F4F6] transition-colors hover:text-cobalt-light"
+                  >
+                    <span>{current.linkLabel}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+                  </a>
+                </article>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Mobile / Reduced-motion accessible layout */}
+      {/* Mobile / tablet: stacked cards */}
       <div className="lg:hidden py-20 px-6 max-w-site mx-auto">
         <h2 className="font-display font-semibold tracking-[-0.03em] text-[#0F172A] text-[clamp(2rem,4vw,3rem)] leading-[1.08] mb-10">
           {PILLARS_COPY.heading}
@@ -196,7 +234,7 @@ export function PillarsSection() {
                 />
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-5">
-                    <span className="font-mono text-xs tracking-widest uppercase text-cobalt-soft">
+                    <span className="text-xs tracking-widest uppercase text-cobalt-soft">
                       {pillar.number} — {pillar.name}
                     </span>
                     <Icon className="w-4 h-4 text-cobalt-light" aria-hidden="true" />
@@ -205,6 +243,14 @@ export function PillarsSection() {
                     {pillar.headline}
                   </h3>
                   <p className="mt-3 text-base leading-[1.6] text-[#C4CAD6]">{pillar.description}</p>
+                  <ul className="mt-4 space-y-2">
+                    {pillar.points.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2 text-sm text-[#C4CAD6]">
+                        <Check className="w-4 h-4 mt-0.5 shrink-0 text-cobalt-light" aria-hidden="true" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <a
                     href={`#${pillar.id}`}
                     className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[#F3F4F6]"

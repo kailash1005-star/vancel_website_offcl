@@ -365,10 +365,10 @@ export function SpatialGlassStack({ variant, tiltDirection = 'left' }: SpatialGl
             <polygon points="360,210 368,214 360,218" stroke="white" strokeWidth="1" fill="none" />
 
             {/* Telemetry ticks */}
-            <text x="20" y="26" fill="rgba(255,255,255,0.55)" fontSize="9" fontFamily="JetBrains Mono">
+            <text x="20" y="26" fill="rgba(255,255,255,0.55)" fontSize="9" fontFamily="Figtree">
               1101
             </text>
-            <text x="430" y="308" fill="rgba(255,255,255,0.55)" fontSize="9" fontFamily="JetBrains Mono">
+            <text x="430" y="308" fill="rgba(255,255,255,0.55)" fontSize="9" fontFamily="Figtree">
               0100
             </text>
           </svg>

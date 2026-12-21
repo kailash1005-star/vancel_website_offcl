@@ -195,7 +195,7 @@ export function ProblemSection() {
           <div className="col-span-6 flex flex-col justify-between">
             <h2 className="font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.3rem,4.1vw,3.75rem)] leading-[1.03] max-w-[18ch]">
               The AI your teams want is the AI your{' '}
-              <span className="font-serif italic font-normal text-cobalt tracking-[-0.01em]">
+              <span className="font-normal text-cobalt tracking-[-0.01em]">
                 compliance team
               </span>{' '}
               cannot approve.

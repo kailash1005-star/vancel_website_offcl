@@ -64,7 +64,7 @@ export function SuccessSection() {
               {hasSplit ? (
                 <>
                   <span>{leadHeading} </span>
-                  <span className="font-serif italic font-normal text-cobalt tracking-[-0.015em]">
+                  <span className="font-normal text-cobalt tracking-[-0.015em]">
                     {splitPhrase}
                   </span>
                 </>

@@ -21,10 +21,29 @@
 }
 
 @layer base {
+  /* Site-wide typeface: Figtree only. The intro + 3D walkthrough opt out via .intro-fonts. */
+  :root {
+    --font-sans: 'Figtree', system-ui, sans-serif;
+    --font-display: 'Figtree', system-ui, sans-serif;
+    --font-serif: 'Figtree', system-ui, sans-serif;
+    --font-mono: 'Figtree', system-ui, sans-serif;
+  }
+
+  .intro-fonts {
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-display: 'Space Grotesk', 'Archivo', system-ui, sans-serif;
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    font-family: var(--font-sans);
+  }
+  .intro-fonts h1, .intro-fonts h2, .intro-fonts h3, .intro-fonts h4 {
+    font-family: 'Archivo', system-ui, sans-serif;
+  }
+
   html {
     background-color: var(--bg-obsidian);
     color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: var(--font-sans);
     scroll-padding-top: 96px;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -41,7 +60,7 @@
   h2,
   h3,
   h4 {
-    font-family: 'Archivo', system-ui, sans-serif;
+    font-family: var(--font-display);
     text-wrap: balance;
   }
 
@@ -105,5 +124,46 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes pillarIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-[pillarIn'] {
+    animation: none !important;
+  }
+}
+
+@keyframes tileSheen {
+  0%, 55% { transform: translateX(0) skewX(-12deg); opacity: 0; }
+  65% { opacity: 1; }
+  100% { transform: translateX(420%) skewX(-12deg); opacity: 0; }
+}
+
+@keyframes pyramidFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes markPulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-[tileSheen'],
+  [class*='animate-[pyramidFloat'],
+  [class*='animate-[markPulse'] {
+    animation: none !important;
   }
 }

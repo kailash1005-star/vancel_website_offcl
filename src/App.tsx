@@ -7,12 +7,15 @@ import { AwakeningIntro } from './components/AwakeningIntro';
 import { HeroSection } from './components/HeroSection';
 import { TrustStripSection } from './components/TrustStripSection';
 import { ProblemSection } from './components/ProblemSection';
-import { GuideSection } from './components/GuideSection';
+// GuideSection is parked (not rendered) for now; restore the import and <GuideSection /> to bring it back.
+// import { GuideSection } from './components/GuideSection';
 import { PillarsSection } from './components/PillarsSection';
 import { PlanSection } from './components/PlanSection';
 import { SuccessSection } from './components/SuccessSection';
-import { CaseStudyTeaserSection } from './components/CaseStudyTeaserSection';
+// CaseStudyTeaserSection is parked (not rendered) for now; restore the import and the block below to bring it back.
+// import { CaseStudyTeaserSection } from './components/CaseStudyTeaserSection';
 import { ResearchTeaserSection } from './components/ResearchTeaserSection';
+import { TeamSection } from './components/TeamSection';
 import { ClosingCtaSection } from './components/ClosingCtaSection';
 import { Footer } from './components/Footer';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -146,7 +149,7 @@ export function App() {
           <TrustStripSection />
         </div>
         <ProblemSection />
-        <GuideSection />
+        {/* <GuideSection /> */}
         <PillarsSection />
         <div className="seam-chamfer-entry">
           <PlanSection />
@@ -154,12 +157,13 @@ export function App() {
         <div className="seam-iris-entry">
           <SuccessSection />
         </div>
-        <div className="seam-chamfer-entry">
+        {/* <div className="seam-chamfer-entry">
           <CaseStudyTeaserSection />
-        </div>
+        </div> */}
         <div className="seam-scale-entry">
           <ResearchTeaserSection />
         </div>
+        <TeamSection />
         <ClosingCtaSection />
       </main>
 

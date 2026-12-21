@@ -7,14 +7,14 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Only imagery tied to the research focus in the content doc: explainability and causality,
+// safe deployment in regulated settings (private / on-prem), data quality, and financial services.
 const ORBIT_TILES = [
   { image: '/assets/plan-assess.jpg', label: 'Causal explainability' },
-  { image: '/assets/hero-data-layers.jpg', label: 'Data readiness' },
-  { image: '/assets/research-safety-lens.jpg', label: 'Model inspection' },
-  { image: '/assets/plan-govern.jpg', label: 'Governance & risk' },
   { image: '/assets/sector-banking.jpg', label: 'Financial services' },
-  { image: '/assets/plan-deploy.jpg', label: 'On-premise AI' },
-  { image: '/assets/sector-healthcare.jpg', label: 'Regulated systems' },
+  { image: '/assets/plan-deploy.jpg', label: 'Safe deployment' },
+  { image: '/assets/research-safety-lens.jpg', label: 'Model inspection' },
+  { image: '/assets/hero-data-layers.jpg', label: 'Data quality' },
 ] as const;
 
 export function ResearchTeaserSection() {
@@ -139,7 +139,7 @@ export function ResearchTeaserSection() {
       <div className="relative z-20 max-w-site mx-auto px-6 md:px-10 text-center flex flex-col items-center">
         <h2 className="research-reveal font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.65rem,5.4vw,4.75rem)] leading-[1.02] max-w-[18ch]">
           Thinking that goes{' '}
-          <span className="font-serif italic font-normal text-cobalt">beyond the pitch.</span>
+          <span className="font-normal text-cobalt">beyond the pitch.</span>
         </h2>
         <span className="sr-only">{RESEARCH_COPY.heading}</span>
 
