@@ -134,6 +134,9 @@ export function AwakeningIntro() {
     };
     emitNavHidden(true);
 
+    // Jumps straight to the end of the intro (the home / hero section) without replaying it.
+    let goHome: (() => void) | null = null;
+
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -279,6 +282,13 @@ export function AwakeningIntro() {
           0.99
         );
       }
+      goHome = () => {
+        const st = tl.scrollTrigger;
+        if (!st) return;
+        window.scrollTo(0, st.end + 2);
+        tl.progress(1);
+        ScrollTrigger.update();
+      };
     }, sectionRef);
 
     let inView = true;
@@ -409,10 +419,24 @@ export function AwakeningIntro() {
     window.addEventListener('resize', onResize);
     document.addEventListener('fullscreenchange', onResize);
 
+    // "Home" in the navbar: skip the intro and land on the home section.
+    const onGoHome = (e: Event) => {
+      if (!goHome) return;
+      goHome();
+      (e as CustomEvent<{ handled: boolean }>).detail.handled = true;
+    };
+    window.addEventListener('vancel:go-home', onGoHome);
+    let hashTimer = 0;
+    if (window.location.hash === '#home') {
+      hashTimer = window.setTimeout(() => goHome?.(), 700);
+    }
+
     return () => {
       emitNavHidden(false);
       observer.disconnect();
       window.clearTimeout(refreshTimer);
+      window.clearTimeout(hashTimer);
+      window.removeEventListener('vancel:go-home', onGoHome);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('fullscreenchange', onResize);

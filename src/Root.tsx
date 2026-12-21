@@ -10,9 +10,14 @@ const ResearchPage = lazy(() =>
   import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
 );
 
+const TeamPage = lazy(() =>
+  import('./team/TeamPage.tsx').then((m) => ({ default: m.TeamPage })),
+);
+
 const PAGES: Record<string, typeof PlatformPage> = {
   '/platform': PlatformPage,
   '/research': ResearchPage,
+  '/team': TeamPage,
 };
 
 export function Root() {

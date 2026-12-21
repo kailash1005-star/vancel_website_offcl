@@ -6,7 +6,8 @@ import { Navbar } from './components/Navbar';
 import { AwakeningIntro } from './components/AwakeningIntro';
 import { HeroSection } from './components/HeroSection';
 import { TrustStripSection } from './components/TrustStripSection';
-import { ProblemSection } from './components/ProblemSection';
+// ProblemSection is parked (not rendered) for now; restore the import and <ProblemSection /> to bring it back.
+// import { ProblemSection } from './components/ProblemSection';
 // GuideSection is parked (not rendered) for now; restore the import and <GuideSection /> to bring it back.
 // import { GuideSection } from './components/GuideSection';
 import { PillarsSection } from './components/PillarsSection';
@@ -14,8 +15,9 @@ import { PlanSection } from './components/PlanSection';
 import { SuccessSection } from './components/SuccessSection';
 // CaseStudyTeaserSection is parked (not rendered) for now; restore the import and the block below to bring it back.
 // import { CaseStudyTeaserSection } from './components/CaseStudyTeaserSection';
-import { ResearchTeaserSection } from './components/ResearchTeaserSection';
-import { TeamSection } from './components/TeamSection';
+// ResearchTeaserSection is parked (not rendered) for now; restore the import and its block below to bring it back.
+// import { ResearchTeaserSection } from './components/ResearchTeaserSection';
+// TeamSection now lives on its own /team page (src/team/TeamPage.tsx).
 import { ClosingCtaSection } from './components/ClosingCtaSection';
 import { Footer } from './components/Footer';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -148,7 +150,7 @@ export function App() {
         <div className={reducedMotion ? '' : 'lg:hidden'}>
           <TrustStripSection />
         </div>
-        <ProblemSection />
+        {/* <ProblemSection /> */}
         {/* <GuideSection /> */}
         <PillarsSection />
         <div className="seam-chamfer-entry">
@@ -160,10 +162,9 @@ export function App() {
         {/* <div className="seam-chamfer-entry">
           <CaseStudyTeaserSection />
         </div> */}
-        <div className="seam-scale-entry">
+        {/* <div className="seam-scale-entry">
           <ResearchTeaserSection />
-        </div>
-        <TeamSection />
+        </div> */}
         <ClosingCtaSection />
       </main>
 
