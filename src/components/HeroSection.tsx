@@ -199,8 +199,15 @@ export function HeroSection() {
           },
         });
 
-        // Hold Hero fixed in place underneath AwakeningIntro for the first 520% scroll
-        deckTl.to({}, { duration: 5.2 }, 0);
+        // Hold Hero fixed in place underneath AwakeningIntro for the first 520% scroll,
+        // then settle Hero upward via subtle parallax as the dark intro lifts (4.7 -> 5.2)
+        deckTl
+          .fromTo(
+            deckBundleRef.current,
+            { y: 28, scale: 0.97 },
+            { y: 0, scale: 1, duration: 0.5, ease: 'power1.out' },
+            4.7
+          );
 
         // Phase 1: Zoom out & rotate the stacked bundle to show the 3D side view of the deck
         deckTl

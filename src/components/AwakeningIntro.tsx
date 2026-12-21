@@ -24,17 +24,6 @@ const CODE_LINES = [
   'RISK_POLICY::CHECK(DAY_ONE) -> PASSED',
 ];
 
-const LEADERBOARD_ROWS = [
-  { rank: '1', model: 'claude-opus-4-6', votes: '6,594', score: '1174.67', delta: '-5.16 +6.10', pct: 96, barColor: 'bg-[#A64B31]' },
-  { rank: '1', model: 'claude-opus-4-6 (Thinking)', votes: '6,021', score: '1171.65', delta: '-6.76 +6.57', pct: 91, barColor: 'bg-[#A64B31]' },
-  { rank: '3', model: 'claude-sonnet-4-6', votes: '7,089', score: '1129.44', delta: '-6.55 +7.19', pct: 80, barColor: 'bg-[#A64B31]' },
-  { rank: '3', model: 'claude-sonnet-4-6 (Thinking)', votes: '5,687', score: '1128.72', delta: '-7.09 +9.28', pct: 76, barColor: 'bg-[#A64B31]' },
-  { rank: '3', model: 'gpt-5.2-chat-latest', votes: '9,182', score: '1127.70', delta: '-5.12 +4.15', pct: 71, barColor: 'bg-[#208378]' },
-  { rank: '3', model: 'claude-opus-4-5-20251101 (Thinking)', votes: '4,103', score: '1126.73', delta: '-6.91 +8.44', pct: 64, barColor: 'bg-[#A64B31]' },
-  { rank: '3', model: 'claude-opus-4-5-20251101', votes: '3,607', score: '1118.70', delta: '-7.37 +6.51', pct: 54, barColor: 'bg-[#A64B31]' },
-  { rank: '3', model: 'gemini-3-flash', votes: '2,921', score: '1117.50', delta: '-7.40 +8.11', pct: 46, barColor: 'bg-[#2A5E9E]' },
-] as const;
-
 const WALKTHROUGH_BEATS = [
   {
     id: 'entry',
@@ -80,6 +69,7 @@ export function AwakeningIntro() {
   const halftoneSweepRef = useRef<HTMLDivElement>(null);
   const curvePathRef = useRef<SVGPathElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const uiLayerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current || !canvasHostRef.current) return;
@@ -204,12 +194,7 @@ export function AwakeningIntro() {
         .to(rigState, { flight: 0.34, roll: 0.08, fov: 48, duration: 0.22, ease: 'power1.inOut' }, 0.14)
         .to(rigState, { flight: 0.60, roll: -0.08, fov: 47, duration: 0.22, ease: 'power1.inOut' }, 0.36)
         .to(rigState, { flight: 0.84, roll: 0.03, fov: 46, duration: 0.20, ease: 'power1.inOut' }, 0.58)
-        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.12, ease: 'none' }, 0.78)
-        .to(
-          rigState,
-          { portalRun: 1.0, fov: 64, transition: 1.0, duration: 0.10, ease: 'power1.inOut' },
-          0.90
-        );
+        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.12, ease: 'none' }, 0.78);
 
       // Smooth spotlight dips during each beat's Title-Card phase, rising for Action phase
       [
@@ -251,12 +236,25 @@ export function AwakeningIntro() {
         tl.to(curvePathRef.current, { strokeDashoffset: 0, duration: 0.18, ease: 'power1.inOut' }, 0.60);
       }
 
-      // Wipe dark intro backdrop off to the left in sync with robot's right turn, revealing HeroSection live underneath
+      // Multi-layer vertical parallax reveal into HeroSection (no sideways turn)
+      if (uiLayerRef.current) {
+        tl.to(
+          uiLayerRef.current,
+          { yPercent: -125, duration: 0.10, ease: 'power1.inOut' },
+          0.90
+        );
+      }
+      if (canvasHostRef.current) {
+        tl.to(
+          canvasHostRef.current,
+          { yPercent: -85, scale: 1.04, duration: 0.10, ease: 'power1.inOut' },
+          0.90
+        );
+      }
       if (darkBackdropRef.current) {
-        tl.fromTo(
+        tl.to(
           darkBackdropRef.current,
-          { clipPath: 'inset(0% 0% 0% 0%)' },
-          { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.09, ease: 'none' },
+          { yPercent: -100, duration: 0.10, ease: 'power1.inOut' },
           0.90
         );
       }
@@ -473,51 +471,6 @@ export function AwakeningIntro() {
           }`}
         />
 
-        {/* Beat 3 Flat Full-Screen Background: Growing Model Leaderboard (behind 3D robot) */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-[6] bg-[#070A12] flex items-center justify-center px-6 md:px-14 transition-opacity duration-500 ${
-            activeBeat === 3 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <div className="w-full h-full max-w-[1400px] flex flex-col justify-center font-mono text-[11px] text-slate-300 opacity-65">
-            <div className="grid grid-cols-12 gap-3 border-b border-white/10 pb-2.5 text-[10px] tracking-[0.18em] text-slate-500">
-              <span className="col-span-1">#</span>
-              <span className="col-span-4">MODEL</span>
-              <span className="col-span-2 text-right">VOTES</span>
-              <span className="col-span-5">SCORE</span>
-            </div>
-            <div className="divide-y divide-white/10">
-              {LEADERBOARD_ROWS.map((row, idx) => (
-                <div key={row.model} className="grid grid-cols-12 gap-3 items-center py-3">
-                  <span className="col-span-1 inline-flex h-5 w-5 items-center justify-center bg-white/10 text-[10px] text-slate-200">
-                    {row.rank}
-                  </span>
-                  <span className="col-span-4 truncate text-slate-200">{row.model}</span>
-                  <span className="col-span-2 text-right text-slate-400">{row.votes}</span>
-                  <div className="col-span-5 space-y-1.5">
-                    <div className="flex items-baseline gap-2 text-[10px]">
-                      <span className="font-semibold text-white">{row.score}</span>
-                      <span className="text-slate-500">{row.delta}</span>
-                    </div>
-                    <div className="h-3 w-full bg-white/[0.04] overflow-hidden">
-                      <div
-                        style={{
-                          width: `${row.pct}%`,
-                          transitionDelay: `${idx * 75}ms`,
-                        }}
-                        className={`h-full ${row.barColor} origin-left transition-transform duration-1000 ease-out ${
-                          activeBeat === 3 && !inMarqueeScene ? 'scale-x-100' : 'scale-x-0'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
         {/* Halftone dot-matrix pixel-block dissolve overlay */}
         <div
           ref={halftoneSweepRef}
@@ -532,7 +485,7 @@ export function AwakeningIntro() {
         />
 
         {/* Layer 2: Three.js 3D Studio + Humanoid + Particle Canvas */}
-        <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-10" />
+        <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-10 will-change-transform" />
 
         {/* Landing Page with PatternWaves Silk Background: Centered Typography + Match-Cut on Scroll */}
         <div
@@ -597,7 +550,8 @@ export function AwakeningIntro() {
 
         {/* Layer 3: Alternating Title-Card (centered) -> Action (compact corner label) */}
         <div
-          className={`pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex transition-all duration-700 ease-expo ${
+          ref={uiLayerRef}
+          className={`pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex transition-all duration-700 ease-expo will-change-transform ${
             inMarqueeScene
               ? 'opacity-0'
               : isTitleFocus

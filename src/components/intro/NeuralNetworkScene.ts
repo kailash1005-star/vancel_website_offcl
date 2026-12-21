@@ -165,7 +165,7 @@ export function createNeuralAndMarqueeScene(
       return;
     }
     const sprintBlend =
-      ms < 0.08 ? ms / 0.08 : portalRun > 0.75 ? Math.max(0, 1 - (portalRun - 0.75) / 0.25) : 1;
+      ms < 0.08 ? ms / 0.08 : portalRun > 0.01 ? 1 : 1;
     const runnerX = -3.4 + ms * 6.8;
     const runnerY = -0.35;
     const runnerZ = -31.8;
