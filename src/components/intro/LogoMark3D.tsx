@@ -7,7 +7,7 @@ import { playOnIntroClock } from './clock';
 
 /*
  * The Vancel mark as a 3D object in its own navy. It comes in from the left
- * edge turning slowly about its vertical axis, eases to face front as it
+ * edge spinning flat about its hub like a fidget spinner, slows smoothly as it
  * reaches the centre and locks into its slot with a small pulse and a ring of
  * light; then it floats and leans toward the
  * pointer. The canvas covers the whole intro; the mark fills `slotRef`, an
@@ -17,8 +17,13 @@ import { playOnIntroClock } from './clock';
 /** Seconds from mount: the roll starts, then locks. */
 export const MARK_ENTER = 0.35;
 export const MARK_ROLL = 3.6;
-/** Full turns about the vertical axis on the way in. */
-const TURNS = 2;
+/** Full turns, spun flat like a fidget spinner, on the way in. */
+const TURNS = 3;
+/**
+ * The spinner's axis: the point between the three lobes (circle fits of the
+ * traced outline put them ~120deg apart around it), in mark units.
+ */
+const HUB_Y = 0.183;
 export const MARK_LOCK = MARK_ENTER + MARK_ROLL;
 
 const FOV = 30;
@@ -113,12 +118,19 @@ export function LogoMark3D({
     const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.025, 160), ringMat);
     ring.position.z = -0.3;
 
+    // pivot (position, scale, lean) > spinner (turns about the hub) > mark
+    const spinner = new THREE.Group();
+    spinner.position.y = HUB_Y;
+    mark.position.y = -HUB_Y;
+    spinner.add(mark);
     const pivot = new THREE.Group();
-    pivot.add(ring, mark);
+    pivot.add(ring, spinner);
     scene.add(pivot);
 
     // Animated state, relative to the slot: fly 1 = one screen to the left.
-    const s = { fly: still ? 0 : 1, ry: still ? 0 : -Math.PI * 2 * TURNS, pulse: 0, ring: 0, float: 0 };
+    // rz counts down: clockwise, as if rolling in from the left. rx tilts the face
+    // back a little while it spins so its depth shows, then levels out.
+    const s = { fly: still ? 0 : 1, rz: still ? 0 : Math.PI * 2 * TURNS, rx: still ? 0 : -0.42, pulse: 0, ring: 0, float: 0 };
     const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
 
     let W = 1;
@@ -153,7 +165,8 @@ export function LogoMark3D({
       const bob = s.float * Math.sin(t * 1.1) * 0.035 * target.scale;
       pivot.position.set(target.x - s.fly * (target.halfW * 2 + 2.4 * target.scale), target.y + bob, 0);
       pivot.scale.setScalar(target.scale * (1 + s.pulse * 0.07));
-      mark.rotation.set(tilt.y, s.ry + tilt.x, 0);
+      pivot.rotation.set(s.rx + tilt.y, tilt.x, 0);
+      spinner.rotation.z = s.rz;
       mat.emissiveIntensity = s.pulse * 0.45;
       ring.scale.setScalar(1.05 + s.ring * 1.4);
       ringMat.opacity = s.ring > 0 && s.ring < 1 ? (1 - s.ring) * 0.85 : 0;
@@ -170,9 +183,10 @@ export function LogoMark3D({
 
     const tl = gsap.timeline({ paused: true });
     if (!still) {
-      // A slow, steady turn the whole way in, easing to face front at the centre.
+      // Spins flat about its hub the whole way in, slowing smoothly to rest upright.
       tl.to(s, { fly: 0, duration: MARK_ROLL, ease: 'power2.out' }, MARK_ENTER)
-        .to(s, { ry: 0, duration: MARK_ROLL, ease: 'sine.out' }, MARK_ENTER)
+        .to(s, { rz: 0, duration: MARK_ROLL, ease: 'power2.out' }, MARK_ENTER)
+        .to(s, { rx: 0, duration: MARK_ROLL * 0.75, ease: 'sine.inOut' }, MARK_ENTER + MARK_ROLL * 0.25)
         // Lock: a short pulse and a ring of light.
         .to(s, { pulse: 1, duration: 0.14, ease: 'power2.out' }, MARK_LOCK - 0.08)
         .to(s, { pulse: 0, duration: 0.9, ease: 'elastic.out(1, 0.5)' }, MARK_LOCK + 0.06)
