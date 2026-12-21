@@ -2,16 +2,15 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PatternWaves from './PatternWaves';
-import { KeyedLogoVideo } from './KeyedLogoVideo';
+import { LogoMark3D, MARK_LOCK } from './intro/LogoMark3D';
+import { Wordmark } from './intro/Wordmark';
+import { playOnIntroClock } from './intro/clock';
 
 /**
- * Modern Kinetic Brand Opening (matches the 3D running marquee motion language):
- * - Interactive React Bits PatternWaves cobalt silk backdrop on #06070A.
- * - Subtle oversized right-to-left ambient Michroma ticker echoing the running scene.
- * - Counter-motion lockup: exact Vancel emblem enters left -> center while each
- *   razor-sharp Michroma letter of "VANCEL" sweeps right -> left into center lock.
- * - Cobalt rule slices right-to-left, "GOVERNED BY FRONTIER DESIGN" arrives,
- *   and calm "SCROLL TO EXPLORE" indicator waits at bottom.
+ * Brand opening on the interactive PatternWaves silk backdrop:
+ * - The Vancel mark, in 3D, rolls in from the left and locks into the centre.
+ * - Once it locks, the VANCEL wordmark rises letter by letter and a light
+ *   sweeps across it; then the slogan and the scroll cue arrive.
  */
 export function VancelLogoIntro() {
   const reducedMotion = useReducedMotion();
@@ -21,13 +20,16 @@ export function VancelLogoIntro() {
   const datumVRef = useRef<HTMLDivElement>(null);
   const haloRef = useRef<HTMLDivElement>(null);
   const sloganRef = useRef<HTMLParagraphElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const wordRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reducedMotion || !rootRef.current) return;
 
+    let detach = () => {};
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline();
+      const tl = gsap.timeline({ paused: true });
 
       // 1. (0.0 -> 0.9s) Architectural datum hairlines slice across
       if (datumHRef.current) {
@@ -57,13 +59,34 @@ export function VancelLogoIntro() {
         );
       }
 
-      // 5. Cobalt hairline slices right -> left + slogan glides in from right
+      // 3. The mark locks in (LogoMark3D); the name rises letter by letter.
+      const letters = wordRef.current?.querySelectorAll('[data-wm-letter]');
+      if (letters?.length) {
+        tl.fromTo(
+          letters,
+          { y: 120 },
+          { y: 0, duration: 0.95, ease: 'expo.out', stagger: 0.075 },
+          MARK_LOCK + 0.1
+        );
+      }
+      // 4. A light sweeps across the finished name.
+      const glint = wordRef.current?.querySelector('[data-wm-glint]');
+      if (glint) {
+        tl.fromTo(
+          glint,
+          { attr: { x: -220 }, opacity: 1 },
+          { attr: { x: 940 }, duration: 1.1, ease: 'power2.inOut' },
+          MARK_LOCK + 0.85
+        ).set(glint, { opacity: 0 });
+      }
+
+      // 5. Slogan glides in from the right
       if (sloganRef.current) {
         tl.fromTo(
           sloganRef.current,
           { x: 42, opacity: 0, letterSpacing: '0.42em' },
           { x: 0, opacity: 1, letterSpacing: '0.30em', duration: 0.95, ease: 'expo.out' },
-          4.2
+          MARK_LOCK + 1.35
         );
       }
 
@@ -73,17 +96,19 @@ export function VancelLogoIntro() {
           cueRef.current,
           { opacity: 0, y: 10 },
           { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' },
-          4.9
+          MARK_LOCK + 2
         );
       }
 
       // Soften datum crosshairs once lockup completes
       if (datumHRef.current) {
-        tl.to(datumHRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, 4.6);
+        tl.to(datumHRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, MARK_LOCK + 1.6);
       }
       if (datumVRef.current) {
-        tl.to(datumVRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, 4.6);
+        tl.to(datumVRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, MARK_LOCK + 1.6);
       }
+      // Stepped by the intro clock, in sync with the 3D mark.
+      detach = playOnIntroClock(tl);
 
       // Continuous right-to-left ambient kinetic ticker behind the brand lockup
       if (bgTickerRef.current) {
@@ -95,7 +120,10 @@ export function VancelLogoIntro() {
       }
     }, rootRef);
 
-    return () => ctx.revert();
+    return () => {
+      detach();
+      ctx.revert();
+    };
   }, [reducedMotion]);
 
   return (
@@ -158,26 +186,21 @@ export function VancelLogoIntro() {
         </div>
       </div>
 
-      {/* Center Brand Lockup — supplied Vancel logo animation (logo + company name) */}
+      {/* The 3D mark: full-bleed so it can roll in from the left edge */}
+      <LogoMark3D slotRef={slotRef} still={reducedMotion} className="pointer-events-none absolute inset-0 z-[5]" />
+
+      {/* Center Brand Lockup: the mark's landing slot, then the name */}
       <div className="relative z-10 flex flex-col items-center text-center w-full max-w-[920px]">
-        {reducedMotion ? (
-          <img
-            src="/assets/vancel-logo.png"
-            alt="Vancel"
-            className="w-[240px] sm:w-[300px] h-auto object-contain brightness-[1.7]"
-          />
-        ) : (
-          <KeyedLogoVideo
-            src="/assets/VANCEL_LOGO_ANIMATION_32fc2eac_1080p.mp4"
-            fallbackSrc="/assets/vancel-logo.png"
-            className="aspect-video w-[min(92vw,860px)] max-h-[62vh] drop-shadow-[0_18px_60px_rgba(37,99,235,0.45)]"
-          />
-        )}
+        <div ref={slotRef} aria-hidden="true" className="aspect-[268/245] w-[clamp(140px,min(24vw,30vh),290px)]" />
+
+        <div ref={wordRef} className="mt-[clamp(22px,4.5vh,44px)] w-[clamp(200px,min(46vw,52vh),420px)]">
+          <Wordmark revealed={reducedMotion} className="block h-auto w-full overflow-visible drop-shadow-[0_10px_34px_rgba(37,99,235,0.45)]" />
+        </div>
 
         {/* Slogan */}
         <p
           ref={sloganRef}
-          className="mt-5 font-mono text-[10px] sm:text-[11px] md:text-xs font-medium tracking-[0.30em] pl-[0.30em] uppercase text-slate-300"
+          className="mt-6 font-mono text-[10px] sm:text-[11px] md:text-xs font-medium tracking-[0.30em] pl-[0.30em] uppercase text-slate-300"
         >
           Governed by frontier design
         </p>
