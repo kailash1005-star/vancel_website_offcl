@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RGBShiftShader } from 'three/examples/jsm/shaders/RGBShiftShader.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ChevronDown } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const PARTICLE_COUNT = 2200;
+const STAR_COUNT = 2600;
+
 const METER_ROWS = [
-  { label: 'PRIVATE AI', level: 22 },
-  { label: 'DATA ENGINEERING', level: 20 },
-  { label: 'AI SAFETY', level: 22 },
-  { label: 'ORCHESTRATION', level: 19 },
-  { label: 'GOVERNANCE', level: 22 },
+  { label: 'PRIVATE AI', level: 20 },
+  { label: 'DATA ENGINEERING', level: 18 },
+  { label: 'AI SAFETY', level: 20 },
+  { label: 'ORCHESTRATION', level: 17 },
+  { label: 'GOVERNANCE', level: 20 },
 ] as const;
 
 const PREFLIGHT_ROWS = [
@@ -33,17 +42,94 @@ const CODE_LINES = [
   'RISK_POLICY::CHECK(DAY_ONE) -> PASSED',
 ];
 
-const BAR_SERIES = [38, 62, 48, 84, 71, 92, 56, 78, 95, 64, 88, 52, 74, 90, 68, 82, 59, 96, 72, 85];
+const WALKTHROUGH_BEATS = [
+  {
+    id: 'entry',
+    eyebrow: 'VANCEL',
+    headline: 'Own your intelligence.',
+    sub: 'Private intelligence. Controlled infrastructure.',
+  },
+  {
+    id: 'data',
+    eyebrow: '01 // DATA ENGINEERING',
+    headline: 'Your data stays yours.',
+    sub: 'Cleaned, labelled, deduplicated and warehouse-ready inside your perimeter.',
+  },
+  {
+    id: 'private-ai',
+    eyebrow: '02 // PRIVATE AI',
+    headline: 'Intelligence that runs on your ground.',
+    sub: 'Models, orchestration and pipelines inside your own infrastructure.',
+  },
+  {
+    id: 'safety',
+    eyebrow: '03 // AI SAFETY',
+    headline: 'Fast because it is safe.',
+    sub: 'Your data. Your models. Your intelligence.',
+  },
+] as const;
 
-function createSoftGlowTexture(): THREE.CanvasTexture {
+const FLOATING_CARDS = [
+  {
+    id: 'card-boundary',
+    label: 'DATA BOUNDARY',
+    value: '0.0% EGRESS',
+    tag: 'SEALED',
+    posClass: 'top-[15%] right-[10%]',
+    startAt: 0.04,
+    endAt: 0.34,
+    fromX: 140,
+    toX: -220,
+    rotY: -16,
+  },
+  {
+    id: 'card-pipeline',
+    label: 'DATA ENGINEERING',
+    value: 'DEDUP // LABELLED',
+    tag: 'WAREHOUSE',
+    posClass: 'bottom-[18%] right-[14%]',
+    startAt: 0.22,
+    endAt: 0.54,
+    fromX: 180,
+    toX: -190,
+    rotY: 14,
+  },
+  {
+    id: 'card-inference',
+    label: 'PRIVATE INFERENCE',
+    value: 'ON-PREM HOST',
+    tag: 'ZERO METER',
+    posClass: 'top-[20%] left-[48%]',
+    startAt: 0.46,
+    endAt: 0.78,
+    fromX: -160,
+    toX: 210,
+    rotY: -14,
+  },
+  {
+    id: 'card-safety',
+    label: 'AI SAFETY',
+    value: 'CAUSAL AUDIT',
+    tag: 'VERIFIED',
+    posClass: 'bottom-[20%] right-[12%]',
+    startAt: 0.68,
+    endAt: 0.94,
+    fromX: 150,
+    toX: -160,
+    rotY: 12,
+  },
+] as const;
+
+function createGlowSprite(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+    const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.4, 'rgba(226,232,240,0.65)');
+    grad.addColorStop(0.32, 'rgba(167,139,250,0.85)');
+    grad.addColorStop(0.7, 'rgba(37,99,235,0.22)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 64, 64);
@@ -51,70 +137,164 @@ function createSoftGlowTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-function createSpectralFigure(
-  material: THREE.PointsMaterial,
-  wireMaterial: THREE.LineBasicMaterial
-) {
-  const root = new THREE.Group();
-  const samplePoints: number[] = [];
-
-  const sampleMesh = (geo: THREE.BufferGeometry, ox: number, oy: number, oz: number) => {
-    const pos = geo.getAttribute('position');
-    for (let i = 0; i < pos.count; i++) {
-      samplePoints.push(pos.getX(i) + ox, pos.getY(i) + oy, pos.getZ(i) + oz);
-    }
-    geo.dispose();
-  };
-
-  sampleMesh(new THREE.IcosahedronGeometry(0.24, 2), 0, 1.38, 0);
-  sampleMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 12, 2), 0, 1.12, 0);
-  sampleMesh(new THREE.CylinderGeometry(0.36, 0.24, 0.82, 18, 6), 0, 0.62, 0);
-  sampleMesh(new THREE.CylinderGeometry(0.24, 0.22, 0.26, 16, 3), 0, 0.12, 0);
-
-  sampleMesh(new THREE.CylinderGeometry(0.09, 0.075, 0.56, 10, 4), -0.44, 0.72, 0.08);
-  sampleMesh(new THREE.CylinderGeometry(0.07, 0.055, 0.5, 10, 4), -0.48, 0.28, 0.22);
-  sampleMesh(new THREE.CylinderGeometry(0.09, 0.075, 0.56, 10, 4), 0.44, 0.72, -0.08);
-  sampleMesh(new THREE.CylinderGeometry(0.07, 0.055, 0.5, 10, 4), 0.48, 0.28, -0.18);
-
-  sampleMesh(new THREE.CylinderGeometry(0.12, 0.095, 0.66, 12, 4), -0.17, -0.34, 0.14);
-  sampleMesh(new THREE.CylinderGeometry(0.09, 0.065, 0.66, 12, 4), -0.18, -0.92, 0.02);
-  sampleMesh(new THREE.CylinderGeometry(0.12, 0.095, 0.66, 12, 4), 0.17, -0.34, -0.14);
-  sampleMesh(new THREE.CylinderGeometry(0.09, 0.065, 0.66, 12, 4), 0.18, -0.92, -0.24);
-
-  const cloudGeo = new THREE.BufferGeometry();
-  cloudGeo.setAttribute('position', new THREE.Float32BufferAttribute(samplePoints, 3));
-  const cloud = new THREE.Points(cloudGeo, material);
-  root.add(cloud);
-
-  const ringGeo = new THREE.TorusGeometry(0.62, 0.008, 8, 48);
-  const ringWire = new THREE.WireframeGeometry(ringGeo);
-  ringGeo.dispose();
-  const ring = new THREE.LineSegments(ringWire, wireMaterial);
-  ring.rotation.x = Math.PI * 0.42;
-  ring.position.y = 0.55;
-  root.add(ring);
-
-  return { root, cloudGeo, ringWire };
+function createNebulaTexture(inner: string, mid: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(128, 128, 8, 128, 128, 126);
+    grad.addColorStop(0, inner);
+    grad.addColorStop(0.42, mid);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  return new THREE.CanvasTexture(canvas);
 }
 
-/**
- * Scroll-driven Three.js + GSAP ScrollTrigger + Lenis Cinematic Intro:
- * Replaces the click-gate with smooth scroll-scrubbed progression into the Hero.
- */
+function buildMorphShapes(count: number) {
+  const core = new Float32Array(count * 3);
+  const layers = new Float32Array(count * 3);
+  const monolith = new Float32Array(count * 3);
+  const prism = new Float32Array(count * 3);
+
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const lobes = [
+    [-0.92, 0.78, 0.0],
+    [0.92, 0.78, 0.0],
+    [0.0, -0.88, 0.0],
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const t = i / count;
+
+    if (i < count * 0.58) {
+      const lobe = lobes[i % 3];
+      const u = (i * 0.6180339887) % 1;
+      const v = ((i * 0.3819660113) % 1) * 2 - 1;
+      const theta = u * Math.PI * 2;
+      const r = 0.52 * Math.cbrt(((i * 17) % 100) / 100);
+      const sq = Math.sqrt(Math.max(0, 1 - v * v));
+      core[i3] = lobe[0] + r * sq * Math.cos(theta);
+      core[i3 + 1] = lobe[1] + r * v;
+      core[i3 + 2] = lobe[2] + r * sq * Math.sin(theta);
+    } else if (i < count * 0.78) {
+      const lobe = lobes[i % 3];
+      const s = ((i * 13) % 100) / 100;
+      const jitter = 0.14 * Math.sin(i * 1.7);
+      core[i3] = lobe[0] * s + jitter * 0.4;
+      core[i3 + 1] = lobe[1] * s + Math.cos(i * 2.3) * 0.08;
+      core[i3 + 2] = Math.sin(i * 3.1) * 0.12;
+    } else {
+      const idx = i - Math.floor(count * 0.78);
+      const total = count - Math.floor(count * 0.78);
+      const y = 1 - (idx / Math.max(1, total - 1)) * 2;
+      const rad = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = golden * idx;
+      core[i3] = Math.cos(th) * rad * 2.15;
+      core[i3 + 1] = y * 2.15;
+      core[i3 + 2] = Math.sin(th) * rad * 2.15;
+    }
+
+    if (i < count * 0.82) {
+      const planeIdx = i % 5;
+      const py = (planeIdx - 2) * 0.56;
+      const cols = 19;
+      const cell = Math.floor(i / 5);
+      const gx = ((cell % cols) / (cols - 1) - 0.5) * 3.6;
+      const gz = ((Math.floor(cell / cols) % 19) / 18 - 0.5) * 2.6;
+      layers[i3] = gx;
+      layers[i3 + 1] = py;
+      layers[i3 + 2] = gz;
+    } else {
+      const col = i % 4;
+      const cx = (col - 1.5) * 0.9;
+      const cz = (col % 2 === 0 ? 1 : -1) * 0.55;
+      layers[i3] = cx + Math.sin(i) * 0.06;
+      layers[i3 + 1] = (((i * 29) % 100) / 100 - 0.5) * 2.9;
+      layers[i3 + 2] = cz + Math.cos(i) * 0.06;
+    }
+
+    if (i < count * 0.72) {
+      const face = i % 6;
+      const u = (((i * 37) % 211) / 211 - 0.5) * 2;
+      const v = (((i * 73) % 199) / 199 - 0.5) * 2;
+      const w = 0.82;
+      const h = 1.58;
+      const d = 0.82;
+      if (face === 0) {
+        monolith[i3] = u * w;
+        monolith[i3 + 1] = v * h;
+        monolith[i3 + 2] = d;
+      } else if (face === 1) {
+        monolith[i3] = u * w;
+        monolith[i3 + 1] = v * h;
+        monolith[i3 + 2] = -d;
+      } else if (face === 2) {
+        monolith[i3] = w;
+        monolith[i3 + 1] = v * h;
+        monolith[i3 + 2] = u * d;
+      } else if (face === 3) {
+        monolith[i3] = -w;
+        monolith[i3 + 1] = v * h;
+        monolith[i3 + 2] = u * d;
+      } else if (face === 4) {
+        monolith[i3] = u * w;
+        monolith[i3 + 1] = h;
+        monolith[i3 + 2] = v * d;
+      } else {
+        monolith[i3] = u * w;
+        monolith[i3 + 1] = -h;
+        monolith[i3 + 2] = v * d;
+      }
+    } else {
+      const ringIdx = i % 2;
+      const ang = t * Math.PI * 16;
+      const rad = ringIdx === 0 ? 1.85 : 2.2;
+      monolith[i3] = Math.cos(ang) * rad;
+      monolith[i3 + 1] = Math.sin(ang) * (ringIdx === 0 ? 0.48 : -0.65);
+      monolith[i3 + 2] = Math.sin(ang) * rad;
+    }
+
+    if (i < count * 0.72) {
+      const edge = i % 3;
+      const a0 = (edge / 3) * Math.PI * 2 - Math.PI / 6;
+      const a1 = (((edge + 1) % 3) / 3) * Math.PI * 2 - Math.PI / 6;
+      const s = ((i * 41) % 100) / 100;
+      const z = (((i * 67) % 100) / 100 - 0.5) * 2.1;
+      const rad = 1.45;
+      prism[i3] = (Math.cos(a0) * (1 - s) + Math.cos(a1) * s) * rad;
+      prism[i3 + 1] = (Math.sin(a0) * (1 - s) + Math.sin(a1) * s) * rad;
+      prism[i3 + 2] = z;
+    } else {
+      const beam = i % 3;
+      const s = ((i * 19) % 100) / 100;
+      prism[i3] = -2.4 + s * 4.8;
+      prism[i3 + 1] = (s > 0.48 ? (s - 0.48) * (beam - 1) * 1.6 : 0) + Math.sin(i) * 0.03;
+      prism[i3 + 2] = (beam - 1) * 0.35 * s;
+    }
+  }
+
+  return [core, layers, monolith, prism];
+}
+
 export function AwakeningIntro() {
   const reducedMotion = useReducedMotion();
-  const [phase, setPhase] = useState<1 | 2 | 3>(1);
+  const [activeBeat, setActiveBeat] = useState(0);
   const [meterStep, setMeterStep] = useState(0);
   const [preflightStep, setPreflightStep] = useState(0);
 
   const sectionRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
+  const cardsHostRef = useRef<HTMLDivElement>(null);
+  const contentStageRef = useRef<HTMLDivElement>(null);
+  const halftoneSweepRef = useRef<HTMLDivElement>(null);
+  const curvePathRef = useRef<SVGPathElement>(null);
   const lightBridgeRef = useRef<HTMLDivElement>(null);
-  const scrollCueRef = useRef<HTMLDivElement>(null);
-  const kineticLine1Ref = useRef<HTMLDivElement>(null);
-  const kineticLine2Ref = useRef<HTMLDivElement>(null);
-  const kineticLine3Ref = useRef<HTMLDivElement>(null);
-  const vancelRevealRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current || !canvasHostRef.current) return;
@@ -127,7 +307,7 @@ export function AwakeningIntro() {
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
-        alpha: true,
+        alpha: false,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -136,124 +316,255 @@ export function AwakeningIntro() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 60);
-    camera.position.set(0, 0.15, 5.0);
+    scene.background = new THREE.Color(0x000000);
+    scene.fog = new THREE.FogExp2(0x02040a, 0.032);
 
-    const spriteTex = createSoftGlowTexture();
+    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 120);
 
-    const matCore = new THREE.PointsMaterial({
-      color: 0xf8fafc,
-      size: 0.068,
-      map: spriteTex,
-      transparent: true,
-      opacity: 0.92,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const matChromaWarm = new THREE.PointsMaterial({
-      color: 0xf472b6,
-      size: 0.095,
-      map: spriteTex,
-      transparent: true,
-      opacity: 0.32,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const matChromaCool = new THREE.PointsMaterial({
-      color: 0x3b82f6,
-      size: 0.095,
-      map: spriteTex,
-      transparent: true,
-      opacity: 0.38,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const wireMat = new THREE.LineBasicMaterial({
-      color: 0x60a5fa,
-      transparent: true,
-      opacity: 0.35,
-    });
+    // Three.js Post-Processing Pipeline: UnrealBloomPass + RGBShiftShader (0:09-0:31 CRT aesthetic)
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.68, 0.55, 0.45);
+    const rgbShiftPass = new ShaderPass(RGBShiftShader);
+    rgbShiftPass.uniforms['amount'].value = 0.0014;
+    const outputPass = new OutputPass();
+    composer.addPass(renderPass);
+    composer.addPass(bloomPass);
+    composer.addPass(rgbShiftPass);
+    composer.addPass(outputPass);
 
-    const stageGroup = new THREE.Group();
-    const figMain = createSpectralFigure(matCore, wireMat);
-    const figWarm = createSpectralFigure(matChromaWarm, wireMat);
-    const figCool = createSpectralFigure(matChromaCool, wireMat);
-    figWarm.root.position.set(-0.045, 0, -0.02);
-    figCool.root.position.set(0.045, 0, -0.02);
+    // Cinematic Studio + Electric Violet / Cool White Lighting
+    const ambient = new THREE.AmbientLight(0x94a3b8, 0.9);
+    const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.8);
+    keyLight.position.set(6, 8, 8);
+    const rimLight = new THREE.PointLight(0x7c3aed, 16, 26);
+    const fillLight = new THREE.PointLight(0x3b82f6, 10, 22);
+    scene.add(ambient, keyLight, rimLight, fillLight);
 
-    const heroFigure = new THREE.Group();
-    heroFigure.add(figWarm.root, figCool.root, figMain.root);
-    heroFigure.position.set(1.25, -0.05, 0);
-    stageGroup.add(heroFigure);
+    const spriteTex = createGlowSprite();
 
-    const echoLeft = createSpectralFigure(matChromaCool, wireMat);
-    const echoRight = createSpectralFigure(matChromaWarm, wireMat);
-    echoLeft.root.position.set(-2.15, -0.05, -0.4);
-    echoRight.root.position.set(2.15, -0.05, -0.4);
-    echoLeft.root.scale.setScalar(0.001);
-    echoRight.root.scale.setScalar(0.001);
-    stageGroup.add(echoLeft.root, echoRight.root);
-    scene.add(stageGroup);
-
-    // Background 3D Neural Network Web (Z = -1.8 to -5.2)
-    const netCount = 96;
-    const netCoords = new Float32Array(netCount * 3);
-    for (let i = 0; i < netCount; i++) {
-      netCoords[i * 3] = (Math.random() - 0.5) * 11.5;
-      netCoords[i * 3 + 1] = (Math.random() - 0.5) * 6.5;
-      netCoords[i * 3 + 2] = -1.8 - Math.random() * 3.4;
+    // 1. Deep 3D Space Starfield
+    const starCoords = new Float32Array(STAR_COUNT * 3);
+    const starColors = new Float32Array(STAR_COUNT * 3);
+    const sWhite = new THREE.Color('#F8FAFC');
+    const sBlue = new THREE.Color('#93C5FD');
+    const sViolet = new THREE.Color('#8B5CF6');
+    for (let i = 0; i < STAR_COUNT; i++) {
+      starCoords[i * 3] = (Math.random() - 0.5) * 44;
+      starCoords[i * 3 + 1] = (Math.random() - 0.5) * 28;
+      starCoords[i * 3 + 2] = 6 - Math.random() * 48;
+      const sc = i % 5 === 0 ? sViolet : i % 2 === 0 ? sBlue : sWhite;
+      starColors[i * 3] = sc.r;
+      starColors[i * 3 + 1] = sc.g;
+      starColors[i * 3 + 2] = sc.b;
     }
-    const netLineCoords: number[] = [];
-    for (let i = 0; i < netCount; i++) {
-      for (let j = i + 1; j < netCount; j++) {
-        const dx = netCoords[i * 3] - netCoords[j * 3];
-        const dy = netCoords[i * 3 + 1] - netCoords[j * 3 + 1];
-        const dz = netCoords[i * 3 + 2] - netCoords[j * 3 + 2];
-        if (dx * dx + dy * dy + dz * dz < 3.1) {
-          netLineCoords.push(
-            netCoords[i * 3],
-            netCoords[i * 3 + 1],
-            netCoords[i * 3 + 2],
-            netCoords[j * 3],
-            netCoords[j * 3 + 1],
-            netCoords[j * 3 + 2]
-          );
-        }
-      }
-    }
-    const netPtsGeo = new THREE.BufferGeometry();
-    netPtsGeo.setAttribute('position', new THREE.BufferAttribute(netCoords, 3));
-    const netPtsMat = new THREE.PointsMaterial({
-      color: 0x60a5fa,
-      size: 0.055,
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starCoords, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+    const starMat = new THREE.PointsMaterial({
+      size: 0.085,
       map: spriteTex,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const netLinesGeo = new THREE.BufferGeometry();
-    netLinesGeo.setAttribute('position', new THREE.Float32BufferAttribute(netLineCoords, 3));
-    const netLinesMat = new THREE.LineBasicMaterial({
-      color: 0x2563eb,
-      transparent: true,
-      opacity: 0.24,
-      blending: THREE.AdditiveBlending,
-    });
-    const bgNeuralGroup = new THREE.Group();
-    bgNeuralGroup.add(new THREE.Points(netPtsGeo, netPtsMat));
-    bgNeuralGroup.add(new THREE.LineSegments(netLinesGeo, netLinesMat));
-    scene.add(bgNeuralGroup);
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
 
-    const animState = {
-      camZ: 5.0,
-      figX: 1.25,
-      echoScale: 0.001,
-      spinBoost: 1,
+    // 2. Volumetric 3D Space Nebulae along MoCo flight path
+    const nebTexBlue = createNebulaTexture('rgba(37,99,235,0.38)', 'rgba(30,58,138,0.14)');
+    const nebTexViolet = createNebulaTexture('rgba(124,58,237,0.36)', 'rgba(49,46,129,0.14)');
+    const nebTexEmerald = createNebulaTexture('rgba(16,185,129,0.22)', 'rgba(6,78,59,0.08)');
+
+    const nebulaSpecs = [
+      { pos: [-5, 3, -4], scale: 14, tex: nebTexBlue },
+      { pos: [6, -2, -10], scale: 16, tex: nebTexViolet },
+      { pos: [-7, -3, -15], scale: 15, tex: nebTexBlue },
+      { pos: [5, 4, -21], scale: 18, tex: nebTexEmerald },
+      { pos: [0, -1, -29], scale: 20, tex: nebTexViolet },
+      { pos: [-8, 2, -33], scale: 16, tex: nebTexBlue },
+    ];
+    const nebulaMats: THREE.SpriteMaterial[] = [];
+    nebulaSpecs.forEach((n) => {
+      const mat = new THREE.SpriteMaterial({
+        map: n.tex,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      nebulaMats.push(mat);
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(n.pos[0], n.pos[1], n.pos[2]);
+      sprite.scale.set(n.scale, n.scale * 0.72, 1);
+      scene.add(sprite);
+    });
+
+    // 3. Four Physical 3D Station Anchors in Space (loaded with ultra-detailed Sculta .glb models)
+    const stationCoords = [
+      new THREE.Vector3(1.15, 0.0, 0.0),     // Station 0: Humanoid AI Entity
+      new THREE.Vector3(-5.2, 2.0, -10.5),   // Station 1: Data Engineering Rig
+      new THREE.Vector3(5.6, -1.6, -21.5),   // Station 2: AI Neural Core
+      new THREE.Vector3(-0.5, 0.9, -32.0),   // Station 3: AI Safety Prism
+    ];
+
+    const stationGroups = stationCoords.map((pos) => {
+      const g = new THREE.Group();
+      g.position.copy(pos);
+      scene.add(g);
+      return g;
+    });
+
+    const loader = new GLTFLoader();
+    const gltfGeos: THREE.BufferGeometry[] = [];
+    const gltfMats: THREE.Material[] = [];
+
+    const mountGlb = (
+      url: string,
+      targetGroup: THREE.Group,
+      scaleFactor: number,
+      fallbackGeo: THREE.BufferGeometry
+    ) => {
+      const fallbackMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0f172a,
+        metalness: 0.85,
+        roughness: 0.16,
+        clearcoat: 1.0,
+        emissive: 0x4c1d95,
+        emissiveIntensity: 0.3,
+      });
+      const fallbackMesh = new THREE.Mesh(fallbackGeo, fallbackMat);
+      targetGroup.add(fallbackMesh);
+      gltfGeos.push(fallbackGeo);
+      gltfMats.push(fallbackMat);
+
+      loader.load(
+        url,
+        (gltf) => {
+          targetGroup.remove(fallbackMesh);
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const s = (2.45 * scaleFactor) / maxDim;
+          model.scale.setScalar(s);
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          model.position.sub(center.multiplyScalar(s));
+          model.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+              const m = obj as THREE.Mesh;
+              if (m.geometry) gltfGeos.push(m.geometry);
+              if (Array.isArray(m.material)) gltfMats.push(...m.material);
+              else if (m.material) gltfMats.push(m.material);
+            }
+          });
+          targetGroup.add(model);
+        },
+        undefined,
+        () => {}
+      );
     };
+
+    mountGlb('/models/humanoid-ai-ultra.glb', stationGroups[0], 1.35, new THREE.IcosahedronGeometry(0.9, 1));
+    mountGlb('/models/data-layers-rig.glb', stationGroups[1], 1.25, new THREE.BoxGeometry(1.6, 1.1, 1.1));
+    mountGlb('/models/neural-core-ultra.glb', stationGroups[2], 1.35, new THREE.OctahedronGeometry(1.0, 0));
+    mountGlb('/models/safety-prism-rig.glb', stationGroups[3], 1.25, new THREE.ConeGeometry(1.0, 1.5, 3));
+
+    // Morphing particle aura traveling with the first-person camera
+    const shapes = buildMorphShapes(PARTICLE_COUNT);
+    const livePositions = new Float32Array(shapes[0]);
+    const colors = new Float32Array(PARTICLE_COUNT * 3);
+    const cEmerald = new THREE.Color('#34D399');
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const col =
+        i % 11 === 0 ? cEmerald : i % 4 === 0 ? sWhite : i % 2 === 0 ? sViolet : sBlue;
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+    }
+
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(livePositions, 3));
+    particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const particleMat = new THREE.PointsMaterial({
+      size: 0.058,
+      map: spriteTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+
+    const morphGroup = new THREE.Group();
+    const points = new THREE.Points(particleGeo, particleMat);
+    morphGroup.add(points);
+
+    const ringGeo1 = new THREE.TorusGeometry(2.35, 0.015, 16, 96);
+    const ringMat1 = new THREE.MeshStandardMaterial({
+      color: 0x8b5cf6,
+      metalness: 0.9,
+      roughness: 0.18,
+      emissive: 0x6d28d9,
+      emissiveIntensity: 0.5,
+    });
+    const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
+    ring1.rotation.x = Math.PI * 0.36;
+
+    const ringGeo2 = new THREE.TorusGeometry(2.75, 0.011, 16, 96);
+    const ringMat2 = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.85,
+      roughness: 0.22,
+    });
+    const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
+    ring2.rotation.y = Math.PI * 0.28;
+
+    morphGroup.add(ring1, ring2);
+    scene.add(morphGroup);
+
+    const subjectCurve = new THREE.CatmullRomCurve3([
+      stationCoords[0],
+      stationCoords[1],
+      stationCoords[2],
+      stationCoords[3],
+      new THREE.Vector3(-0.5, 0.9, -34.0),
+    ]);
+
+    const cameraCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.35, -0.45, 5.1),
+      new THREE.Vector3(-2.6, 2.8, -5.6),
+      new THREE.Vector3(2.8, -2.2, -16.4),
+      new THREE.Vector3(1.4, 1.5, -26.8),
+      new THREE.Vector3(-0.5, 0.9, -32.6),
+    ]);
+
+    const mocoState = {
+      flight: 0,
+      morph: 0,
+      roll: -0.06,
+      fov: 46,
+      rgbShift: 0.0014,
+    };
+
+    const pointer = { nx: 0, ny: 0, smoothX: 0, smoothY: 0 };
+    const onPointerMove = (e: PointerEvent) => {
+      pointer.nx = e.clientX / window.innerWidth - 0.5;
+      pointer.ny = e.clientY / window.innerHeight - 0.5;
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const emitNavHidden = (hidden: boolean) => {
       window.dispatchEvent(new CustomEvent('vancel:deck-nav', { detail: { hidden } }));
@@ -264,7 +575,7 @@ export function AwakeningIntro() {
         scrollTrigger: {
           trigger: sectionRef.current,
           start: 'top top',
-          end: '+=240%',
+          end: '+=360%',
           pin: true,
           pinSpacing: true,
           scrub: 0.75,
@@ -276,77 +587,176 @@ export function AwakeningIntro() {
           onUpdate: (self) => {
             const p = self.progress;
             setMeterStep(p < 0.05 ? 0 : p < 0.11 ? 1 : 2);
-            setPreflightStep(p < 0.14 ? 0 : p < 0.19 ? 1 : p < 0.24 ? 2 : p < 0.28 ? 3 : 4);
-            setPhase(p < 0.32 ? 1 : p < 0.68 ? 2 : 3);
+            setPreflightStep(p < 0.13 ? 0 : p < 0.17 ? 1 : p < 0.21 ? 2 : p < 0.24 ? 3 : 4);
+            setActiveBeat(p < 0.24 ? 0 : p < 0.50 ? 1 : p < 0.76 ? 2 : 3);
             if (p > 0.88) emitNavHidden(false);
             else if (self.isActive) emitNavHidden(true);
           },
         },
       });
 
-      if (scrollCueRef.current) {
-        tl.to(scrollCueRef.current, { opacity: 0, duration: 0.08 }, 0.02);
+      if (progressBarRef.current) {
+        tl.fromTo(progressBarRef.current, { scaleX: 0 }, { scaleX: 1, duration: 1, ease: 'none' }, 0);
       }
 
-      // Beat 1 -> Beat 2 camera push-in & center shift (0.30 -> 0.40)
+      // First-Person MoCo Camera Flight + Dynamic Chromatic RGBShift Spikes
       tl.to(
-        animState,
-        { figX: 0, camZ: 4.05, spinBoost: 1.75, duration: 0.12, ease: 'power2.inOut' },
-        0.30
-      );
+        mocoState,
+        {
+          flight: 0.29,
+          morph: 1,
+          roll: 0.16,
+          fov: 54,
+          rgbShift: 0.0046,
+          duration: 0.28,
+          ease: 'power2.inOut',
+        },
+        0.16
+      )
+        .to(
+          mocoState,
+          {
+            flight: 0.58,
+            morph: 2,
+            roll: -0.18,
+            fov: 50,
+            rgbShift: 0.0052,
+            duration: 0.28,
+            ease: 'power2.inOut',
+          },
+          0.44
+        )
+        .to(
+          mocoState,
+          {
+            flight: 0.84,
+            morph: 3,
+            roll: 0.08,
+            fov: 46,
+            rgbShift: 0.0024,
+            duration: 0.22,
+            ease: 'power2.inOut',
+          },
+          0.70
+        )
+        .to(
+          mocoState,
+          {
+            flight: 1.0,
+            roll: 0,
+            fov: 68,
+            rgbShift: 0.001,
+            duration: 0.14,
+            ease: 'power2.in',
+          },
+          0.86
+        );
 
-      if (kineticLine1Ref.current) {
-        tl.fromTo(
-          kineticLine1Ref.current,
-          { xPercent: 55, opacity: 0 },
-          { xPercent: -30, opacity: 1, duration: 0.14, ease: 'power2.out' },
-          0.34
-        ).to(kineticLine1Ref.current, { opacity: 0, duration: 0.04 }, 0.46);
+      if (cardsHostRef.current) {
+        const cards = cardsHostRef.current.querySelectorAll<HTMLElement>('.autopilot-float-card');
+        cards.forEach((card, idx) => {
+          const spec = FLOATING_CARDS[idx];
+          if (!spec) return;
+          const dur = spec.endAt - spec.startAt;
+          tl.fromTo(
+            card,
+            {
+              x: spec.fromX,
+              y: 40,
+              scale: 0.62,
+              rotateY: spec.rotY,
+              opacity: 0,
+              filter: 'blur(8px)',
+            },
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              rotateY: spec.rotY * 0.3,
+              opacity: 1,
+              filter: 'blur(0px)',
+              duration: dur * 0.45,
+              ease: 'power2.out',
+            },
+            spec.startAt
+          ).to(
+            card,
+            {
+              x: spec.toX,
+              y: -36,
+              scale: 1.28,
+              rotateY: -spec.rotY * 0.5,
+              opacity: 0,
+              filter: 'blur(10px)',
+              duration: dur * 0.55,
+              ease: 'power2.in',
+            },
+            spec.startAt + dur * 0.45
+          );
+        });
       }
 
-      if (kineticLine2Ref.current) {
+      if (contentStageRef.current) {
         tl.fromTo(
-          kineticLine2Ref.current,
-          { xPercent: -45, opacity: 0 },
-          { xPercent: 22, opacity: 1, duration: 0.15, ease: 'power2.out' },
-          0.46
-        ).to(kineticLine2Ref.current, { opacity: 0, duration: 0.04 }, 0.59);
-      }
-
-      if (kineticLine3Ref.current) {
-        tl.fromTo(
-          kineticLine3Ref.current,
-          { scale: 1.32, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.1, ease: 'power2.out' },
-          0.58
-        ).to(kineticLine3Ref.current, { opacity: 0, duration: 0.04 }, 0.67);
-      }
-
-      // Beat 3 pull-back + side echoes + VANCEL reveal (0.68 -> 0.88)
-      tl.to(
-        animState,
-        { camZ: 6.6, echoScale: 0.9, spinBoost: 0.65, duration: 0.16, ease: 'power2.out' },
-        0.68
-      );
-
-      if (vancelRevealRef.current) {
-        tl.fromTo(
-          vancelRevealRef.current,
-          { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' },
-          0.72
+          contentStageRef.current,
+          { x: 0, y: 0 },
+          { x: 44, y: -24, duration: 0.9, ease: 'none' },
+          0
         );
       }
 
-      // Seamless luminance cross-bridge into #F4F7FB Hero (0.86 -> 1.0)
-      if (lightBridgeRef.current) {
+      if (halftoneSweepRef.current) {
+        [0.20, 0.48, 0.74].forEach((at) => {
+          tl.fromTo(
+            halftoneSweepRef.current,
+            { opacity: 0, scale: 0.96 },
+            { opacity: 0.55, scale: 1.02, duration: 0.05, ease: 'power1.in' },
+            at - 0.03
+          ).to(
+            halftoneSweepRef.current,
+            { opacity: 0, scale: 1.08, duration: 0.07, ease: 'power1.out' },
+            at + 0.02
+          );
+        });
+      }
+
+      if (curvePathRef.current) {
+        const len = curvePathRef.current.getTotalLength();
+        gsap.set(curvePathRef.current, { strokeDasharray: len, strokeDashoffset: len });
         tl.to(
-          lightBridgeRef.current,
-          { opacity: 1, duration: 0.14, ease: 'power2.inOut' },
+          curvePathRef.current,
+          { strokeDashoffset: 0, duration: 0.28, ease: 'power2.inOut' },
+          0.62
+        );
+      }
+
+      if (frameRef.current) {
+        tl.to(
+          frameRef.current,
+          {
+            borderBottomLeftRadius: '36px',
+            borderBottomRightRadius: '36px',
+            scale: 0.96,
+            yPercent: -6,
+            duration: 0.14,
+            ease: 'power2.inOut',
+          },
           0.86
         );
       }
+
+      if (lightBridgeRef.current) {
+        tl.to(
+          lightBridgeRef.current,
+          { opacity: 1, duration: 0.13, ease: 'power2.inOut' },
+          0.87
+        );
+      }
     }, sectionRef);
+
+    const subjPos = new THREE.Vector3();
+    const camPos = new THREE.Vector3();
+    const lookTarget = new THREE.Vector3();
 
     let inView = true;
     let raf = 0;
@@ -356,22 +766,70 @@ export function AwakeningIntro() {
         raf = 0;
         return;
       }
-      camera.position.z = animState.camZ;
-      heroFigure.position.x = animState.figX;
 
-      const rot = t * 0.00095 * animState.spinBoost;
-      heroFigure.rotation.y = rot;
-      heroFigure.position.y = -0.05 + Math.sin(t * 0.005) * 0.05;
+      pointer.smoothX += (pointer.nx - pointer.smoothX) * 0.06;
+      pointer.smoothY += (pointer.ny - pointer.smoothY) * 0.06;
 
-      echoLeft.root.scale.setScalar(animState.echoScale);
-      echoRight.root.scale.setScalar(animState.echoScale);
-      echoLeft.root.rotation.y = rot + 0.4;
-      echoRight.root.rotation.y = rot - 0.4;
+      const m = Math.max(0, Math.min(3, mocoState.morph));
+      const idxA = Math.min(2, Math.floor(m));
+      const idxB = idxA + 1;
+      const frac = m - idxA;
+      const swirl = Math.sin(frac * Math.PI) * 0.5;
 
-      bgNeuralGroup.rotation.y = t * 0.00012;
-      bgNeuralGroup.rotation.x = Math.sin(t * 0.00009) * 0.08;
+      const bufA = shapes[idxA];
+      const bufB = shapes[idxB];
+      const posAttr = particleGeo.getAttribute('position') as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
 
-      renderer?.render(scene, camera);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        const bx = bufA[i3] + (bufB[i3] - bufA[i3]) * frac;
+        const by = bufA[i3 + 1] + (bufB[i3 + 1] - bufA[i3 + 1]) * frac;
+        const bz = bufA[i3 + 2] + (bufB[i3 + 2] - bufA[i3 + 2]) * frac;
+
+        const breath = Math.sin(t * 0.0018 + i * 0.05) * 0.018;
+        arr[i3] = bx * Math.cos(swirl) - bz * Math.sin(swirl) + breath;
+        arr[i3 + 1] = by + Math.cos(t * 0.0015 + i * 0.03) * 0.014;
+        arr[i3 + 2] = bx * Math.sin(swirl) + bz * Math.cos(swirl);
+      }
+      posAttr.needsUpdate = true;
+
+      const u = Math.max(0, Math.min(1, mocoState.flight));
+      subjectCurve.getPointAt(u, subjPos);
+      cameraCurve.getPointAt(u, camPos);
+
+      morphGroup.position.copy(subjPos);
+      morphGroup.rotation.y = u * Math.PI * 2.2 + t * 0.00025 + pointer.smoothX * 0.28;
+      morphGroup.rotation.x = 0.12 - pointer.smoothY * 0.22;
+
+      stationGroups.forEach((sg, idx) => {
+        sg.rotation.y = t * (0.0003 + idx * 0.00008) + pointer.smoothX * 0.22;
+        sg.rotation.x = (idx === 0 ? 0.08 : 0) + Math.sin(t * 0.0004 + idx) * 0.08 - pointer.smoothY * 0.16;
+      });
+
+      ring1.rotation.z = t * 0.00038;
+      ring2.rotation.x = -t * 0.0003;
+
+      rimLight.position.set(subjPos.x - 3, subjPos.y + 2, subjPos.z + 3);
+      fillLight.position.set(subjPos.x + 3, subjPos.y - 2, subjPos.z - 2);
+
+      camera.position.set(
+        camPos.x + pointer.smoothX * 0.45,
+        camPos.y - pointer.smoothY * 0.35,
+        camPos.z
+      );
+      if (Math.abs(camera.fov - mocoState.fov) > 0.05) {
+        camera.fov = mocoState.fov;
+        camera.updateProjectionMatrix();
+      }
+      lookTarget.set(subjPos.x - 0.55, subjPos.y, subjPos.z);
+      camera.lookAt(lookTarget);
+      camera.rotateZ(mocoState.roll);
+
+      rgbShiftPass.uniforms['amount'].value = mocoState.rgbShift;
+      stars.rotation.y = t * 0.00003;
+
+      composer.render();
       raf = window.requestAnimationFrame(renderLoop);
     };
 
@@ -392,28 +850,34 @@ export function AwakeningIntro() {
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
+      composer.setSize(nw, nh);
     };
     window.addEventListener('resize', onResize);
 
     return () => {
       emitNavHidden(false);
       observer.disconnect();
+      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       window.cancelAnimationFrame(raf);
       ctx.revert();
-      [figMain, figWarm, figCool, echoLeft, echoRight].forEach((f) => {
-        f.cloudGeo.dispose();
-        f.ringWire.dispose();
-      });
-      netPtsGeo.dispose();
-      netPtsMat.dispose();
-      netLinesGeo.dispose();
-      netLinesMat.dispose();
-      matCore.dispose();
-      matChromaWarm.dispose();
-      matChromaCool.dispose();
-      wireMat.dispose();
+      starGeo.dispose();
+      starMat.dispose();
+      nebulaMats.forEach((m) => m.dispose());
+      nebTexBlue.dispose();
+      nebTexViolet.dispose();
+      nebTexEmerald.dispose();
+      particleGeo.dispose();
+      particleMat.dispose();
+      ringGeo1.dispose();
+      ringMat1.dispose();
+      ringGeo2.dispose();
+      ringMat2.dispose();
+      gltfGeos.forEach((g) => g.dispose());
+      gltfMats.forEach((m) => m.dispose());
       spriteTex.dispose();
+      bloomPass.dispose();
+      composer.dispose();
       renderer?.dispose();
       if (renderer?.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
@@ -426,151 +890,109 @@ export function AwakeningIntro() {
   return (
     <section
       ref={sectionRef}
-      aria-label="Vancel cinematic introduction"
-      className="relative h-[100svh] w-full bg-black text-white overflow-hidden select-none font-mono"
+      aria-label="Vancel 3D space walkthrough"
+      className="relative h-[100svh] w-full bg-[#F4F7FB] text-white overflow-hidden select-none"
     >
-      {/* Subtle CRT scanlines */}
       <div
-        aria-hidden="true"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px)',
-        }}
-        className="pointer-events-none absolute inset-0 z-30 opacity-60"
-      />
-
-      {/* Background Telemetry Layer: Bar Charts, Line Graphs & Neural Topology */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[5] overflow-hidden opacity-55"
+        ref={frameRef}
+        className="relative h-full w-full bg-black overflow-hidden will-change-transform"
       >
-        <div className="absolute inset-0 bg-arch-grid opacity-25" />
-
-        {/* Bottom-left: Live Bar Chart */}
-        <div className="hidden sm:block absolute bottom-7 left-6 md:left-14 w-[280px] border border-white/15 bg-black/65 p-3">
-          <div className="flex items-center justify-between text-[9px] tracking-[0.2em] text-slate-400 mb-2">
-            <span>INFERENCE THROUGHPUT</span>
-            <span className="text-cobalt-soft">LOCAL</span>
-          </div>
-          <div className="h-14 flex items-end gap-1">
-            {BAR_SERIES.map((val, idx) => (
-              <div
-                key={idx}
-                style={{
-                  height: `${val}%`,
-                  animationDelay: `${idx * 90}ms`,
-                }}
-                className="flex-1 bg-gradient-to-t from-cobalt/80 to-cobalt-soft/90 animate-pulse"
-              />
-            ))}
+        {/* Top-left blurred horizontal telemetry marquee */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-6 left-6 md:left-14 z-30 w-[260px] sm:w-[360px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_18%,black_82%,transparent)]"
+        >
+          <div className="flex items-center gap-6 whitespace-nowrap font-mono text-[10px] tracking-[0.22em] text-slate-400/80 animate-pulse">
+            <span>PRIVATE AI</span>
+            <span className="text-cobalt-soft">0.0% EGRESS</span>
+            <span>ON-PREM</span>
+            <span className="text-emerald-verified">DAY-1 SAFETY</span>
+            <span>OWNED MODELS</span>
           </div>
         </div>
 
-        {/* Top-right: Line / Area Convergence Graph */}
-        <div className="hidden md:block absolute top-6 right-6 md:right-14 w-[260px] border border-white/15 bg-black/65 p-3">
-          <div className="flex items-center justify-between text-[9px] tracking-[0.2em] text-slate-400 mb-1.5">
-            <span>BOUNDARY TELEMETRY</span>
-            <span className="text-emerald-verified">0 EGRESS</span>
-          </div>
-          <svg viewBox="0 0 240 64" className="w-full h-12" fill="none">
-            <line x1="0" y1="16" x2="240" y2="16" stroke="rgba(255,255,255,0.08)" strokeDasharray="2 3" />
-            <line x1="0" y1="36" x2="240" y2="36" stroke="rgba(255,255,255,0.08)" strokeDasharray="2 3" />
-            <line x1="0" y1="54" x2="240" y2="54" stroke="rgba(255,255,255,0.12)" />
-            <path
-              d="M0 52 L28 46 L52 48 L78 34 L106 38 L134 22 L162 26 L190 14 L216 18 L240 10 L240 64 L0 64 Z"
-              fill="rgba(37,99,235,0.16)"
-            />
-            <path
-              d="M0 52 L28 46 L52 48 L78 34 L106 38 L134 22 L162 26 L190 14 L216 18 L240 10"
-              stroke="#60A5FA"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M0 56 L36 54 L72 48 L110 50 L148 42 L188 44 L240 38"
-              stroke="rgba(244,114,182,0.55)"
-              strokeWidth="1"
-              strokeDasharray="3 3"
-            />
-          </svg>
+        {/* CRT scanlines overlay (0:09-0:31 reference) */}
+        <div
+          aria-hidden="true"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px)',
+          }}
+          className="pointer-events-none absolute inset-0 z-30 opacity-50"
+        />
+
+        {/* Beat 2 Scrolling Code Matrix Backdrop */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[4] grid grid-cols-2 md:grid-cols-4 gap-4 p-6 font-mono text-[10px] leading-5 text-slate-400/25 transition-opacity duration-500 ${
+            activeBeat === 1 || activeBeat === 2 ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          {Array.from({ length: 4 }).map((_, colIdx) => (
+            <div key={colIdx} className="space-y-1.5 overflow-hidden">
+              {CODE_LINES.map((line, lineIdx) => (
+                <div key={`${colIdx}-${lineIdx}`} className="truncate">
+                  {line}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
 
-        {/* Top-left: Mini Neural Topology Graph */}
-        <div className="hidden lg:block absolute top-6 left-6 md:left-14 w-[220px] border border-white/15 bg-black/65 p-3">
-          <div className="text-[9px] tracking-[0.2em] text-slate-400 mb-1.5">
-            NEURAL TOPOLOGY // 01
-          </div>
-          <svg viewBox="0 0 200 54" className="w-full h-11" fill="none">
-            <line x1="20" y1="14" x2="80" y2="27" stroke="rgba(96,165,250,0.45)" strokeWidth="1" />
-            <line x1="20" y1="40" x2="80" y2="27" stroke="rgba(96,165,250,0.45)" strokeWidth="1" />
-            <line x1="80" y1="27" x2="140" y2="14" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
-            <line x1="80" y1="27" x2="140" y2="40" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
-            <line x1="140" y1="14" x2="184" y2="27" stroke="rgba(96,165,250,0.65)" strokeWidth="1" />
-            <line x1="140" y1="40" x2="184" y2="27" stroke="rgba(96,165,250,0.65)" strokeWidth="1" />
-            {[
-              [20, 14],
-              [20, 40],
-              [80, 27],
-              [140, 14],
-              [140, 40],
-              [184, 27],
-            ].map(([cx, cy], i) => (
-              <circle key={i} cx={cx} cy={cy} r="3.2" fill={i % 2 === 0 ? '#60A5FA' : '#F8FAFC'} />
-            ))}
-          </svg>
-        </div>
-      </div>
+        {/* Halftone dot-matrix pixel-block dissolve overlay */}
+        <div
+          ref={halftoneSweepRef}
+          aria-hidden="true"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(139,92,246,0.45) 1.5px, transparent 1.5px), radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+            backgroundPosition: '0 0, 9px 9px',
+          }}
+          className="pointer-events-none opacity-0 absolute inset-0 z-[18]"
+        />
 
-      {/* Beat 2 Scrolling Code Matrix Backdrop */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-0 grid grid-cols-2 md:grid-cols-4 gap-4 p-6 text-[10px] leading-5 text-slate-400/35 transition-opacity duration-500 ${
-          phase === 2 ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        {Array.from({ length: 4 }).map((_, colIdx) => (
-          <div key={colIdx} className="space-y-1.5 overflow-hidden">
-            {CODE_LINES.map((line, lineIdx) => (
-              <div key={`${colIdx}-${lineIdx}`} className="truncate">
-                {line}
+        {/* Layer 1: Z-Depth Flying Frosted Glass Telemetry Cards */}
+        <div
+          ref={cardsHostRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[15] overflow-hidden [perspective:1200px]"
+        >
+          {FLOATING_CARDS.map((card) => (
+            <div
+              key={card.id}
+              className={`autopilot-float-card hidden md:block absolute opacity-0 w-[230px] rounded-2xl border border-white/20 bg-white/[0.06] backdrop-blur-xl px-4 py-3.5 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.28)] font-mono will-change-transform ${card.posClass}`}
+            >
+              <div className="flex items-center justify-between text-[9px] tracking-[0.2em] text-slate-400">
+                <span>{card.label}</span>
+                <span className="text-cobalt-soft">{card.tag}</span>
               </div>
-            ))}
-          </div>
-        ))}
-      </div>
-
-      {/* Beat 2 Kinetic Oversized Typography */}
-      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden">
-        <div
-          ref={kineticLine1Ref}
-          className="opacity-0 whitespace-nowrap font-display font-bold tracking-[-0.04em] text-[clamp(4rem,13vw,11rem)] text-white/95"
-        >
-          PRIVATE AI
+              <div className="mt-2 text-sm font-semibold tracking-wider text-white">
+                {card.value}
+              </div>
+              <div className="mt-2.5 h-[2px] w-full bg-white/10 overflow-hidden rounded-full">
+                <div className="h-full w-2/3 bg-gradient-to-r from-cobalt to-emerald-verified" />
+              </div>
+            </div>
+          ))}
         </div>
-        <div
-          ref={kineticLine2Ref}
-          className="opacity-0 absolute whitespace-nowrap font-display font-bold tracking-[-0.04em] text-[clamp(3.2rem,10vw,8.5rem)] text-white/90 [transform:perspective(800px)_rotateY(-12deg)_rotateZ(-4deg)]"
-        >
-          YOUR INFRASTRUCTURE
-        </div>
-        <div
-          ref={kineticLine3Ref}
-          className="opacity-0 absolute whitespace-nowrap font-display font-bold tracking-[-0.04em] text-[clamp(3.5rem,11vw,9.5rem)] text-cobalt-soft"
-        >
-          SAFE BY DESIGN
-        </div>
-      </div>
 
-      {/* Three.js 3D Spectral Figure + Background Neural Web Canvas */}
-      <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-20" />
+        {/* Layer 2: Three.js 3D Space + Post-Processing Canvas */}
+        <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-10" />
 
-      {/* Beat 1: Left Diagnostic / Preflight HUD + Right Frame Border */}
-      <div
-        className={`pointer-events-none absolute inset-0 z-30 max-w-site mx-auto px-6 md:px-14 flex items-center justify-between transition-opacity duration-500 ${
-          phase === 1 ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <div className="max-w-md space-y-6">
-          <div className="border border-white/25 bg-black/80 p-4 md:p-5 space-y-2.5 text-[11px] tracking-[0.14em]">
+        {/* Top minimal timeline hairline */}
+        <div className="pointer-events-none absolute top-0 inset-x-0 z-30 h-[2px] bg-white/10">
+          <div ref={progressBarRef} className="h-full w-full bg-cobalt origin-left" />
+        </div>
+
+        {/* Beat 0: 0:09-0:12 Reference Preflight HUD + Framed Viewport */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-10 max-w-site mx-auto px-6 md:px-14 z-30 flex items-end justify-between transition-opacity duration-500 ${
+            activeBeat === 0 ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="hidden sm:block w-[320px] border border-white/25 bg-black/80 p-3.5 font-mono text-[10px] tracking-[0.14em] space-y-1.5">
             {preflightStep === 0 ? (
               METER_ROWS.map((row, idx) => {
                 const filled =
@@ -580,20 +1002,20 @@ export function AwakeningIntro() {
                       ? Math.floor(row.level * 0.55)
                       : 4 + idx;
                 return (
-                  <div key={row.label} className="flex items-center justify-between gap-6">
+                  <div key={row.label} className="flex items-center justify-between gap-4">
                     <span className="text-slate-300">{row.label}</span>
-                    <span className="text-white tracking-[0.06em]">
+                    <span className="text-white tracking-[0.05em]">
                       {'|'.repeat(filled)}
-                      <span className="text-white/20">{'|'.repeat(24 - filled)}</span>
+                      <span className="text-white/20">{'|'.repeat(22 - filled)}</span>
                     </span>
                   </div>
                 );
               })
             ) : (
-              <div className="space-y-1.5">
-                <div className="text-white mb-2">PREFLIGHT</div>
+              <div className="space-y-1">
+                <div className="text-white mb-1">PREFLIGHT</div>
                 {PREFLIGHT_ROWS.map((row, idx) => (
-                  <div key={row.key} className="flex items-center justify-between gap-8 text-slate-300">
+                  <div key={row.key} className="flex items-center justify-between gap-6 text-slate-300">
                     <span>&gt; {row.key}</span>
                     <span className={preflightStep > idx ? 'text-white' : 'text-white/25'}>
                       {preflightStep > idx ? row.status : '...'}
@@ -601,62 +1023,108 @@ export function AwakeningIntro() {
                   </div>
                 ))}
                 {preflightStep >= 4 && (
-                  <div className="pt-2 text-cobalt-soft tracking-[0.18em]">READY FOR RUN</div>
+                  <div className="pt-1 text-cobalt-soft tracking-[0.18em]">READY FOR RUN</div>
                 )}
               </div>
             )}
           </div>
 
-          <div className="font-display text-3xl md:text-5xl font-semibold tracking-[0.14em] text-white">
-            VANCEL-01
+          <div className="hidden lg:block relative w-[330px] h-[380px] border border-white/25">
+            <span className="absolute -top-3 left-3 bg-white text-black px-2 py-0.5 font-mono text-[9px] tracking-widest">
+              CORE 1.0
+            </span>
           </div>
         </div>
 
-        <div className="hidden md:block relative w-[360px] lg:w-[420px] h-[440px] border border-white/30">
-          <span className="absolute -top-3 left-3 bg-white text-black px-2 py-0.5 text-[10px] tracking-widest">
-            CORE 1.0
-          </span>
+        {/* Layer 3: Foreground Kinetic Content with Depth-of-Field Blur */}
+        <div className="pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex items-center">
+          <div ref={contentStageRef} className="relative w-full max-w-[580px] min-h-[260px] will-change-transform">
+            {WALKTHROUGH_BEATS.map((beat, idx) => {
+              const isActive = idx === activeBeat;
+              return (
+                <div
+                  key={beat.id}
+                  className={`absolute inset-0 flex flex-col justify-center transition-all duration-700 ease-expo ${
+                    isActive
+                      ? 'opacity-100 translate-y-0 translate-x-0 blur-0'
+                      : idx < activeBeat
+                        ? 'opacity-0 -translate-y-8 -translate-x-6 blur-[10px]'
+                        : 'opacity-0 translate-y-8 translate-x-6 blur-[10px]'
+                  }`}
+                >
+                  <span className="font-mono text-xs tracking-[0.28em] uppercase text-cobalt-soft">
+                    {beat.eyebrow}
+                  </span>
+
+                  <h2 className="mt-4 font-display font-semibold tracking-[-0.04em] text-[clamp(2.4rem,5vw,4.35rem)] leading-[1.02] text-white">
+                    {beat.headline}
+                  </h2>
+
+                  <p className="mt-5 text-base md:text-lg leading-[1.6] text-slate-300 max-w-[42ch]">
+                    {beat.sub}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      {/* Beat 3: Film Divider Lines + VANCEL Identity Reveal */}
-      <div
-        className={`pointer-events-none absolute inset-0 z-30 transition-opacity duration-500 ${
-          phase === 3 ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <div className="absolute inset-y-0 left-1/3 w-px bg-amber-200/20" />
-        <div className="absolute inset-y-0 left-2/3 w-px bg-amber-200/20" />
-
-        <div
-          ref={vancelRevealRef}
-          className="opacity-0 absolute bottom-14 inset-x-0 flex flex-col items-center text-center gap-2 px-6"
+        {/* AR-style glowing verification curve */}
+        <svg
+          viewBox="0 0 1200 600"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[16] w-full h-full opacity-75"
+          fill="none"
         >
-          <span className="font-display text-3xl md:text-5xl font-bold tracking-[0.28em] text-white">
-            VANCEL
-          </span>
-          <span className="text-[11px] tracking-[0.28em] text-cobalt-soft">
-            YOUR DATA. YOUR MODELS. YOUR INTELLIGENCE.
-          </span>
+          <path
+            ref={curvePathRef}
+            d="M 140 480 C 380 460, 560 390, 740 280 C 890 190, 1020 120, 1140 85"
+            stroke="url(#vancelCurveGrad)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <defs>
+            <linearGradient id="vancelCurveGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(139,92,246,0.2)" />
+              <stop offset="65%" stopColor="rgba(147,197,253,0.85)" />
+              <stop offset="100%" stopColor="#FFFFFF" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        {/* Right-side vertical scroll tick rail */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden sm:flex flex-col items-end gap-3 absolute right-6 md:right-10 top-1/2 -translate-y-1/2 z-30 font-mono text-[10px]"
+        >
+          {WALKTHROUGH_BEATS.map((beat, idx) => {
+            const isActive = idx === activeBeat;
+            return (
+              <div key={beat.id} className="flex items-center gap-2.5">
+                <span
+                  className={`transition-colors duration-300 ${
+                    isActive ? 'text-white' : 'text-slate-600'
+                  }`}
+                >
+                  0{idx}
+                </span>
+                <span
+                  className={`h-[2px] rounded-full transition-all duration-300 ${
+                    isActive ? 'w-6 bg-cobalt-soft' : 'w-2.5 bg-white/25'
+                  }`}
+                />
+              </div>
+            );
+          })}
         </div>
-      </div>
 
-      {/* Scroll prompt at initial entry */}
-      <div
-        ref={scrollCueRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-7 right-6 md:right-14 z-30 flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-slate-300"
-      >
-        <span>SCROLL TO ENTER</span>
-        <ChevronDown className="w-4 h-4 animate-bounce text-cobalt-soft" />
+        {/* Seamless Luminance Bridge into Light-Platinum Hero (#F4F7FB) */}
+        <div
+          ref={lightBridgeRef}
+          aria-hidden="true"
+          className="pointer-events-none opacity-0 absolute inset-0 z-40 bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)]"
+        />
       </div>
-
-      {/* Light-Platinum Bridge Layer for seamless transition into Hero (#F4F7FB) */}
-      <div
-        ref={lightBridgeRef}
-        aria-hidden="true"
-        className="pointer-events-none opacity-0 absolute inset-0 z-[35] bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)]"
-      />
     </section>
   );
 }
