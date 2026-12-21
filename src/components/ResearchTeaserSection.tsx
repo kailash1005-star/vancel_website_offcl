@@ -149,7 +149,7 @@ export function ResearchTeaserSection() {
 
         <div className="research-reveal mt-10">
           <a
-            href="#research"
+            href="/research"
             className="group inline-flex items-center gap-2.5 rounded-md bg-[#0F172A] px-6 py-3.5 text-sm md:text-base font-semibold text-white transition-all duration-300 hover:bg-cobalt"
           >
             <span>{RESEARCH_COPY.linkLabel}</span>

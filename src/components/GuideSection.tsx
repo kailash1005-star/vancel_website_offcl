@@ -121,7 +121,7 @@ export function GuideSection() {
             </div>
 
             <a
-              href="#research"
+              href="/research"
               className="group inline-flex items-center gap-2 text-sm md:text-base font-semibold text-[#0F172A] hover:text-cobalt transition-colors"
             >
               <span>{GUIDE_COPY.researchLinkLabel}</span>
