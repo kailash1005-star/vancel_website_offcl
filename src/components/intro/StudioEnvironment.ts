@@ -11,7 +11,8 @@ export interface StudioEnvironmentRig {
   updateLighting: (
     wake: number,
     transitionT: number,
-    subjectPos: THREE.Vector3
+    subjectPos: THREE.Vector3,
+    spotlight?: number
   ) => void;
   dispose: () => void;
 }
@@ -28,8 +29,7 @@ export function createStudioEnvironment(
   const platinumColor = new THREE.Color(0xf4f7fb);
   const workingBg = new THREE.Color(0x05070b);
 
-  scene.background = workingBg;
-  scene.fog = new THREE.FogExp2(0x05070b, 0.042);
+  scene.fog = new THREE.FogExp2(0x05070b, 0.032);
 
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   const roomEnv = new RoomEnvironment();
@@ -49,19 +49,7 @@ export function createStudioEnvironment(
   const platinumPortalLight = new THREE.PointLight(0xf4f7fb, 0, 48);
   scene.add(ambient, keyLight, fillLight, rimLight, platinumPortalLight);
 
-  // Subtle architectural studio floor grid + low-roughness dark reflective floor
-  const floorGeo = new THREE.PlaneGeometry(90, 90);
-  const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x05070b,
-    metalness: 0.85,
-    roughness: 0.28,
-    envMapIntensity: 0.4,
-  });
-  const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-  floorMesh.rotation.x = -Math.PI / 2;
-  floorMesh.position.set(0, -2.52, -16);
-  scene.add(floorMesh);
-
+  // Subtle architectural studio floor grid (keeps background transparent for full-screen scenes)
   const floorGrid = new THREE.GridHelper(68, 48, 0x334155, 0x0f172a);
   floorGrid.position.set(0, -2.5, -16);
   const gridMats = Array.isArray(floorGrid.material)
@@ -76,12 +64,14 @@ export function createStudioEnvironment(
   const updateLighting = (
     wake: number,
     transitionT: number,
-    subjectPos: THREE.Vector3
+    subjectPos: THREE.Vector3,
+    spotlight = 1
   ) => {
-    ambient.intensity = 0.22 + wake * 0.34 + transitionT * 1.4;
-    keyLight.intensity = 0.25 + wake * 1.75 + transitionT * 1.6;
-    fillLight.intensity = 0.15 + wake * 0.65 + transitionT * 1.2;
-    rimLight.intensity = 0.5 + wake * 4.5;
+    const lit = 0.16 + 0.84 * spotlight;
+    ambient.intensity = (0.22 + wake * 0.34) * lit + transitionT * 1.4;
+    keyLight.intensity = (0.25 + wake * 1.75) * lit + transitionT * 1.6;
+    fillLight.intensity = (0.15 + wake * 0.65) * lit + transitionT * 1.2;
+    rimLight.intensity = (0.5 + wake * 4.5) * lit;
     rimLight.position.set(subjectPos.x - 3, subjectPos.y + 2, subjectPos.z + 3);
 
     // Distant platinum light blooms during dark-to-platinum spatial transition
@@ -101,8 +91,6 @@ export function createStudioEnvironment(
   };
 
   const dispose = () => {
-    floorGeo.dispose();
-    floorMat.dispose();
     floorGrid.geometry.dispose();
     gridMats.forEach((m) => m.dispose());
     envRT.dispose();

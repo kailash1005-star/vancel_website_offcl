@@ -23,6 +23,17 @@ const CODE_LINES = [
   'RISK_POLICY::CHECK(DAY_ONE) -> PASSED',
 ];
 
+const LEADERBOARD_ROWS = [
+  { rank: '1', model: 'claude-opus-4-6', votes: '6,594', score: '1174.67', delta: '-5.16 +6.10', pct: 96, barColor: 'bg-[#A64B31]' },
+  { rank: '1', model: 'claude-opus-4-6 (Thinking)', votes: '6,021', score: '1171.65', delta: '-6.76 +6.57', pct: 91, barColor: 'bg-[#A64B31]' },
+  { rank: '3', model: 'claude-sonnet-4-6', votes: '7,089', score: '1129.44', delta: '-6.55 +7.19', pct: 80, barColor: 'bg-[#A64B31]' },
+  { rank: '3', model: 'claude-sonnet-4-6 (Thinking)', votes: '5,687', score: '1128.72', delta: '-7.09 +9.28', pct: 76, barColor: 'bg-[#A64B31]' },
+  { rank: '3', model: 'gpt-5.2-chat-latest', votes: '9,182', score: '1127.70', delta: '-5.12 +4.15', pct: 71, barColor: 'bg-[#208378]' },
+  { rank: '3', model: 'claude-opus-4-5-20251101 (Thinking)', votes: '4,103', score: '1126.73', delta: '-6.91 +8.44', pct: 64, barColor: 'bg-[#A64B31]' },
+  { rank: '3', model: 'claude-opus-4-5-20251101', votes: '3,607', score: '1118.70', delta: '-7.37 +6.51', pct: 54, barColor: 'bg-[#A64B31]' },
+  { rank: '3', model: 'gemini-3-flash', votes: '2,921', score: '1117.50', delta: '-7.40 +8.11', pct: 46, barColor: 'bg-[#2A5E9E]' },
+] as const;
+
 const WALKTHROUGH_BEATS = [
   {
     id: 'entry',
@@ -53,6 +64,7 @@ const WALKTHROUGH_BEATS = [
 export function AwakeningIntro() {
   const reducedMotion = useReducedMotion();
   const [activeBeat, setActiveBeat] = useState(0);
+  const [isTitleFocus, setIsTitleFocus] = useState(true);
   const [inMarqueeScene, setInMarqueeScene] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -60,6 +72,7 @@ export function AwakeningIntro() {
   const staticLandingRef = useRef<HTMLDivElement>(null);
   const matchCutHeadlineRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
+  const weightCanvasRef = useRef<HTMLCanvasElement>(null);
   const codeLayerNearRef = useRef<HTMLDivElement>(null);
   const codeLayerFarRef = useRef<HTMLDivElement>(null);
   const halftoneSweepRef = useRef<HTMLDivElement>(null);
@@ -80,7 +93,7 @@ export function AwakeningIntro() {
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
-        alpha: false,
+        alpha: true,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -89,7 +102,7 @@ export function AwakeningIntro() {
 
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height);
-    renderer.setClearColor(0x05070b, 1);
+    renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     host.appendChild(renderer.domElement);
@@ -101,13 +114,18 @@ export function AwakeningIntro() {
     const particles = createParticleSimulation(scene, isMobile, pixelRatio);
     const neuralAndMarquee = createNeuralAndMarqueeScene(scene);
 
-    const rigState: CameraRigState & { disintegrate: number; transition: number } = {
+    const rigState: CameraRigState & {
+      disintegrate: number;
+      transition: number;
+      spotlight: number;
+    } = {
       flight: 0,
       roll: 0,
       fov: 56,
       marqueeSprint: 0,
       disintegrate: 0,
       transition: 0,
+      spotlight: 0.2,
     };
 
     const pointer = { nx: 0, ny: 0, smoothX: 0, smoothY: 0 };
@@ -137,8 +155,22 @@ export function AwakeningIntro() {
           onLeaveBack: () => emitNavHidden(false),
           onUpdate: (self) => {
             const p = self.progress;
-            setActiveBeat(p < 0.22 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3);
+            const beat = p < 0.24 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3;
+            setActiveBeat(beat);
             setInMarqueeScene(p >= 0.78 && p < 0.93);
+
+            // Alternating Title-Card -> Action spotlight rhythm per beat
+            const ranges = [
+              [0.08, 0.24],
+              [0.24, 0.46],
+              [0.46, 0.68],
+              [0.68, 0.78],
+            ];
+            const [s, e] = ranges[beat];
+            const local = Math.max(0, Math.min(1, (p - s) / Math.max(0.01, e - s)));
+            const titleFocused = p < 0.78 && local < 0.42;
+            setIsTitleFocus(titleFocused);
+
             if (p > 0.93) emitNavHidden(false);
             else if (self.isActive) emitNavHidden(true);
           },
@@ -176,6 +208,18 @@ export function AwakeningIntro() {
           { flight: 1.0, fov: 62, disintegrate: 1.0, transition: 1.0, duration: 0.11, ease: 'power1.inOut' },
           0.89
         );
+
+      // Smooth spotlight dips during each beat's Title-Card phase, rising for Action phase
+      [
+        [0.08, 0.24],
+        [0.24, 0.46],
+        [0.46, 0.68],
+        [0.68, 0.78],
+      ].forEach(([s, e]) => {
+        const mid = s + (e - s) * 0.42;
+        tl.to(rigState, { spotlight: 0.15, duration: (mid - s) * 0.45, ease: 'power1.inOut' }, s)
+          .to(rigState, { spotlight: 1.0, duration: (e - mid) * 0.55, ease: 'power1.inOut' }, mid);
+      });
 
       if (codeLayerNearRef.current) {
         tl.fromTo(codeLayerNearRef.current, { y: 0 }, { y: -120, duration: 1, ease: 'none' }, 0);
@@ -250,7 +294,12 @@ export function AwakeningIntro() {
       }
 
       humanoid.updatePose(t, u, ms, rigState.disintegrate);
-      studioEnv.updateLighting(wake, rigState.transition, humanoid.root.position);
+      studioEnv.updateLighting(
+        wake,
+        rigState.transition,
+        humanoid.root.position,
+        inSprintFinale ? 1 : rigState.spotlight
+      );
       particles.update(
         t * 0.001,
         humanoid.root.position,
@@ -258,20 +307,42 @@ export function AwakeningIntro() {
         rigState.transition,
         wake
       );
-      neuralAndMarquee.updateWeightMatrix(
-        t,
-        u,
-        inSprintFinale,
-        subjPos,
-        cameraRig.camera.position
-      );
-      neuralAndMarquee.updateLeaderboard(
-        u,
-        inSprintFinale,
-        subjPos,
-        cameraRig.camera.position
-      );
+      neuralAndMarquee.updateNeuralField(t, u, inSprintFinale, subjPos);
       neuralAndMarquee.updateMarquee(ms, inSprintFinale, cameraRig.camera.position);
+
+      // Flat full-screen Beat 2 LLM Weight Matrix drawn behind the 3D robot canvas
+      const wCanvas = weightCanvasRef.current;
+      if (wCanvas && u >= 0.44 && u < 0.68 && !inSprintFinale) {
+        const wCtx = wCanvas.getContext('2d');
+        if (wCtx) {
+          if (wCanvas.width !== 1280) {
+            wCanvas.width = 1280;
+            wCanvas.height = 720;
+          }
+          wCtx.fillStyle = '#000000';
+          wCtx.fillRect(0, 0, 1280, 720);
+          const tick = t * 0.008 + u * 48;
+          const layerNum = Math.max(1, 64 - (Math.floor(tick * 2.4) % 64));
+          wCtx.font = '600 14px monospace';
+          wCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          wCtx.fillText(
+            `LLM_WEIGHTS // FP16_TENSOR_MATRIX   LAYER_${String(layerNum).padStart(2, '0')} -> 01   PARAMS: 70.6B   ON_PREM`,
+            48,
+            46
+          );
+          wCtx.font = '14px monospace';
+          for (let r = 0; r < 18; r++) {
+            for (let c = 0; c < 9; c++) {
+              const seed = (r * 13 + c * 7 + 1) * 0.173;
+              const raw = 9.9999 - ((tick * (0.45 + (c % 3) * 0.22) + seed * 10) % 19.9998);
+              const formatted = (raw >= 0 ? ' ' : '') + raw.toFixed(4);
+              const brightness = 0.22 + ((r + c + Math.floor(tick * 4)) % 5) * 0.12;
+              wCtx.fillStyle = `rgba(255, 255, 255, ${brightness.toFixed(2)})`;
+              wCtx.fillText(formatted, 48 + c * 134, 88 + r * 35);
+            }
+          }
+        }
+      }
 
       renderer.render(scene, cameraRig.camera);
       raf = window.requestAnimationFrame(renderLoop);
@@ -337,12 +408,12 @@ export function AwakeningIntro() {
           className="pointer-events-none absolute inset-0 z-30 opacity-[0.035] mix-blend-overlay"
         />
 
-        {/* Multi-Depth Parallax Code & Telemetry Matrices */}
+        {/* Multi-Depth Parallax Code & Telemetry Matrices (Beat 1 only so Beat 2 & 3 flat BGs stay clean) */}
         <div
           ref={codeLayerFarRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute right-0 left-[46%] -top-12 z-[11] mix-blend-screen hidden md:grid grid-cols-2 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-400/20 transition-opacity duration-500 ${
-            activeBeat === 0 ? 'opacity-0' : 'opacity-100'
+          className={`pointer-events-none absolute right-0 left-[46%] -top-12 z-[4] mix-blend-screen hidden md:grid grid-cols-2 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-400/20 transition-opacity duration-500 ${
+            activeBeat === 1 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
           }`}
         >
           {Array.from({ length: 2 }).map((_, colIdx) => (
@@ -358,8 +429,8 @@ export function AwakeningIntro() {
         <div
           ref={codeLayerNearRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute right-0 left-[50%] -top-16 z-[12] mix-blend-screen hidden md:grid grid-cols-2 gap-4 p-6 font-mono text-[10px] leading-5 text-slate-300/25 transition-opacity duration-500 ${
-            activeBeat === 1 ? 'opacity-100' : 'opacity-0'
+          className={`pointer-events-none absolute right-0 left-[50%] -top-16 z-[4] mix-blend-screen hidden md:grid grid-cols-2 gap-4 p-6 font-mono text-[10px] leading-5 text-slate-300/25 transition-opacity duration-500 ${
+            activeBeat === 1 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
           }`}
         >
           {Array.from({ length: 2 }).map((_, colIdx) => (
@@ -371,6 +442,60 @@ export function AwakeningIntro() {
               ))}
             </div>
           ))}
+        </div>
+
+        {/* Beat 2 Flat Full-Screen Background: Pure Black + White LLM Tensor Weight Matrix (behind 3D robot) */}
+        <canvas
+          ref={weightCanvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[5] h-full w-full object-cover transition-opacity duration-500 ${
+            activeBeat === 2 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Beat 3 Flat Full-Screen Background: Growing Model Leaderboard (behind 3D robot) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[6] bg-[#070A12] flex items-center justify-center px-6 md:px-14 transition-opacity duration-500 ${
+            activeBeat === 3 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="w-full h-full max-w-[1400px] flex flex-col justify-center font-mono text-[11px] text-slate-300 opacity-65">
+            <div className="grid grid-cols-12 gap-3 border-b border-white/10 pb-2.5 text-[10px] tracking-[0.18em] text-slate-500">
+              <span className="col-span-1">#</span>
+              <span className="col-span-4">MODEL</span>
+              <span className="col-span-2 text-right">VOTES</span>
+              <span className="col-span-5">SCORE</span>
+            </div>
+            <div className="divide-y divide-white/10">
+              {LEADERBOARD_ROWS.map((row, idx) => (
+                <div key={row.model} className="grid grid-cols-12 gap-3 items-center py-3">
+                  <span className="col-span-1 inline-flex h-5 w-5 items-center justify-center bg-white/10 text-[10px] text-slate-200">
+                    {row.rank}
+                  </span>
+                  <span className="col-span-4 truncate text-slate-200">{row.model}</span>
+                  <span className="col-span-2 text-right text-slate-400">{row.votes}</span>
+                  <div className="col-span-5 space-y-1.5">
+                    <div className="flex items-baseline gap-2 text-[10px]">
+                      <span className="font-semibold text-white">{row.score}</span>
+                      <span className="text-slate-500">{row.delta}</span>
+                    </div>
+                    <div className="h-3 w-full bg-white/[0.04] overflow-hidden">
+                      <div
+                        style={{
+                          width: `${row.pct}%`,
+                          transitionDelay: `${idx * 75}ms`,
+                        }}
+                        className={`h-full ${row.barColor} origin-left transition-transform duration-1000 ease-out ${
+                          activeBeat === 3 && !inMarqueeScene ? 'scale-x-100' : 'scale-x-0'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Halftone dot-matrix pixel-block dissolve overlay */}
@@ -420,69 +545,89 @@ export function AwakeningIntro() {
           <div ref={progressBarRef} className="h-full w-full bg-cobalt origin-left" />
         </div>
 
-        {/* Soft dark readability scrim behind left headline column */}
+        {/* Moody scrim during Title-Card phase so centered text owns the screen */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-[18] bg-[radial-gradient(ellipse_at_22%_50%,rgba(5,7,11,0.88)_0%,rgba(5,7,11,0.52)_45%,transparent_75%)] transition-opacity duration-500 ${
-            inMarqueeScene ? 'opacity-0' : 'opacity-100'
+          className={`pointer-events-none absolute inset-0 z-[18] transition-all duration-700 ${
+            inMarqueeScene
+              ? 'opacity-0'
+              : isTitleFocus
+                ? 'opacity-100 bg-[#05070B]/70'
+                : 'opacity-80 bg-[radial-gradient(ellipse_at_20%_25%,rgba(5,7,11,0.75)_0%,transparent_60%)]'
           }`}
         />
 
-        {/* Layer 3: Sharp Layout-Locked Kinetic Typography with Masked Line Reveals */}
+        {/* Layer 3: Alternating Title-Card (centered) -> Action (compact corner label) */}
         <div
-          className={`pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex items-center transition-opacity duration-400 ${
-            inMarqueeScene ? 'opacity-0' : 'opacity-100'
+          className={`pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex transition-all duration-700 ease-expo ${
+            inMarqueeScene
+              ? 'opacity-0'
+              : isTitleFocus
+                ? 'items-center justify-center text-center opacity-100'
+                : 'items-start justify-start pt-10 md:pt-12 text-left opacity-90'
           }`}
         >
-          <div className="relative w-full max-w-[580px] min-h-[260px]">
+          <div
+            className={`relative transition-all duration-700 ease-expo ${
+              isTitleFocus ? 'w-full max-w-[780px] min-h-[260px]' : 'w-full max-w-[420px] min-h-[110px]'
+            }`}
+          >
             {WALKTHROUGH_BEATS.map((beat, idx) => {
               const isActive = idx === activeBeat;
               const isPast = idx < activeBeat;
               return (
                 <div
                   key={beat.id}
-                  className={`absolute inset-0 flex flex-col justify-center ${
-                    isActive ? 'pointer-events-auto' : 'pointer-events-none'
-                  }`}
+                  className={`absolute inset-0 flex flex-col ${
+                    isTitleFocus ? 'justify-center items-center' : 'justify-start items-start'
+                  } ${isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}
                 >
                   <div className="overflow-hidden">
                     <span
                       className={`inline-block font-mono text-xs tracking-[0.28em] uppercase text-cobalt-soft transition-all duration-500 ease-expo ${
                         isActive
-                          ? 'opacity-100 translate-y-0 translate-x-0'
+                          ? 'opacity-100 translate-y-0'
                           : isPast
-                            ? 'opacity-0 -translate-y-full -translate-x-4'
-                            : 'opacity-0 translate-y-full translate-x-4'
+                            ? 'opacity-0 -translate-y-full'
+                            : 'opacity-0 translate-y-full'
                       }`}
                     >
                       {beat.eyebrow}
                     </span>
                   </div>
 
-                  <div className="mt-4 overflow-hidden">
+                  <div className={`${isTitleFocus ? 'mt-4' : 'mt-2'} overflow-hidden transition-all duration-500`}>
                     <h2
                       style={{ transitionDelay: isActive ? '70ms' : '0ms' }}
-                      className={`font-display font-semibold tracking-[-0.04em] text-[clamp(2.4rem,5vw,4.35rem)] leading-[1.02] text-white transition-all duration-500 ease-expo ${
+                      className={`font-display font-semibold tracking-[-0.04em] leading-[1.04] text-white transition-all duration-700 ease-expo ${
+                        isTitleFocus
+                          ? 'text-[clamp(2.5rem,5.4vw,4.75rem)]'
+                          : 'text-[clamp(1.25rem,2.1vw,1.75rem)] text-slate-200'
+                      } ${
                         isActive
-                          ? 'opacity-100 translate-y-0 translate-x-0'
+                          ? 'opacity-100 translate-y-0'
                           : isPast
-                            ? 'opacity-0 -translate-y-full -translate-x-6'
-                            : 'opacity-0 translate-y-full translate-x-8'
+                            ? 'opacity-0 -translate-y-full'
+                            : 'opacity-0 translate-y-full'
                       }`}
                     >
                       {beat.headline}
                     </h2>
                   </div>
 
-                  <div className="mt-5 overflow-hidden">
+                  <div
+                    className={`overflow-hidden transition-all duration-500 ${
+                      isTitleFocus ? 'mt-5 max-h-40 opacity-100' : 'mt-0 max-h-0 opacity-0'
+                    }`}
+                  >
                     <p
                       style={{ transitionDelay: isActive ? '140ms' : '0ms' }}
-                      className={`text-base md:text-lg leading-[1.6] text-slate-300 max-w-[42ch] transition-all duration-500 ease-expo ${
+                      className={`text-base md:text-xl leading-[1.6] text-slate-300 max-w-[44ch] transition-all duration-500 ease-expo ${
                         isActive
-                          ? 'opacity-100 translate-y-0 translate-x-0'
+                          ? 'opacity-100 translate-y-0'
                           : isPast
-                            ? 'opacity-0 -translate-y-full -translate-x-4'
-                            : 'opacity-0 translate-y-full translate-x-6'
+                            ? 'opacity-0 -translate-y-full'
+                            : 'opacity-0 translate-y-full'
                       }`}
                     >
                       {beat.sub}
