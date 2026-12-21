@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
 import { SPLINE_SCENES } from '../config/spline';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { MagneticButton } from './MagneticButton';
 
 const SplineScene = lazy(() =>
   import('./SplineScene').then((m) => ({ default: m.SplineScene }))
@@ -508,13 +509,15 @@ export function HeroSection() {
               </p>
 
               <div className="hero-actions mt-9 flex flex-wrap items-center gap-5">
-                <a
-                  href="#cta"
-                  className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-[#1D4ED8] shadow-[0_12px_32px_-8px_rgba(37,99,235,0.45)]"
-                >
-                  <span>{HERO_COPY.primaryCta}</span>
-                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </a>
+                <MagneticButton>
+                  <a
+                    href="#cta"
+                    className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-[#1D4ED8] shadow-[0_12px_32px_-8px_rgba(37,99,235,0.45)]"
+                  >
+                    <span>{HERO_COPY.primaryCta}</span>
+                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                </MagneticButton>
 
                 <a
                   href="#pillars"

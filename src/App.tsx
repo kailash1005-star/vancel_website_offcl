@@ -3,6 +3,7 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Navbar } from './components/Navbar';
+import { AwakeningIntro } from './components/AwakeningIntro';
 import { HeroSection } from './components/HeroSection';
 import { TrustStripSection } from './components/TrustStripSection';
 import { ProblemSection } from './components/ProblemSection';
@@ -135,6 +136,7 @@ export function App() {
         Skip to main content
       </a>
 
+      <AwakeningIntro />
       <Navbar />
 
       <main id="main-content" ref={mainRef} className="relative">
