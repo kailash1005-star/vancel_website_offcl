@@ -6,16 +6,19 @@ import { MARK_OUTLINE } from './markOutline';
 import { playOnIntroClock } from './clock';
 
 /*
- * The Vancel mark as a glossy 3D object. It rolls in from the left edge,
- * spinning, slows as it reaches the centre and locks into its slot with a
- * small pulse and a ring of light; then it floats and leans toward the
+ * The Vancel mark as a 3D object in its own navy. It comes in from the left
+ * edge turning slowly about its vertical axis, eases to face front as it
+ * reaches the centre and locks into its slot with a small pulse and a ring of
+ * light; then it floats and leans toward the
  * pointer. The canvas covers the whole intro; the mark fills `slotRef`, an
  * empty box in the page layout, so the DOM decides where it lands.
  */
 
 /** Seconds from mount: the roll starts, then locks. */
 export const MARK_ENTER = 0.35;
-export const MARK_ROLL = 2.5;
+export const MARK_ROLL = 3.6;
+/** Full turns about the vertical axis on the way in. */
+const TURNS = 2;
 export const MARK_LOCK = MARK_ENTER + MARK_ROLL;
 
 const FOV = 30;
@@ -71,27 +74,30 @@ export function LogoMark3D({
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.22;
 
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
     camera.position.set(0, 0, CAM_Z);
 
-    const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(-3, 4, 6);
-    const rimL = new THREE.DirectionalLight(0x60a5fa, 2.2);
-    rimL.position.set(-6, 1, -3);
-    const rimR = new THREE.DirectionalLight(0x93c5fd, 1.4);
+    // Soft front light keeps the navy true; cool rims lift the edges off the dark page.
+    // Raking from the top left: the face shades light to dark like the logo.
+    const key = new THREE.DirectionalLight(0xa9c3ff, 2.3);
+    key.position.set(-5, 6, 3.5);
+    const rimL = new THREE.DirectionalLight(0x7fa8ff, 1.6);
+    rimL.position.set(-6, 2, -3);
+    const rimR = new THREE.DirectionalLight(0x9fbcff, 1.1);
     rimR.position.set(6, -2, -2);
-    scene.add(key, rimL, rimR, new THREE.AmbientLight(0x1e3a8a, 0.6));
+    scene.add(key, rimL, rimR, new THREE.AmbientLight(0x1f46b0, 0.55));
 
     const geo = buildGeometry();
     const mat = new THREE.MeshPhysicalMaterial({
-      color: 0x1440c8,
-      metalness: 0.35,
-      roughness: 0.24,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.12,
-      emissive: 0x2563eb,
+      // The logo's own navy (vancel-mark-exact.png: avg #143167, highlights #264d98).
+      color: 0x143167,
+      metalness: 0.1,
+      roughness: 0.42,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.3,
+      emissive: 0x264d98,
       emissiveIntensity: 0,
     });
     const mark = new THREE.Mesh(geo, mat);
@@ -112,7 +118,7 @@ export function LogoMark3D({
     scene.add(pivot);
 
     // Animated state, relative to the slot: fly 1 = one screen to the left.
-    const s = { fly: still ? 0 : 1, rz: still ? 0 : Math.PI * 3, ry: still ? 0 : -1.1, rx: still ? 0 : 0.35, pulse: 0, ring: 0, float: 0 };
+    const s = { fly: still ? 0 : 1, ry: still ? 0 : -Math.PI * 2 * TURNS, pulse: 0, ring: 0, float: 0 };
     const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
 
     let W = 1;
@@ -147,8 +153,8 @@ export function LogoMark3D({
       const bob = s.float * Math.sin(t * 1.1) * 0.035 * target.scale;
       pivot.position.set(target.x - s.fly * (target.halfW * 2 + 2.4 * target.scale), target.y + bob, 0);
       pivot.scale.setScalar(target.scale * (1 + s.pulse * 0.07));
-      mark.rotation.set(s.rx + tilt.y, s.ry + tilt.x, s.rz);
-      mat.emissiveIntensity = s.pulse * 0.55;
+      mark.rotation.set(tilt.y, s.ry + tilt.x, 0);
+      mat.emissiveIntensity = s.pulse * 0.45;
       ring.scale.setScalar(1.05 + s.ring * 1.4);
       ringMat.opacity = s.ring > 0 && s.ring < 1 ? (1 - s.ring) * 0.85 : 0;
       renderer.render(scene, camera);
@@ -164,9 +170,9 @@ export function LogoMark3D({
 
     const tl = gsap.timeline({ paused: true });
     if (!still) {
-      tl.to(s, { fly: 0, duration: MARK_ROLL, ease: 'power3.out' }, MARK_ENTER)
-        .to(s, { rz: 0, duration: MARK_ROLL, ease: 'power4.out' }, MARK_ENTER)
-        .to(s, { ry: 0, rx: 0, duration: MARK_ROLL * 0.9, ease: 'power3.inOut' }, MARK_ENTER + MARK_ROLL * 0.1)
+      // A slow, steady turn the whole way in, easing to face front at the centre.
+      tl.to(s, { fly: 0, duration: MARK_ROLL, ease: 'power2.out' }, MARK_ENTER)
+        .to(s, { ry: 0, duration: MARK_ROLL, ease: 'sine.out' }, MARK_ENTER)
         // Lock: a short pulse and a ring of light.
         .to(s, { pulse: 1, duration: 0.14, ease: 'power2.out' }, MARK_LOCK - 0.08)
         .to(s, { pulse: 0, duration: 0.9, ease: 'elastic.out(1, 0.5)' }, MARK_LOCK + 0.06)
