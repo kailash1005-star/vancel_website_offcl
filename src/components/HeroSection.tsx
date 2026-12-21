@@ -89,6 +89,7 @@ export function HeroSection() {
   const bgStageRef = useRef<HTMLDivElement>(null);
   const midgroundRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeSector, setActiveSector] = useState<number>(0);
@@ -199,14 +200,23 @@ export function HeroSection() {
           },
         });
 
-        // Hold Hero fixed in place underneath AwakeningIntro for the first 520% scroll,
-        // then settle Hero upward via subtle parallax as the dark intro lifts (4.7 -> 5.2)
+        // Crystallize Hero forward along the Z-axis out of the bright platinum space (4.55 -> 5.15)
         deckTl
           .fromTo(
             deckBundleRef.current,
-            { y: 28, scale: 0.97 },
-            { y: 0, scale: 1, duration: 0.5, ease: 'power1.out' },
-            4.7
+            { scale: 0.94, opacity: 0.85, y: 0 },
+            { scale: 1, opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
+            4.55
+          )
+          .set(sectionRef.current, { perspective: 1800, backgroundColor: '#EAEFF6' }, 5.15)
+          .set(deckBundleRef.current, { transformStyle: 'preserve-3d' }, 5.15)
+          .set(
+            frontCardRef.current,
+            {
+              zIndex: 20,
+              backgroundImage: 'linear-gradient(180deg, #F4F7FB 0%, #E8EEF6 100%)',
+            },
+            5.15
           );
 
         // Phase 1: Zoom out & rotate the stacked bundle to show the 3D side view of the deck
@@ -342,7 +352,7 @@ export function HeroSection() {
     <section
       id="top"
       ref={sectionRef}
-      className="relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#EAEFF6] [perspective:1800px]"
+      className="relative z-10 min-h-[100dvh] flex items-center justify-center overflow-hidden bg-[#EAEFF6]"
     >
       {/* Ground Shadow under the 3D Deck on plain light background */}
       <div
@@ -354,7 +364,7 @@ export function HeroSection() {
       {/* 3D Stacked Deck Bundle */}
       <div
         ref={deckBundleRef}
-        className="relative w-full h-[100svh] [transform-style:preserve-3d] will-change-transform"
+        className="relative w-full h-[100dvh]"
       >
         {/* Behind Cards in the Deck (Sections 02..05 stacked in Z-depth) */}
         {DECK_BEHIND_CARDS.map((card, idx) => {
@@ -434,14 +444,13 @@ export function HeroSection() {
         <div
           ref={frontCardRef}
           onClick={handleHeroClick}
-          style={{ zIndex: 20, transform: 'translateZ(0px)' }}
-          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)] shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)] cursor-pointer"
+          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-transparent shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)] cursor-pointer"
         >
           {/* LAYER 0: Spline 3D Scene (when configured) + Artistic Parallax Slide Stack */}
           <div
             ref={bgStageRef}
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-8 will-change-transform"
+            className="pointer-events-none absolute -inset-8 z-10 bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)] will-change-transform"
           >
             {SPLINE_SCENES.hero ? (
               <Suspense fallback={null}>
@@ -500,13 +509,13 @@ export function HeroSection() {
           <div
             ref={midgroundRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-6 md:inset-12 z-10 border border-slate-400/35 rounded-2xl will-change-transform hidden sm:block"
+            className="pointer-events-none absolute inset-6 md:inset-12 z-[15] border border-slate-400/35 rounded-2xl will-change-transform hidden sm:block"
           />
 
           {/* LAYER 2: Foreground Editorial Typography & Actions */}
           <div
             ref={contentRef}
-            className="relative z-20 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
+            className="relative z-30 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
           >
             <div className="max-w-[780px]">
               <h1 className="font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
@@ -554,7 +563,10 @@ export function HeroSection() {
           </div>
 
           {/* Bottom Scroll Cue */}
-          <div className="absolute bottom-7 inset-x-0 z-20 max-w-site mx-auto px-6 md:px-14 flex items-center justify-end">
+          <div
+            ref={scrollCueRef}
+            className="absolute bottom-7 inset-x-0 z-30 max-w-site mx-auto px-6 md:px-14 flex items-center justify-end"
+          >
             <a
               href="#trust"
               aria-label="Scroll to explore"

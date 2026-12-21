@@ -95,7 +95,7 @@ export function createNeuralAndMarqueeScene(
   const marqueeTex = new THREE.CanvasTexture(marqueeCanvas);
   marqueeTex.minFilter = THREE.LinearFilter;
 
-  const marqueePlaneGeo = new THREE.PlaneGeometry(24, 6);
+  const marqueePlaneGeo = new THREE.PlaneGeometry(28, 7);
   const marqueePlaneMat = new THREE.MeshBasicMaterial({
     map: marqueeTex,
     transparent: true,
@@ -108,8 +108,7 @@ export function createNeuralAndMarqueeScene(
 
   const drawMarqueeBanner = (sprintProgress: number) => {
     if (!marqueeCtx) return;
-    marqueeCtx.fillStyle = '#05070B';
-    marqueeCtx.fillRect(0, 0, 2048, 512);
+    marqueeCtx.clearRect(0, 0, 2048, 512);
 
     marqueeCtx.font =
       '800 230px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -158,22 +157,21 @@ export function createNeuralAndMarqueeScene(
     ms: number,
     inSprintFinale: boolean,
     portalRun: number,
-    cameraPos: THREE.Vector3
+    _cameraPos: THREE.Vector3
   ) => {
-    if (!inSprintFinale) {
+    if (!inSprintFinale || portalRun > 0.48) {
       marqueePlane.visible = false;
       return;
     }
-    const sprintBlend =
-      ms < 0.08 ? ms / 0.08 : portalRun > 0.01 ? 1 : 1;
-    const runnerX = -3.4 + ms * 6.8;
+    const sprintBlend = ms < 0.08 ? ms / 0.08 : Math.max(0, 1 - portalRun * 2.1);
+    const runnerX = -3.4 + ms * 6.0;
     const runnerY = -0.35;
     const runnerZ = -31.8;
 
     marqueePlane.visible = sprintBlend > 0.01;
     marqueePlaneMat.opacity = sprintBlend;
-    marqueePlane.position.set(runnerX * 0.18, runnerY + 0.1, runnerZ - 2.8);
-    marqueePlane.lookAt(cameraPos);
+    marqueePlane.rotation.set(0, 0, 0);
+    marqueePlane.position.set(runnerX * 0.18, runnerY + 0.1 + portalRun * 0.4, runnerZ - 2.8 - portalRun * 3.5);
     drawMarqueeBanner(ms);
   };
 

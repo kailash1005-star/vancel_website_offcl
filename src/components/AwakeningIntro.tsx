@@ -75,8 +75,8 @@ export function AwakeningIntro() {
     if (reducedMotion || !sectionRef.current || !canvasHostRef.current) return;
 
     const host = canvasHostRef.current;
-    const width = host.clientWidth || window.innerWidth;
-    const height = host.clientHeight || window.innerHeight;
+    const width = window.innerWidth || host.clientWidth;
+    const height = window.innerHeight || host.clientHeight;
     const isMobile = width < 768;
     const pixelRatio = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
 
@@ -92,7 +92,10 @@ export function AwakeningIntro() {
     }
 
     renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.display = 'block';
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
@@ -149,7 +152,7 @@ export function AwakeningIntro() {
             const p = self.progress;
             const beat = p < 0.24 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3;
             setActiveBeat(beat);
-            setInMarqueeScene(p >= 0.78 && p < 0.95);
+            setInMarqueeScene(p >= 0.78);
 
             // Alternating Title-Card -> Action spotlight rhythm per beat
             const ranges = [
@@ -194,7 +197,9 @@ export function AwakeningIntro() {
         .to(rigState, { flight: 0.34, roll: 0.08, fov: 48, duration: 0.22, ease: 'power1.inOut' }, 0.14)
         .to(rigState, { flight: 0.60, roll: -0.08, fov: 47, duration: 0.22, ease: 'power1.inOut' }, 0.36)
         .to(rigState, { flight: 0.84, roll: 0.03, fov: 46, duration: 0.20, ease: 'power1.inOut' }, 0.58)
-        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.12, ease: 'none' }, 0.78);
+        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.08, ease: 'none' }, 0.78)
+        .to(rigState, { portalRun: 1.0, disintegrate: 1.0, fov: 50, duration: 0.13, ease: 'power1.inOut' }, 0.86)
+        .to(rigState, { transition: 1.0, duration: 0.09, ease: 'power1.inOut' }, 0.86);
 
       // Smooth spotlight dips during each beat's Title-Card phase, rising for Action phase
       [
@@ -236,34 +241,40 @@ export function AwakeningIntro() {
         tl.to(curvePathRef.current, { strokeDashoffset: 0, duration: 0.18, ease: 'power1.inOut' }, 0.60);
       }
 
-      // Multi-layer vertical parallax reveal into HeroSection (no sideways turn)
+      // Continuous Z-Axis World Morph (0.86 -> 1.00):
+      // Dark studio itself brightens seamlessly to Hero's exact platinum (#F4F7FB) while
+      // the camera glides straight forward past the disintegrating runner.
+      if (darkBackdropRef.current) {
+        tl.to(
+          darkBackdropRef.current,
+          { backgroundColor: '#F4F7FB', duration: 0.08, ease: 'power1.inOut' },
+          0.86
+        ).to(
+          darkBackdropRef.current,
+          { opacity: 0, duration: 0.055, ease: 'power1.inOut' },
+          0.935
+        );
+      }
       if (uiLayerRef.current) {
         tl.to(
           uiLayerRef.current,
-          { yPercent: -125, duration: 0.10, ease: 'power1.inOut' },
-          0.90
+          { opacity: 0, duration: 0.05, ease: 'power1.in' },
+          0.86
         );
       }
       if (canvasHostRef.current) {
         tl.to(
           canvasHostRef.current,
-          { yPercent: -85, scale: 1.04, duration: 0.10, ease: 'power1.inOut' },
-          0.90
-        );
-      }
-      if (darkBackdropRef.current) {
-        tl.to(
-          darkBackdropRef.current,
-          { yPercent: -100, duration: 0.10, ease: 'power1.inOut' },
-          0.90
+          { opacity: 0, duration: 0.045, ease: 'power1.out' },
+          0.945
         );
       }
 
       if (sectionRef.current) {
         tl.to(
           sectionRef.current,
-          { opacity: 0, pointerEvents: 'none', duration: 0.02, ease: 'none' },
-          0.98
+          { opacity: 0, pointerEvents: 'none', duration: 0.01, ease: 'none' },
+          0.99
         );
       }
     }, sectionRef);
@@ -289,13 +300,13 @@ export function AwakeningIntro() {
       const inSprintFinale = ms > 0.001 || pr > 0.001;
 
       if (pr > 0.001) {
-        const runnerX = 3.4 + pr * 5.6;
+        const runnerX = 2.6 + pr * 3.4;
         const runnerY = -0.35;
         const runnerZ = -31.8;
         humanoid.root.position.set(runnerX, runnerY - 1.25, runnerZ);
         humanoid.root.lookAt(runnerX + 2.0, runnerY - 1.25, runnerZ);
       } else if (inSprintFinale) {
-        const runnerX = -3.4 + ms * 6.8;
+        const runnerX = -3.4 + ms * 6.0;
         const runnerY = -0.35;
         const runnerZ = -31.8;
         humanoid.root.position.set(runnerX, runnerY - 1.25, runnerZ);
@@ -327,12 +338,14 @@ export function AwakeningIntro() {
       if (wCanvas && u >= 0.44 && u < 0.68 && !inSprintFinale) {
         const wCtx = wCanvas.getContext('2d');
         if (wCtx) {
-          if (wCanvas.width !== 1280) {
-            wCanvas.width = 1280;
-            wCanvas.height = 720;
+          const targetW = Math.max(640, Math.round(host.clientWidth || window.innerWidth));
+          const targetH = Math.max(360, Math.round(host.clientHeight || window.innerHeight));
+          if (wCanvas.width !== targetW || wCanvas.height !== targetH) {
+            wCanvas.width = targetW;
+            wCanvas.height = targetH;
           }
           wCtx.fillStyle = '#000000';
-          wCtx.fillRect(0, 0, 1280, 720);
+          wCtx.fillRect(0, 0, targetW, targetH);
           const tick = t * 0.008 + u * 48;
           const layerNum = Math.max(1, 64 - (Math.floor(tick * 2.4) % 64));
           wCtx.font = '600 14px monospace';
@@ -343,8 +356,10 @@ export function AwakeningIntro() {
             46
           );
           wCtx.font = '14px monospace';
-          for (let r = 0; r < 18; r++) {
-            for (let c = 0; c < 9; c++) {
+          const cols = Math.ceil((targetW - 48) / 134);
+          const rows = Math.ceil((targetH - 88) / 35);
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
               const seed = (r * 13 + c * 7 + 1) * 0.173;
               const raw = 9.9999 - ((tick * (0.45 + (c % 3) * 0.22) + seed * 10) % 19.9998);
               const formatted = (raw >= 0 ? ' ' : '') + raw.toFixed(4);
@@ -370,21 +385,35 @@ export function AwakeningIntro() {
     observer.observe(sectionRef.current);
     raf = window.requestAnimationFrame(renderLoop);
 
-    const onResize = () => {
+    let refreshTimer = 0;
+    const applyResize = () => {
       if (!renderer || !host) return;
-      const nw = host.clientWidth || window.innerWidth;
-      const nh = host.clientHeight || window.innerHeight;
+      const nw = window.innerWidth || host.clientWidth;
+      const nh = window.innerHeight || host.clientHeight;
+      const mobile = nw < 768;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
       cameraRig.camera.aspect = nw / nh;
       cameraRig.camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
+      renderer.setSize(nw, nh, false);
+    };
+    const onResize = () => {
+      applyResize();
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        applyResize();
+        ScrollTrigger.refresh();
+      }, 150);
     };
     window.addEventListener('resize', onResize);
+    document.addEventListener('fullscreenchange', onResize);
 
     return () => {
       emitNavHidden(false);
       observer.disconnect();
+      window.clearTimeout(refreshTimer);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', onResize);
       window.cancelAnimationFrame(raf);
       ctx.revert();
       studioEnv.dispose();
@@ -404,7 +433,7 @@ export function AwakeningIntro() {
     <section
       ref={sectionRef}
       aria-label="Vancel 3D space walkthrough"
-      className="pointer-events-none absolute top-0 inset-x-0 z-40 h-[100svh] w-full bg-transparent text-white overflow-hidden select-none"
+      className="pointer-events-none absolute top-0 inset-x-0 z-40 h-[100dvh] w-full bg-transparent text-white overflow-hidden select-none"
     >
       <div
         ref={frameRef}
@@ -551,7 +580,7 @@ export function AwakeningIntro() {
         {/* Layer 3: Alternating Title-Card (centered) -> Action (compact corner label) */}
         <div
           ref={uiLayerRef}
-          className={`pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex transition-all duration-700 ease-expo will-change-transform ${
+          className={`pointer-events-none absolute inset-0 z-20 w-full h-full max-w-site mx-auto px-6 md:px-14 flex transition-all duration-700 ease-expo will-change-transform ${
             inMarqueeScene
               ? 'opacity-0'
               : isTitleFocus
@@ -634,6 +663,7 @@ export function AwakeningIntro() {
         {/* AR-style glowing verification curve */}
         <svg
           viewBox="0 0 1200 600"
+          preserveAspectRatio="xMidYMid slice"
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-[16] w-full h-full opacity-75"
           fill="none"

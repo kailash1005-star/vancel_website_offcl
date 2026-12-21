@@ -45,12 +45,25 @@ export function createCinematicCamera(aspect: number) {
   ) => {
     const u = Math.max(0, Math.min(1, state.flight));
     const ms = Math.max(0, Math.min(1, state.marqueeSprint));
+    const pr = Math.max(0, Math.min(1, state.portalRun));
     subjectCurve.getPointAt(u, subjPos);
     subjectCurve.getPointAt(Math.min(1, u + 0.025), subjAhead);
     cameraCurve.getPointAt(u, camPos);
 
-    if (ms > 0.001) {
-      const runnerX = -3.4 + ms * 6.8;
+    if (pr > 0.001) {
+      const runnerY = -0.35;
+      const runnerZ = -31.8;
+      const startCamX = 2.6 * 0.18;
+      const camX = startCamX * (1 - pr);
+      const camZ = runnerZ + 5.4 - pr * 4.2;
+      camera.position.set(
+        camX + pointerX * 0.22 * (1 - pr),
+        runnerY + 0.15 - pointerY * 0.16 * (1 - pr),
+        camZ
+      );
+      lookTarget.set(0, runnerY + 0.15, runnerZ - 4.0);
+    } else if (ms > 0.001) {
+      const runnerX = -3.4 + ms * 6.0;
       const runnerY = -0.35;
       const runnerZ = -31.8;
       camera.position.set(
@@ -83,7 +96,7 @@ export function createCinematicCamera(aspect: number) {
     camera.lookAt(smoothLook);
     camera.rotateZ(state.roll);
 
-    return { u, ms, pr: 0, subjPos, subjAhead };
+    return { u, ms, pr, subjPos, subjAhead };
   };
 
   return { camera, update };
