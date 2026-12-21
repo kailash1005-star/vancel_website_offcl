@@ -120,7 +120,7 @@ export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig 
     timeMs: number,
     u: number,
     ms: number,
-    disintegrate: number
+    portalRun = 0
   ) => {
     const runBlend = Math.min(1, u / 0.12);
     if (mixer) {
@@ -130,16 +130,15 @@ export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig 
       }
       if (runAction) {
         runAction.setEffectiveWeight(runBlend);
-        const cycle = (u * 7.5 + ms * 3.2) % 1;
+        const cycle = (u * 7.5 + ms * 3.2 + portalRun * 2.4) % 1;
         runAction.time = (cycle < 0 ? cycle + 1 : cycle) * runDuration;
       }
       mixer.update(0);
     }
 
-    const solidOpacity = Math.max(0, 1 - disintegrate);
-    chromeShellMat.opacity = solidOpacity;
-    muscleCoreMat.opacity = solidOpacity;
-    root.visible = solidOpacity > 0.01;
+    chromeShellMat.opacity = 1;
+    muscleCoreMat.opacity = 1;
+    root.visible = true;
   };
 
   const dispose = () => {

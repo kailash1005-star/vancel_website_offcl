@@ -5,6 +5,7 @@ export interface CameraRigState {
   roll: number;
   fov: number;
   marqueeSprint: number;
+  portalRun: number;
 }
 
 /**
@@ -44,11 +45,28 @@ export function createCinematicCamera(aspect: number) {
   ) => {
     const u = Math.max(0, Math.min(1, state.flight));
     const ms = Math.max(0, Math.min(1, state.marqueeSprint));
+    const pr = Math.max(0, Math.min(1, state.portalRun));
     subjectCurve.getPointAt(u, subjPos);
     subjectCurve.getPointAt(Math.min(1, u + 0.025), subjAhead);
     cameraCurve.getPointAt(u, camPos);
 
-    if (ms > 0.001) {
+    if (pr > 0.001) {
+      // Camera pans around behind/beside the robot as he runs toward the white screen
+      const runnerX = 3.4 + pr * 5.6;
+      const runnerY = -0.35;
+      const runnerZ = -31.8;
+      const startCamX = 3.4 * 0.18;
+      const startCamZ = runnerZ + 5.4;
+      const endCamX = runnerX - 2.6;
+      const endCamZ = runnerZ + 0.65;
+
+      camera.position.set(
+        THREE.MathUtils.lerp(startCamX, endCamX, pr) + pointerX * 0.18,
+        runnerY + 0.15 - pointerY * 0.12,
+        THREE.MathUtils.lerp(startCamZ, endCamZ, pr)
+      );
+      lookTarget.set(runnerX + 2.2 * pr, runnerY + 0.15, runnerZ);
+    } else if (ms > 0.001) {
       const runnerX = -3.4 + ms * 6.8;
       const runnerY = -0.35;
       const runnerZ = -31.8;
@@ -82,7 +100,7 @@ export function createCinematicCamera(aspect: number) {
     camera.lookAt(smoothLook);
     camera.rotateZ(state.roll);
 
-    return { u, ms, subjPos, subjAhead };
+    return { u, ms, pr, subjPos, subjAhead };
   };
 
   return { camera, update };

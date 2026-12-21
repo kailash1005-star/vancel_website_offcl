@@ -10,6 +10,7 @@ export interface NeuralAndMarqueeRig {
   updateMarquee: (
     ms: number,
     inSprintFinale: boolean,
+    portalRun: number,
     cameraPos: THREE.Vector3
   ) => void;
   dispose: () => void;
@@ -156,6 +157,7 @@ export function createNeuralAndMarqueeScene(
   const updateMarquee = (
     ms: number,
     inSprintFinale: boolean,
+    portalRun: number,
     cameraPos: THREE.Vector3
   ) => {
     if (!inSprintFinale) {
@@ -163,12 +165,12 @@ export function createNeuralAndMarqueeScene(
       return;
     }
     const sprintBlend =
-      ms < 0.08 ? ms / 0.08 : ms > 0.92 ? (1 - ms) / 0.08 : 1;
+      ms < 0.08 ? ms / 0.08 : portalRun > 0.75 ? Math.max(0, 1 - (portalRun - 0.75) / 0.25) : 1;
     const runnerX = -3.4 + ms * 6.8;
     const runnerY = -0.35;
     const runnerZ = -31.8;
 
-    marqueePlane.visible = true;
+    marqueePlane.visible = sprintBlend > 0.01;
     marqueePlaneMat.opacity = sprintBlend;
     marqueePlane.position.set(runnerX * 0.18, runnerY + 0.1, runnerZ - 2.8);
     marqueePlane.lookAt(cameraPos);

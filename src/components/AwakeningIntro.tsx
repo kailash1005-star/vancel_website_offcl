@@ -9,6 +9,7 @@ import { createChromiumHumanoid } from './intro/ChromiumHumanoid';
 import { createCinematicCamera, type CameraRigState } from './intro/CinematicCamera';
 import { createParticleSimulation } from './intro/ParticleSimulation';
 import { createNeuralAndMarqueeScene } from './intro/NeuralNetworkScene';
+import PatternWaves from './PatternWaves';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -69,6 +70,7 @@ export function AwakeningIntro() {
 
   const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const darkBackdropRef = useRef<HTMLDivElement>(null);
   const staticLandingRef = useRef<HTMLDivElement>(null);
   const matchCutHeadlineRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
@@ -77,7 +79,6 @@ export function AwakeningIntro() {
   const codeLayerFarRef = useRef<HTMLDivElement>(null);
   const halftoneSweepRef = useRef<HTMLDivElement>(null);
   const curvePathRef = useRef<SVGPathElement>(null);
-  const lightBridgeRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -123,6 +124,7 @@ export function AwakeningIntro() {
       roll: 0,
       fov: 56,
       marqueeSprint: 0,
+      portalRun: 0,
       disintegrate: 0,
       transition: 0,
       spotlight: 0.2,
@@ -146,7 +148,7 @@ export function AwakeningIntro() {
           start: 'top top',
           end: '+=520%',
           pin: true,
-          pinSpacing: true,
+          pinSpacing: false,
           scrub: 1.25,
           anticipatePin: 1,
           onEnter: () => emitNavHidden(true),
@@ -157,7 +159,7 @@ export function AwakeningIntro() {
             const p = self.progress;
             const beat = p < 0.24 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3;
             setActiveBeat(beat);
-            setInMarqueeScene(p >= 0.78 && p < 0.93);
+            setInMarqueeScene(p >= 0.78 && p < 0.95);
 
             // Alternating Title-Card -> Action spotlight rhythm per beat
             const ranges = [
@@ -171,7 +173,7 @@ export function AwakeningIntro() {
             const titleFocused = p < 0.78 && local < 0.42;
             setIsTitleFocus(titleFocused);
 
-            if (p > 0.93) emitNavHidden(false);
+            if (p > 0.95) emitNavHidden(false);
             else if (self.isActive) emitNavHidden(true);
           },
         },
@@ -202,11 +204,11 @@ export function AwakeningIntro() {
         .to(rigState, { flight: 0.34, roll: 0.08, fov: 48, duration: 0.22, ease: 'power1.inOut' }, 0.14)
         .to(rigState, { flight: 0.60, roll: -0.08, fov: 47, duration: 0.22, ease: 'power1.inOut' }, 0.36)
         .to(rigState, { flight: 0.84, roll: 0.03, fov: 46, duration: 0.20, ease: 'power1.inOut' }, 0.58)
-        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.14, ease: 'none' }, 0.78)
+        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.12, ease: 'none' }, 0.78)
         .to(
           rigState,
-          { flight: 1.0, fov: 62, disintegrate: 1.0, transition: 1.0, duration: 0.11, ease: 'power1.inOut' },
-          0.89
+          { portalRun: 1.0, fov: 64, transition: 1.0, duration: 0.10, ease: 'power1.inOut' },
+          0.90
         );
 
       // Smooth spotlight dips during each beat's Title-Card phase, rising for Action phase
@@ -249,16 +251,22 @@ export function AwakeningIntro() {
         tl.to(curvePathRef.current, { strokeDashoffset: 0, duration: 0.18, ease: 'power1.inOut' }, 0.60);
       }
 
-      if (frameRef.current) {
-        tl.to(
-          frameRef.current,
-          { borderBottomLeftRadius: '36px', borderBottomRightRadius: '36px', scale: 0.96, yPercent: -6, duration: 0.08, ease: 'power1.inOut' },
-          0.92
+      // Wipe dark intro backdrop off to the left in sync with robot's right turn, revealing HeroSection live underneath
+      if (darkBackdropRef.current) {
+        tl.fromTo(
+          darkBackdropRef.current,
+          { clipPath: 'inset(0% 0% 0% 0%)' },
+          { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.09, ease: 'none' },
+          0.90
         );
       }
 
-      if (lightBridgeRef.current) {
-        tl.to(lightBridgeRef.current, { opacity: 1, duration: 0.08, ease: 'power1.inOut' }, 0.92);
+      if (sectionRef.current) {
+        tl.to(
+          sectionRef.current,
+          { opacity: 0, pointerEvents: 'none', duration: 0.02, ease: 'none' },
+          0.98
+        );
       }
     }, sectionRef);
 
@@ -274,15 +282,21 @@ export function AwakeningIntro() {
       pointer.smoothX += (pointer.nx - pointer.smoothX) * 0.06;
       pointer.smoothY += (pointer.ny - pointer.smoothY) * 0.06;
 
-      const { u, ms, subjPos, subjAhead } = cameraRig.update(
+      const { u, ms, pr, subjPos, subjAhead } = cameraRig.update(
         rigState,
         pointer.smoothX,
         pointer.smoothY
       );
       const wake = Math.min(1, u / 0.14);
-      const inSprintFinale = ms > 0.001;
+      const inSprintFinale = ms > 0.001 || pr > 0.001;
 
-      if (inSprintFinale) {
+      if (pr > 0.001) {
+        const runnerX = 3.4 + pr * 5.6;
+        const runnerY = -0.35;
+        const runnerZ = -31.8;
+        humanoid.root.position.set(runnerX, runnerY - 1.25, runnerZ);
+        humanoid.root.lookAt(runnerX + 2.0, runnerY - 1.25, runnerZ);
+      } else if (inSprintFinale) {
         const runnerX = -3.4 + ms * 6.8;
         const runnerY = -0.35;
         const runnerZ = -31.8;
@@ -293,7 +307,7 @@ export function AwakeningIntro() {
         humanoid.root.lookAt(subjAhead.x, subjAhead.y - 1.35, subjAhead.z);
       }
 
-      humanoid.updatePose(t, u, ms, rigState.disintegrate);
+      humanoid.updatePose(t, u, ms, pr);
       studioEnv.updateLighting(
         wake,
         rigState.transition,
@@ -308,7 +322,7 @@ export function AwakeningIntro() {
         wake
       );
       neuralAndMarquee.updateNeuralField(t, u, inSprintFinale, subjPos);
-      neuralAndMarquee.updateMarquee(ms, inSprintFinale, cameraRig.camera.position);
+      neuralAndMarquee.updateMarquee(ms, inSprintFinale, pr, cameraRig.camera.position);
 
       // Flat full-screen Beat 2 LLM Weight Matrix drawn behind the 3D robot canvas
       const wCanvas = weightCanvasRef.current;
@@ -392,12 +406,18 @@ export function AwakeningIntro() {
     <section
       ref={sectionRef}
       aria-label="Vancel 3D space walkthrough"
-      className="relative h-[100svh] w-full bg-[#F4F7FB] text-white overflow-hidden select-none"
+      className="pointer-events-none absolute top-0 inset-x-0 z-40 h-[100svh] w-full bg-transparent text-white overflow-hidden select-none"
     >
       <div
         ref={frameRef}
-        className="relative h-full w-full bg-[#05070B] overflow-hidden will-change-transform"
+        className="relative h-full w-full bg-transparent overflow-hidden will-change-transform"
       >
+        {/* Dark studio backdrop (wipes off to the left on robot's right turn to reveal HeroSection) */}
+        <div
+          ref={darkBackdropRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-[#05070B]"
+        />
         {/* Fine studio film grain */}
         <div
           aria-hidden="true"
@@ -514,19 +534,37 @@ export function AwakeningIntro() {
         {/* Layer 2: Three.js 3D Studio + Humanoid + Particle Canvas */}
         <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-10" />
 
-        {/* Static Dark Studio Landing Page: Centered Typography + Match-Cut on Scroll */}
+        {/* Landing Page with PatternWaves Silk Background: Centered Typography + Match-Cut on Scroll */}
         <div
           ref={staticLandingRef}
-          className="absolute inset-0 z-[25] bg-[#05070B] text-white flex items-center justify-center px-6 md:px-14 will-change-transform"
+          className="pointer-events-auto absolute inset-0 z-[25] bg-[#000000] text-white flex items-center justify-center px-6 md:px-14 will-change-transform"
         >
+          <div className="absolute inset-0 z-0">
+            <PatternWaves
+              preset="silk"
+              color="#ffffff"
+              backgroundColor="#000000"
+              fade="edges"
+              interactive
+              cursorSize={50}
+              cursorStrength={0.3}
+              markSize={0.8}
+              depth={0.45}
+              shine={0.55}
+              contrast={0.85}
+              speed={1.45}
+              fadeSize={0.85}
+            />
+          </div>
+
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(148,163,184,0.10)_0%,rgba(15,23,42,0.05)_44%,transparent_72%)]"
+            className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_50%_48%,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.28)_48%,transparent_76%)]"
           />
 
           <div
             ref={matchCutHeadlineRef}
-            className="relative max-w-[820px] mx-auto text-center will-change-transform"
+            className="pointer-events-none relative z-10 max-w-[820px] mx-auto text-center will-change-transform"
           >
             <p className="font-mono text-[11px] tracking-[0.34em] uppercase text-slate-400">
               VANCEL
@@ -688,12 +726,6 @@ export function AwakeningIntro() {
           })}
         </div>
 
-        {/* Seamless Luminance Bridge into Light-Platinum Hero (#F4F7FB) */}
-        <div
-          ref={lightBridgeRef}
-          aria-hidden="true"
-          className="pointer-events-none opacity-0 absolute inset-0 z-40 bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)]"
-        />
       </div>
     </section>
   );
