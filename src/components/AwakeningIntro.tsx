@@ -139,11 +139,18 @@ export function AwakeningIntro() {
         scrollTrigger: {
           trigger: sectionRef.current,
           start: 'top top',
-          end: '+=520%',
+          end: '+=900%',
           pin: true,
           pinSpacing: false,
-          scrub: 1.25,
+          scrub: 1.5,
           anticipatePin: 1,
+          snap: {
+            snapTo: [0, 0.14, 0.34, 0.56, 0.72, 0.84, 1],
+            duration: { min: 0.35, max: 0.75 },
+            delay: 0.12,
+            ease: 'power2.inOut',
+            inertia: false,
+          },
           onEnter: () => emitNavHidden(true),
           onLeave: () => emitNavHidden(false),
           onEnterBack: () => emitNavHidden(true),
@@ -152,7 +159,7 @@ export function AwakeningIntro() {
             const p = self.progress;
             const beat = p < 0.24 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3;
             setActiveBeat(beat);
-            setInMarqueeScene(p >= 0.78);
+            setInMarqueeScene(p >= 0.76);
 
             // Alternating Title-Card -> Action spotlight rhythm per beat
             const ranges = [
@@ -593,7 +600,7 @@ export function AwakeningIntro() {
               isTitleFocus ? 'w-full max-w-[780px] min-h-[260px]' : 'w-full max-w-[420px] min-h-[110px]'
             }`}
           >
-            {WALKTHROUGH_BEATS.map((beat, idx) => {
+            {!inMarqueeScene && WALKTHROUGH_BEATS.map((beat, idx) => {
               const isActive = idx === activeBeat;
               const isPast = idx < activeBeat;
               return (

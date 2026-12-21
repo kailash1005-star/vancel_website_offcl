@@ -186,37 +186,37 @@ export function HeroSection() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: 'top top',
-            end: '+=720%',
+            end: '+=1100%',
             pin: true,
             pinSpacing: true,
             scrub: 0.8,
             anticipatePin: 1,
             onUpdate: (self) => {
-              const inDeck = self.progress > 0.74 && self.progress < 0.96;
-              if (self.progress > 0.72) setDeckNavHidden(inDeck);
+              const inDeck = self.progress > 0.83 && self.progress < 0.97;
+              if (self.progress > 0.81) setDeckNavHidden(inDeck);
             },
             onLeave: () => setDeckNavHidden(false),
             onLeaveBack: () => setDeckNavHidden(false),
           },
         });
 
-        // Crystallize Hero forward along the Z-axis out of the bright platinum space (4.55 -> 5.15)
+        // Crystallize Hero forward along the Z-axis out of the bright platinum space (8.35 -> 8.95)
         deckTl
           .fromTo(
             deckBundleRef.current,
             { scale: 0.94, opacity: 0.85, y: 0 },
             { scale: 1, opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
-            4.55
+            8.35
           )
-          .set(sectionRef.current, { perspective: 1800, backgroundColor: '#EAEFF6' }, 5.15)
-          .set(deckBundleRef.current, { transformStyle: 'preserve-3d' }, 5.15)
+          .set(sectionRef.current, { perspective: 1800, backgroundColor: '#EAEFF6' }, 8.95)
+          .set(deckBundleRef.current, { transformStyle: 'preserve-3d' }, 8.95)
           .set(
             frontCardRef.current,
             {
               zIndex: 20,
               backgroundImage: 'linear-gradient(180deg, #F4F7FB 0%, #E8EEF6 100%)',
             },
-            5.15
+            8.95
           );
 
         // Phase 1: Zoom out & rotate the stacked bundle to show the 3D side view of the deck
@@ -232,7 +232,7 @@ export function HeroSection() {
               duration: 0.76,
               ease: 'power2.inOut',
             },
-            5.2
+            9.0
           )
           .to(
             frontCardRef.current,
@@ -241,7 +241,7 @@ export function HeroSection() {
               duration: 0.68,
               ease: 'power2.inOut',
             },
-            5.2
+            9.0
           )
           .to(
             '.deck-behind-card',
@@ -251,7 +251,7 @@ export function HeroSection() {
               stagger: 0.08,
               ease: 'power2.out',
             },
-            5.36
+            9.16
           )
           .to(
             deckShadowRef.current,
@@ -261,7 +261,7 @@ export function HeroSection() {
               duration: 0.7,
               ease: 'power2.out',
             },
-            5.36
+            9.16
           )
           // Phase 2: Peel Hero card cleanly off to the left
           .to(
@@ -273,7 +273,7 @@ export function HeroSection() {
               duration: 0.68,
               ease: 'power2.in',
             },
-            6.0
+            9.8
           )
           // Phase 3: Pull the next section card forward and expand to full viewport
           .to(
@@ -286,7 +286,7 @@ export function HeroSection() {
               duration: 0.76,
               ease: 'power2.out',
             },
-            6.4
+            10.2
           )
           .to(
             '.deck-tail-card',
@@ -295,7 +295,7 @@ export function HeroSection() {
               duration: 0.5,
               ease: 'power2.out',
             },
-            6.44
+            10.24
           )
           .to(
             deckShadowRef.current,
@@ -304,7 +304,7 @@ export function HeroSection() {
               duration: 0.5,
               ease: 'power2.out',
             },
-            6.44
+            10.24
           )
           .to(
             deckBundleRef.current,
@@ -317,13 +317,13 @@ export function HeroSection() {
               duration: 0.8,
               ease: 'power2.inOut',
             },
-            6.44
+            10.24
           )
           .fromTo(
             nextHeadingRef.current,
             { x: -48 },
             { x: 0, duration: 0.76, ease: 'power2.out' },
-            6.44
+            10.24
           );
       });
 
@@ -331,7 +331,7 @@ export function HeroSection() {
         ScrollTrigger.create({
           trigger: sectionRef.current,
           start: 'top top',
-          end: '+=520%',
+          end: '+=900%',
           pin: true,
           pinSpacing: true,
         });

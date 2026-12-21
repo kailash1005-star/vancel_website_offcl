@@ -117,7 +117,8 @@ export function createNeuralAndMarqueeScene(
     const phrase =
       'OWN YOUR INTELLIGENCE   •   PRIVATE AI   •   DAY-ONE SAFETY   ';
     const textWidth = marqueeCtx.measureText(phrase).width;
-    const offsetX = 1200 - sprintProgress * (textWidth + 400);
+    const travel = Math.min(2200, textWidth * 0.34);
+    const offsetX = 760 - sprintProgress * travel;
     marqueeCtx.fillText(phrase, offsetX, 260);
     marqueeCtx.fillText(phrase, offsetX + textWidth, 260);
     marqueeTex.needsUpdate = true;
