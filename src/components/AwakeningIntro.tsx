@@ -1,35 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { RGBShiftShader } from 'three/examples/jsm/shaders/RGBShiftShader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const PARTICLE_COUNT = 2200;
-const STAR_COUNT = 2600;
-
-const METER_ROWS = [
-  { label: 'PRIVATE AI', level: 20 },
-  { label: 'DATA ENGINEERING', level: 18 },
-  { label: 'AI SAFETY', level: 20 },
-  { label: 'ORCHESTRATION', level: 17 },
-  { label: 'GOVERNANCE', level: 20 },
-] as const;
-
-const PREFLIGHT_ROWS = [
-  { key: 'INFRASTRUCTURE', status: 'LOCAL' },
-  { key: 'DATA PIPELINES', status: 'READY' },
-  { key: 'SAFETY CONTROLS', status: 'ARMED' },
-  { key: 'PERIMETER', status: 'SEALED' },
-] as const;
 
 const CODE_LINES = [
   'BOUNDARY::SEAL(LOCAL_CLUSTER) -> OK',
@@ -120,166 +96,6 @@ const FLOATING_CARDS = [
   },
 ] as const;
 
-function createGlowSprite(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.32, 'rgba(167,139,250,0.85)');
-    grad.addColorStop(0.7, 'rgba(37,99,235,0.22)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 64, 64);
-  }
-  return new THREE.CanvasTexture(canvas);
-}
-
-function createNebulaTexture(inner: string, mid: string): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createRadialGradient(128, 128, 8, 128, 128, 126);
-    grad.addColorStop(0, inner);
-    grad.addColorStop(0.42, mid);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-  }
-  return new THREE.CanvasTexture(canvas);
-}
-
-function buildMorphShapes(count: number) {
-  const core = new Float32Array(count * 3);
-  const layers = new Float32Array(count * 3);
-  const monolith = new Float32Array(count * 3);
-  const prism = new Float32Array(count * 3);
-
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  const lobes = [
-    [-0.92, 0.78, 0.0],
-    [0.92, 0.78, 0.0],
-    [0.0, -0.88, 0.0],
-  ];
-
-  for (let i = 0; i < count; i++) {
-    const i3 = i * 3;
-    const t = i / count;
-
-    if (i < count * 0.58) {
-      const lobe = lobes[i % 3];
-      const u = (i * 0.6180339887) % 1;
-      const v = ((i * 0.3819660113) % 1) * 2 - 1;
-      const theta = u * Math.PI * 2;
-      const r = 0.52 * Math.cbrt(((i * 17) % 100) / 100);
-      const sq = Math.sqrt(Math.max(0, 1 - v * v));
-      core[i3] = lobe[0] + r * sq * Math.cos(theta);
-      core[i3 + 1] = lobe[1] + r * v;
-      core[i3 + 2] = lobe[2] + r * sq * Math.sin(theta);
-    } else if (i < count * 0.78) {
-      const lobe = lobes[i % 3];
-      const s = ((i * 13) % 100) / 100;
-      const jitter = 0.14 * Math.sin(i * 1.7);
-      core[i3] = lobe[0] * s + jitter * 0.4;
-      core[i3 + 1] = lobe[1] * s + Math.cos(i * 2.3) * 0.08;
-      core[i3 + 2] = Math.sin(i * 3.1) * 0.12;
-    } else {
-      const idx = i - Math.floor(count * 0.78);
-      const total = count - Math.floor(count * 0.78);
-      const y = 1 - (idx / Math.max(1, total - 1)) * 2;
-      const rad = Math.sqrt(Math.max(0, 1 - y * y));
-      const th = golden * idx;
-      core[i3] = Math.cos(th) * rad * 2.15;
-      core[i3 + 1] = y * 2.15;
-      core[i3 + 2] = Math.sin(th) * rad * 2.15;
-    }
-
-    if (i < count * 0.82) {
-      const planeIdx = i % 5;
-      const py = (planeIdx - 2) * 0.56;
-      const cols = 19;
-      const cell = Math.floor(i / 5);
-      const gx = ((cell % cols) / (cols - 1) - 0.5) * 3.6;
-      const gz = ((Math.floor(cell / cols) % 19) / 18 - 0.5) * 2.6;
-      layers[i3] = gx;
-      layers[i3 + 1] = py;
-      layers[i3 + 2] = gz;
-    } else {
-      const col = i % 4;
-      const cx = (col - 1.5) * 0.9;
-      const cz = (col % 2 === 0 ? 1 : -1) * 0.55;
-      layers[i3] = cx + Math.sin(i) * 0.06;
-      layers[i3 + 1] = (((i * 29) % 100) / 100 - 0.5) * 2.9;
-      layers[i3 + 2] = cz + Math.cos(i) * 0.06;
-    }
-
-    if (i < count * 0.72) {
-      const face = i % 6;
-      const u = (((i * 37) % 211) / 211 - 0.5) * 2;
-      const v = (((i * 73) % 199) / 199 - 0.5) * 2;
-      const w = 0.82;
-      const h = 1.58;
-      const d = 0.82;
-      if (face === 0) {
-        monolith[i3] = u * w;
-        monolith[i3 + 1] = v * h;
-        monolith[i3 + 2] = d;
-      } else if (face === 1) {
-        monolith[i3] = u * w;
-        monolith[i3 + 1] = v * h;
-        monolith[i3 + 2] = -d;
-      } else if (face === 2) {
-        monolith[i3] = w;
-        monolith[i3 + 1] = v * h;
-        monolith[i3 + 2] = u * d;
-      } else if (face === 3) {
-        monolith[i3] = -w;
-        monolith[i3 + 1] = v * h;
-        monolith[i3 + 2] = u * d;
-      } else if (face === 4) {
-        monolith[i3] = u * w;
-        monolith[i3 + 1] = h;
-        monolith[i3 + 2] = v * d;
-      } else {
-        monolith[i3] = u * w;
-        monolith[i3 + 1] = -h;
-        monolith[i3 + 2] = v * d;
-      }
-    } else {
-      const ringIdx = i % 2;
-      const ang = t * Math.PI * 16;
-      const rad = ringIdx === 0 ? 1.85 : 2.2;
-      monolith[i3] = Math.cos(ang) * rad;
-      monolith[i3 + 1] = Math.sin(ang) * (ringIdx === 0 ? 0.48 : -0.65);
-      monolith[i3 + 2] = Math.sin(ang) * rad;
-    }
-
-    if (i < count * 0.72) {
-      const edge = i % 3;
-      const a0 = (edge / 3) * Math.PI * 2 - Math.PI / 6;
-      const a1 = (((edge + 1) % 3) / 3) * Math.PI * 2 - Math.PI / 6;
-      const s = ((i * 41) % 100) / 100;
-      const z = (((i * 67) % 100) / 100 - 0.5) * 2.1;
-      const rad = 1.45;
-      prism[i3] = (Math.cos(a0) * (1 - s) + Math.cos(a1) * s) * rad;
-      prism[i3 + 1] = (Math.sin(a0) * (1 - s) + Math.sin(a1) * s) * rad;
-      prism[i3 + 2] = z;
-    } else {
-      const beam = i % 3;
-      const s = ((i * 19) % 100) / 100;
-      prism[i3] = -2.4 + s * 4.8;
-      prism[i3 + 1] = (s > 0.48 ? (s - 0.48) * (beam - 1) * 1.6 : 0) + Math.sin(i) * 0.03;
-      prism[i3 + 2] = (beam - 1) * 0.35 * s;
-    }
-  }
-
-  return [core, layers, monolith, prism];
-}
-
 interface ChromiumHumanRig {
   root: THREE.Group;
   pelvis: THREE.Group;
@@ -311,12 +127,12 @@ function createChromiumHuman(): ChromiumHumanRig {
 
   // Liquid-chrome human skin material (Silver Surfer studio mirror finish, zero neon glow)
   const chromeMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdbe3ee,
+    color: 0xcbd5e1,
     metalness: 1.0,
-    roughness: 0.085,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.07,
-    envMapIntensity: 1.45,
+    roughness: 0.11,
+    clearcoat: 0.75,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 0.78,
   });
   mats.push(chromeMat);
 
@@ -643,8 +459,7 @@ function updateHumanPose(rig: ChromiumHumanRig, phase: number) {
 export function AwakeningIntro() {
   const reducedMotion = useReducedMotion();
   const [activeBeat, setActiveBeat] = useState(0);
-  const [meterStep, setMeterStep] = useState(0);
-  const [preflightStep, setPreflightStep] = useState(0);
+  const [inMarqueeScene, setInMarqueeScene] = useState(false);
   const [scrollRatio, setScrollRatio] = useState(0);
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -678,14 +493,14 @@ export function AwakeningIntro() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    renderer.setClearColor(0x000000, 1);
+    renderer.setClearColor(0x05070b, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 0.95;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x020306);
-    scene.fog = new THREE.FogExp2(0x020306, 0.038);
+    scene.background = new THREE.Color(0x05070b);
+    scene.fog = new THREE.FogExp2(0x05070b, 0.045);
 
     // Studio Environment Map for crisp liquid-chrome reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -696,122 +511,24 @@ export function AwakeningIntro() {
 
     const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 120);
 
-    // Three.js Post-Processing Pipeline: minimal bloom so chrome reflects cleanly without neon washout
-    const composer = new EffectComposer(renderer);
-    const renderPass = new RenderPass(scene, camera);
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.18, 0.3, 0.85);
-    const rgbShiftPass = new ShaderPass(RGBShiftShader);
-    rgbShiftPass.uniforms['amount'].value = 0.0006;
-    const outputPass = new OutputPass();
-    composer.addPass(renderPass);
-    composer.addPass(bloomPass);
-    composer.addPass(rgbShiftPass);
-    composer.addPass(outputPass);
-
-    // Crisp Studio Key + Cool Steel Rim Lighting (minimal glow)
-    const ambient = new THREE.AmbientLight(0x94a3b8, 0.55);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    // Clean Monochrome Studio Lighting (veiled on frame 1, illuminates smoothly on scroll)
+    const ambient = new THREE.AmbientLight(0x94a3b8, 0.22);
+    const keyLight = new THREE.DirectionalLight(0xf8fafc, 0.25);
     keyLight.position.set(5, 8, 7);
-    const rimLight = new THREE.PointLight(0xcbd5e1, 6, 24);
-    const fillLight = new THREE.PointLight(0x64748b, 4.5, 22);
-    scene.add(ambient, keyLight, rimLight, fillLight);
+    const rimLight = new THREE.PointLight(0x94a3b8, 0.5, 22);
+    scene.add(ambient, keyLight, rimLight);
 
-    const spriteTex = createGlowSprite();
-
-    // 1. Muted Dark Studio Environment: Subtle Floor Grid + Soft Light Beams + Minimal Dust Motes
+    // 1. Minimalist Studio Floor Grid (fades in smoothly on scroll)
     const studioGrid = new THREE.GridHelper(68, 48, 0x334155, 0x0f172a);
     studioGrid.position.set(0, -2.5, -16);
     const gridMats = Array.isArray(studioGrid.material) ? studioGrid.material : [studioGrid.material];
     gridMats.forEach((m) => {
       m.transparent = true;
-      m.opacity = 0.14;
+      m.opacity = 0;
     });
     scene.add(studioGrid);
 
-    const beamSpecs = [
-      { pos: [-2.5, 4.5, -4], rotZ: -0.28, color: 0x94a3b8, opacity: 0.025 },
-      { pos: [3.2, 5.0, -14], rotZ: 0.24, color: 0x64748b, opacity: 0.022 },
-      { pos: [-1.5, 4.8, -25], rotZ: -0.18, color: 0x94a3b8, opacity: 0.025 },
-    ];
-    const beamGeos: THREE.BufferGeometry[] = [];
-    const beamMats: THREE.Material[] = [];
-    beamSpecs.forEach((b) => {
-      const bGeo = new THREE.ConeGeometry(3.8, 16, 24, 1, true);
-      const bMat = new THREE.MeshBasicMaterial({
-        color: b.color,
-        transparent: true,
-        opacity: b.opacity,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      beamGeos.push(bGeo);
-      beamMats.push(bMat);
-      const beam = new THREE.Mesh(bGeo, bMat);
-      beam.position.set(b.pos[0], b.pos[1], b.pos[2]);
-      beam.rotation.z = b.rotZ;
-      scene.add(beam);
-    });
-
-    const starCoords = new Float32Array(STAR_COUNT * 3);
-    const starColors = new Float32Array(STAR_COUNT * 3);
-    const sWhite = new THREE.Color('#CBD5E1');
-    const sBlue = new THREE.Color('#64748B');
-    const sViolet = new THREE.Color('#475569');
-    for (let i = 0; i < STAR_COUNT; i++) {
-      starCoords[i * 3] = (Math.random() - 0.5) * 40;
-      starCoords[i * 3 + 1] = (Math.random() - 0.5) * 24;
-      starCoords[i * 3 + 2] = 6 - Math.random() * 46;
-      const sc = i % 5 === 0 ? sViolet : i % 2 === 0 ? sBlue : sWhite;
-      starColors[i * 3] = sc.r;
-      starColors[i * 3 + 1] = sc.g;
-      starColors[i * 3 + 2] = sc.b;
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starCoords, 3));
-    starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
-    const starMat = new THREE.PointsMaterial({
-      size: 0.038,
-      map: spriteTex,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.22,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const stars = new THREE.Points(starGeo, starMat);
-    scene.add(stars);
-
-    // 2. Subtle Muted Nebulae (minimal background glow)
-    const nebTexBlue = createNebulaTexture('rgba(51,65,85,0.22)', 'rgba(15,23,42,0.08)');
-    const nebTexViolet = createNebulaTexture('rgba(71,85,105,0.20)', 'rgba(15,23,42,0.08)');
-    const nebTexEmerald = createNebulaTexture('rgba(30,41,59,0.20)', 'rgba(2,6,23,0.06)');
-
-    const nebulaSpecs = [
-      { pos: [-5, 3, -4], scale: 14, tex: nebTexBlue },
-      { pos: [6, -2, -10], scale: 16, tex: nebTexViolet },
-      { pos: [-7, -3, -15], scale: 15, tex: nebTexBlue },
-      { pos: [5, 4, -21], scale: 18, tex: nebTexEmerald },
-      { pos: [0, -1, -29], scale: 20, tex: nebTexViolet },
-      { pos: [-8, 2, -33], scale: 16, tex: nebTexBlue },
-    ];
-    const nebulaMats: THREE.SpriteMaterial[] = [];
-    nebulaSpecs.forEach((n) => {
-      const mat = new THREE.SpriteMaterial({
-        map: n.tex,
-        transparent: true,
-        opacity: 0.22,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      nebulaMats.push(mat);
-      const sprite = new THREE.Sprite(mat);
-      sprite.position.set(n.pos[0], n.pos[1], n.pos[2]);
-      sprite.scale.set(n.scale, n.scale * 0.72, 1);
-      scene.add(sprite);
-    });
-
-    // 3. Single Sculpted Liquid-Chromium Humanoid (Scroll-Driven Natural Running Motion)
+    // 2. Single Sculpted Liquid-Chromium Humanoid (Scroll-Driven Natural Running Motion)
     const runnerPrimary = createChromiumHuman();
     runnerPrimary.root.scale.setScalar(1.42);
     scene.add(runnerPrimary.root);
@@ -819,7 +536,7 @@ export function AwakeningIntro() {
     const runnerGeos = runnerPrimary.geos;
     const runnerMats = runnerPrimary.mats;
 
-    // 4. Beat 2 Backdrop Plane: Pure Black BG + Fast Counting-Down White LLM Weight Matrix (behind the humanoid)
+    // 3. Beat 2 Backdrop Plane: Pure Black BG + Fast Counting-Down White LLM Weight Matrix (behind the humanoid)
     const weightCanvas = document.createElement('canvas');
     weightCanvas.width = 1024;
     weightCanvas.height = 512;
@@ -874,38 +591,41 @@ export function AwakeningIntro() {
     };
     drawWeightMatrix(0);
 
-    // Subtle trailing particle stream around the runner's path
-    const shapes = buildMorphShapes(PARTICLE_COUNT);
-    const livePositions = new Float32Array(shapes[0]);
-    const colors = new Float32Array(PARTICLE_COUNT * 3);
-    const cEmerald = new THREE.Color('#34D399');
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const col =
-        i % 11 === 0 ? cEmerald : i % 4 === 0 ? sWhite : i % 2 === 0 ? sViolet : sBlue;
-      colors[i * 3] = col.r;
-      colors[i * 3 + 1] = col.g;
-      colors[i * 3 + 2] = col.b;
-    }
-
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(livePositions, 3));
-    particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    const particleMat = new THREE.PointsMaterial({
-      size: 0.036,
-      map: spriteTex,
-      vertexColors: true,
+    // 4. Final Sprint Scene Backdrop: Giant White Right-to-Left Marquee behind Left-to-Right Chrome Human
+    const marqueeCanvas = document.createElement('canvas');
+    marqueeCanvas.width = 2048;
+    marqueeCanvas.height = 512;
+    const marqueeCtx = marqueeCanvas.getContext('2d');
+    const marqueeTex = new THREE.CanvasTexture(marqueeCanvas);
+    marqueeTex.minFilter = THREE.LinearFilter;
+    const marqueePlaneGeo = new THREE.PlaneGeometry(24, 6);
+    const marqueePlaneMat = new THREE.MeshBasicMaterial({
+      map: marqueeTex,
       transparent: true,
-      opacity: 0.16,
-      blending: THREE.AdditiveBlending,
+      opacity: 0,
       depthWrite: false,
     });
+    const marqueePlane = new THREE.Mesh(marqueePlaneGeo, marqueePlaneMat);
+    marqueePlane.visible = false;
+    scene.add(marqueePlane);
 
-    const morphGroup = new THREE.Group();
-    const points = new THREE.Points(particleGeo, particleMat);
-    morphGroup.add(points);
-    scene.add(morphGroup);
+    const drawMarqueeBanner = (sprintProgress: number) => {
+      if (!marqueeCtx) return;
+      marqueeCtx.fillStyle = '#05070B';
+      marqueeCtx.fillRect(0, 0, 2048, 512);
+
+      marqueeCtx.font = '800 230px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      marqueeCtx.fillStyle = '#FFFFFF';
+      marqueeCtx.textBaseline = 'middle';
+      const phrase = 'OWN YOUR INTELLIGENCE   •   PRIVATE AI   •   DAY-ONE SAFETY   ';
+      const textWidth = marqueeCtx.measureText(phrase).width;
+      // Scroll text right-to-left as sprintProgress advances 0 -> 1
+      const offsetX = 1200 - sprintProgress * (textWidth + 400);
+      marqueeCtx.fillText(phrase, offsetX, 260);
+      marqueeCtx.fillText(phrase, offsetX + textWidth, 260);
+      marqueeTex.needsUpdate = true;
+    };
+    drawMarqueeBanner(0);
 
     const subjectCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(1.15, -1.15, 0.0),
@@ -929,6 +649,7 @@ export function AwakeningIntro() {
       roll: -0.06,
       fov: 46,
       rgbShift: 0.0014,
+      marqueeSprint: 0,
     };
 
     const pointer = { nx: 0, ny: 0, smoothX: 0, smoothY: 0 };
@@ -947,7 +668,7 @@ export function AwakeningIntro() {
         scrollTrigger: {
           trigger: sectionRef.current,
           start: 'top top',
-          end: '+=360%',
+          end: '+=460%',
           pin: true,
           pinSpacing: true,
           scrub: 0.75,
@@ -959,10 +680,9 @@ export function AwakeningIntro() {
           onUpdate: (self) => {
             const p = self.progress;
             setScrollRatio(p);
-            setMeterStep(p < 0.05 ? 0 : p < 0.11 ? 1 : 2);
-            setPreflightStep(p < 0.13 ? 0 : p < 0.17 ? 1 : p < 0.21 ? 2 : p < 0.24 ? 3 : 4);
-            setActiveBeat(p < 0.24 ? 0 : p < 0.50 ? 1 : p < 0.76 ? 2 : 3);
-            if (p > 0.88) emitNavHidden(false);
+            setActiveBeat(p < 0.20 ? 0 : p < 0.42 ? 1 : p < 0.64 ? 2 : 3);
+            setInMarqueeScene(p >= 0.76 && p < 0.93);
+            if (p > 0.93) emitNavHidden(false);
             else if (self.isActive) emitNavHidden(true);
           },
         },
@@ -972,57 +692,64 @@ export function AwakeningIntro() {
         tl.fromTo(progressBarRef.current, { scaleX: 0 }, { scaleX: 1, duration: 1, ease: 'none' }, 0);
       }
 
-      // First-Person MoCo Camera Flight + Dynamic Chromatic RGBShift Spikes
+      // First-Person MoCo Camera Flight + Final Left-to-Right Marquee Sprint
       tl.to(
         mocoState,
         {
-          flight: 0.29,
+          flight: 0.30,
           morph: 1,
-          roll: 0.16,
-          fov: 54,
-          rgbShift: 0.0046,
-          duration: 0.28,
+          roll: 0.14,
+          fov: 52,
+          duration: 0.22,
           ease: 'power2.inOut',
         },
-        0.16
+        0.14
       )
         .to(
           mocoState,
           {
-            flight: 0.58,
+            flight: 0.62,
             morph: 2,
-            roll: -0.18,
-            fov: 50,
-            rgbShift: 0.0052,
-            duration: 0.28,
+            roll: -0.14,
+            fov: 48,
+            duration: 0.22,
             ease: 'power2.inOut',
           },
-          0.44
+          0.36
         )
         .to(
           mocoState,
           {
-            flight: 0.84,
+            flight: 0.86,
             morph: 3,
-            roll: 0.08,
+            roll: 0.04,
             fov: 46,
-            rgbShift: 0.0024,
-            duration: 0.22,
+            duration: 0.18,
             ease: 'power2.inOut',
           },
-          0.70
+          0.58
+        )
+        .to(
+          mocoState,
+          {
+            marqueeSprint: 1,
+            roll: 0,
+            fov: 45,
+            duration: 0.16,
+            ease: 'none',
+          },
+          0.76
         )
         .to(
           mocoState,
           {
             flight: 1.0,
             roll: 0,
-            fov: 68,
-            rgbShift: 0.001,
-            duration: 0.14,
+            fov: 64,
+            duration: 0.08,
             ease: 'power2.in',
           },
-          0.86
+          0.92
         );
 
       if (cardsHostRef.current) {
@@ -1103,18 +830,18 @@ export function AwakeningIntro() {
             borderBottomRightRadius: '36px',
             scale: 0.96,
             yPercent: -6,
-            duration: 0.14,
+            duration: 0.08,
             ease: 'power2.inOut',
           },
-          0.86
+          0.92
         );
       }
 
       if (lightBridgeRef.current) {
         tl.to(
           lightBridgeRef.current,
-          { opacity: 1, duration: 0.13, ease: 'power2.inOut' },
-          0.87
+          { opacity: 1, duration: 0.08, ease: 'power2.inOut' },
+          0.92
         );
       }
     }, sectionRef);
@@ -1137,86 +864,94 @@ export function AwakeningIntro() {
       pointer.smoothX += (pointer.nx - pointer.smoothX) * 0.06;
       pointer.smoothY += (pointer.ny - pointer.smoothY) * 0.06;
 
-      const m = Math.max(0, Math.min(3, mocoState.morph));
-      const idxA = Math.min(2, Math.floor(m));
-      const idxB = idxA + 1;
-      const frac = m - idxA;
-      const swirl = Math.sin(frac * Math.PI) * 0.5;
-
-      const bufA = shapes[idxA];
-      const bufB = shapes[idxB];
-      const posAttr = particleGeo.getAttribute('position') as THREE.BufferAttribute;
-      const arr = posAttr.array as Float32Array;
-
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
-        const i3 = i * 3;
-        const bx = bufA[i3] + (bufB[i3] - bufA[i3]) * frac;
-        const by = bufA[i3 + 1] + (bufB[i3 + 1] - bufA[i3 + 1]) * frac;
-        const bz = bufA[i3 + 2] + (bufB[i3 + 2] - bufA[i3 + 2]) * frac;
-
-        const breath = Math.sin(t * 0.0018 + i * 0.05) * 0.018;
-        arr[i3] = bx * Math.cos(swirl) - bz * Math.sin(swirl) + breath;
-        arr[i3 + 1] = by + Math.cos(t * 0.0015 + i * 0.03) * 0.014;
-        arr[i3 + 2] = bx * Math.sin(swirl) + bz * Math.cos(swirl);
-      }
-      posAttr.needsUpdate = true;
-
       const u = Math.max(0, Math.min(1, mocoState.flight));
       subjectCurve.getPointAt(u, subjPos);
       subjectCurve.getPointAt(Math.min(1, u + 0.025), subjAhead);
       cameraCurve.getPointAt(u, camPos);
 
+      // Seamless wake-up from shadow on scroll (frame 1 stays calm & veiled)
+      const wake = Math.min(1, u / 0.14);
+      keyLight.intensity = 0.25 + wake * 1.65;
+      rimLight.intensity = 0.5 + wake * 4.5;
+      ambient.intensity = 0.22 + wake * 0.32;
+      gridMats.forEach((m) => {
+        m.opacity = wake * 0.11;
+      });
+
       // Scroll-driven Liquid-Chrome Human Running Biomechanics (6 full stride cycles across flight)
-      const stridePhase = u * Math.PI * 12 + t * 0.0006;
-      runnerPrimary.root.position.set(subjPos.x, subjPos.y - 1.35, subjPos.z);
-      runnerPrimary.root.lookAt(subjAhead.x, subjAhead.y - 1.35, subjAhead.z);
-      updateHumanPose(runnerPrimary, stridePhase);
+      const ms = Math.max(0, Math.min(1, mocoState.marqueeSprint));
+      const inSprintFinale = ms > 0.001;
+      const stridePhase = (u * Math.PI * 12 + ms * Math.PI * 6) + t * 0.0006;
 
-      morphGroup.position.copy(subjPos);
-      morphGroup.rotation.y = u * Math.PI * 2.2 + t * 0.00025 + pointer.smoothX * 0.28;
-      morphGroup.rotation.x = 0.12 - pointer.smoothY * 0.22;
+      if (inSprintFinale) {
+        // Stack order: Black BG -> Giant Right-to-Left Marquee Text -> Chrome Human Running Left-to-Right
+        const sprintBlend = ms < 0.08 ? ms / 0.08 : ms > 0.92 ? (1 - ms) / 0.08 : 1;
+        const runnerX = -3.4 + ms * 6.8;
+        const runnerY = -0.35;
+        const runnerZ = -31.8;
 
-      rimLight.position.set(subjPos.x - 3, subjPos.y + 2, subjPos.z + 3);
-      fillLight.position.set(subjPos.x + 3, subjPos.y - 2, subjPos.z - 2);
+        runnerPrimary.root.position.set(runnerX, runnerY - 1.25, runnerZ);
+        runnerPrimary.root.lookAt(runnerX + 1.5, runnerY - 1.25, runnerZ);
+        updateHumanPose(runnerPrimary, stridePhase);
 
-      camera.position.set(
-        camPos.x + pointer.smoothX * 0.45,
-        camPos.y - pointer.smoothY * 0.35,
-        camPos.z
-      );
-      if (Math.abs(camera.fov - mocoState.fov) > 0.05) {
-        camera.fov = mocoState.fov;
-        camera.updateProjectionMatrix();
-      }
-      lookTarget.set(subjPos.x - 0.35, subjPos.y + 0.15, subjPos.z);
-      camera.lookAt(lookTarget);
-      camera.rotateZ(mocoState.roll);
+        rimLight.position.set(runnerX - 2, runnerY + 2.2, runnerZ + 3.2);
+        camera.position.set(runnerX * 0.18 + pointer.smoothX * 0.3, runnerY + 0.15 - pointer.smoothY * 0.2, runnerZ + 5.4);
+        if (Math.abs(camera.fov - mocoState.fov) > 0.05) {
+          camera.fov = mocoState.fov;
+          camera.updateProjectionMatrix();
+        }
+        camera.lookAt(runnerX * 0.18, runnerY + 0.15, runnerZ);
 
-      // Beat 2 (Private AI): Position pure-black + fast-counting white LLM weight matrix behind the humanoid
-      const matrixBlend =
-        u < 0.34 || u > 0.80
-          ? 0
-          : u < 0.44
-            ? (u - 0.34) / 0.10
-            : u > 0.70
-              ? (0.80 - u) / 0.10
-              : 1;
-      weightPlaneMat.opacity = matrixBlend * 0.94;
-      weightPlane.visible = matrixBlend > 0.01;
-      if (weightPlane.visible) {
-        viewDir.subVectors(subjPos, camera.position).normalize();
-        weightPlane.position.copy(subjPos).addScaledVector(viewDir, 5.2);
-        weightPlane.lookAt(camera.position);
-        if (t - lastWeightDraw > 55) {
-          lastWeightDraw = t;
-          drawWeightMatrix(t * 0.008 + u * 48);
+        marqueePlane.visible = true;
+        marqueePlaneMat.opacity = sprintBlend;
+        marqueePlane.position.set(runnerX * 0.18, runnerY + 0.1, runnerZ - 2.8);
+        marqueePlane.lookAt(camera.position);
+        drawMarqueeBanner(ms);
+        weightPlane.visible = false;
+      } else {
+        marqueePlane.visible = false;
+        runnerPrimary.root.position.set(subjPos.x, subjPos.y - 1.35, subjPos.z);
+        runnerPrimary.root.lookAt(subjAhead.x, subjAhead.y - 1.35, subjAhead.z);
+        updateHumanPose(runnerPrimary, stridePhase);
+
+        rimLight.position.set(subjPos.x - 3, subjPos.y + 2, subjPos.z + 3);
+
+        camera.position.set(
+          camPos.x + pointer.smoothX * 0.45,
+          camPos.y - pointer.smoothY * 0.35,
+          camPos.z
+        );
+        if (Math.abs(camera.fov - mocoState.fov) > 0.05) {
+          camera.fov = mocoState.fov;
+          camera.updateProjectionMatrix();
+        }
+        lookTarget.set(subjPos.x - 0.35, subjPos.y + 0.15, subjPos.z);
+        camera.lookAt(lookTarget);
+        camera.rotateZ(mocoState.roll);
+
+        // Beat 2 (Private AI): Position pure-black + fast-counting white LLM weight matrix behind the humanoid
+        const matrixBlend =
+          u < 0.34 || u > 0.80
+            ? 0
+            : u < 0.44
+              ? (u - 0.34) / 0.10
+              : u > 0.70
+                ? (0.80 - u) / 0.10
+                : 1;
+        weightPlaneMat.opacity = matrixBlend * 0.94;
+        weightPlane.visible = matrixBlend > 0.01;
+        if (weightPlane.visible) {
+          viewDir.subVectors(subjPos, camera.position).normalize();
+          weightPlane.position.copy(subjPos).addScaledVector(viewDir, 5.2);
+          weightPlane.lookAt(camera.position);
+          if (t - lastWeightDraw > 55) {
+            lastWeightDraw = t;
+            drawWeightMatrix(t * 0.008 + u * 48);
+          }
         }
       }
 
-      rgbShiftPass.uniforms['amount'].value = mocoState.rgbShift;
-      stars.rotation.y = t * 0.00003;
-
-      composer.render();
+      renderer.render(scene, camera);
       raf = window.requestAnimationFrame(renderLoop);
     };
 
@@ -1237,7 +972,6 @@ export function AwakeningIntro() {
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
-      composer.setSize(nw, nh);
     };
     window.addEventListener('resize', onResize);
 
@@ -1248,28 +982,18 @@ export function AwakeningIntro() {
       window.removeEventListener('resize', onResize);
       window.cancelAnimationFrame(raf);
       ctx.revert();
-      starGeo.dispose();
-      starMat.dispose();
       studioGrid.geometry.dispose();
       gridMats.forEach((m) => m.dispose());
-      beamGeos.forEach((g) => g.dispose());
-      beamMats.forEach((m) => m.dispose());
-      nebulaMats.forEach((m) => m.dispose());
-      nebTexBlue.dispose();
-      nebTexViolet.dispose();
-      nebTexEmerald.dispose();
-      particleGeo.dispose();
-      particleMat.dispose();
       runnerGeos.forEach((g) => g.dispose());
       runnerMats.forEach((m) => m.dispose());
       weightPlaneGeo.dispose();
       weightPlaneMat.dispose();
       weightTex.dispose();
-      spriteTex.dispose();
+      marqueePlaneGeo.dispose();
+      marqueePlaneMat.dispose();
+      marqueeTex.dispose();
       envRT.dispose();
       pmremGenerator.dispose();
-      bloomPass.dispose();
-      composer.dispose();
       renderer?.dispose();
       if (renderer?.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
@@ -1287,47 +1011,27 @@ export function AwakeningIntro() {
     >
       <div
         ref={frameRef}
-        className="relative h-full w-full bg-black overflow-hidden will-change-transform"
+        className="relative h-full w-full bg-[#05070B] overflow-hidden will-change-transform"
       >
-        {/* Top-left blurred horizontal telemetry marquee */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-6 left-6 md:left-14 z-30 w-[260px] sm:w-[360px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_18%,black_82%,transparent)]"
-        >
-          <div className="flex items-center gap-6 whitespace-nowrap font-mono text-[10px] tracking-[0.22em] text-slate-400/80 animate-pulse">
-            <span>PRIVATE AI</span>
-            <span className="text-cobalt-soft">0.0% EGRESS</span>
-            <span>ON-PREM</span>
-            <span className="text-emerald-verified">DAY-1 SAFETY</span>
-            <span>OWNED MODELS</span>
-          </div>
-        </div>
-
-        {/* Fine studio film grain + CRT scanlines */}
+        {/* Fine studio film grain */}
         <div
           aria-hidden="true"
           style={{
             backgroundImage:
               'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")',
           }}
-          className="pointer-events-none absolute inset-0 z-30 opacity-[0.045] mix-blend-overlay"
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px)',
-          }}
-          className="pointer-events-none absolute inset-0 z-30 opacity-45"
+          className="pointer-events-none absolute inset-0 z-30 opacity-[0.035] mix-blend-overlay"
         />
 
-        {/* Multi-Depth Parallax Code & Telemetry Matrices */}
+        {/* Multi-Depth Parallax Code & Telemetry Matrices (hidden on frame 1, offset right so headlines stay crystal clear) */}
         <div
           ref={codeLayerFarRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-12 z-[11] mix-blend-screen grid grid-cols-2 md:grid-cols-4 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-400/20"
+          className={`pointer-events-none absolute right-0 left-[46%] -top-12 z-[11] mix-blend-screen hidden md:grid grid-cols-2 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-400/20 transition-opacity duration-500 ${
+            activeBeat === 0 ? 'opacity-0' : 'opacity-100'
+          }`}
         >
-          {Array.from({ length: 4 }).map((_, colIdx) => (
+          {Array.from({ length: 2 }).map((_, colIdx) => (
             <div key={colIdx} className="space-y-2 overflow-hidden">
               {CODE_LINES.map((line, lineIdx) => (
                 <div key={`far-${colIdx}-${lineIdx}`} className="truncate">
@@ -1340,11 +1044,11 @@ export function AwakeningIntro() {
         <div
           ref={codeLayerNearRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 -top-16 z-[12] mix-blend-screen grid grid-cols-2 md:grid-cols-4 gap-4 p-6 font-mono text-[10px] leading-5 text-cobalt-soft/25 transition-opacity duration-500 ${
-            activeBeat === 1 ? 'opacity-100' : 'opacity-25'
+          className={`pointer-events-none absolute right-0 left-[50%] -top-16 z-[12] mix-blend-screen hidden md:grid grid-cols-2 gap-4 p-6 font-mono text-[10px] leading-5 text-slate-300/25 transition-opacity duration-500 ${
+            activeBeat === 1 ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          {Array.from({ length: 4 }).map((_, colIdx) => (
+          {Array.from({ length: 2 }).map((_, colIdx) => (
             <div key={colIdx} className="space-y-1.5 overflow-hidden">
               {CODE_LINES.map((line, lineIdx) => (
                 <div key={`near-${colIdx}-${lineIdx}`} className="truncate">
@@ -1409,59 +1113,20 @@ export function AwakeningIntro() {
           <div ref={progressBarRef} className="h-full w-full bg-cobalt origin-left" />
         </div>
 
-        {/* Beat 0: 0:09-0:12 Reference Preflight HUD + Framed Viewport */}
+        {/* Soft dark readability scrim behind left headline column */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 bottom-10 max-w-site mx-auto px-6 md:px-14 z-30 flex items-end justify-between transition-opacity duration-500 ${
-            activeBeat === 0 ? 'opacity-100' : 'opacity-0'
+          className={`pointer-events-none absolute inset-0 z-[18] bg-[radial-gradient(ellipse_at_22%_50%,rgba(5,7,11,0.88)_0%,rgba(5,7,11,0.52)_45%,transparent_75%)] transition-opacity duration-500 ${
+            inMarqueeScene ? 'opacity-0' : 'opacity-100'
           }`}
-        >
-          <div className="hidden sm:block w-[320px] border border-white/25 bg-black/80 p-3.5 font-mono text-[10px] tracking-[0.14em] space-y-1.5">
-            {preflightStep === 0 ? (
-              METER_ROWS.map((row, idx) => {
-                const filled =
-                  meterStep >= 2
-                    ? row.level
-                    : meterStep === 1
-                      ? Math.floor(row.level * 0.55)
-                      : 4 + idx;
-                return (
-                  <div key={row.label} className="flex items-center justify-between gap-4">
-                    <span className="text-slate-300">{row.label}</span>
-                    <span className="text-white tracking-[0.05em]">
-                      {'|'.repeat(filled)}
-                      <span className="text-white/20">{'|'.repeat(22 - filled)}</span>
-                    </span>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="space-y-1">
-                <div className="text-white mb-1">PREFLIGHT</div>
-                {PREFLIGHT_ROWS.map((row, idx) => (
-                  <div key={row.key} className="flex items-center justify-between gap-6 text-slate-300">
-                    <span>&gt; {row.key}</span>
-                    <span className={preflightStep > idx ? 'text-white' : 'text-white/25'}>
-                      {preflightStep > idx ? row.status : '...'}
-                    </span>
-                  </div>
-                ))}
-                {preflightStep >= 4 && (
-                  <div className="pt-1 text-cobalt-soft tracking-[0.18em]">READY FOR RUN</div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="hidden lg:block relative w-[330px] h-[380px] border border-white/25">
-            <span className="absolute -top-3 left-3 bg-white text-black px-2 py-0.5 font-mono text-[9px] tracking-widest">
-              CORE 1.0
-            </span>
-          </div>
-        </div>
+        />
 
         {/* Layer 3: Sharp Layout-Locked Kinetic Typography with Masked Line Reveals */}
-        <div className="pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex items-center">
+        <div
+          className={`pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex items-center transition-opacity duration-400 ${
+            inMarqueeScene ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
           <div className="relative w-full max-w-[580px] min-h-[260px]">
             {WALKTHROUGH_BEATS.map((beat, idx) => {
               const isActive = idx === activeBeat;
