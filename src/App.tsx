@@ -136,10 +136,10 @@ export function App() {
         Skip to main content
       </a>
 
-      <AwakeningIntro />
       <Navbar />
 
       <main id="main-content" ref={mainRef} className="relative">
+        <AwakeningIntro />
         <HeroSection />
         {/* On desktop with motion enabled, TrustStrip is pulled directly from the Hero 3D deck */}
         <div className={reducedMotion ? '' : 'lg:hidden'}>

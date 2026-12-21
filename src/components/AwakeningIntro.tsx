@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { ArrowRight } from 'lucide-react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ChevronDown } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const METER_ROWS = [
   { label: 'PRIVATE AI', level: 22 },
@@ -48,10 +51,6 @@ function createSoftGlowTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/**
- * Builds an articulated 3D spectral figure (0:09–0:31 reference choreography)
- * using Three.js geometry + dual chromatic aberration passes.
- */
 function createSpectralFigure(
   material: THREE.PointsMaterial,
   wireMaterial: THREE.LineBasicMaterial
@@ -67,19 +66,16 @@ function createSpectralFigure(
     geo.dispose();
   };
 
-  // Head, neck, torso, pelvis
   sampleMesh(new THREE.IcosahedronGeometry(0.24, 2), 0, 1.38, 0);
   sampleMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 12, 2), 0, 1.12, 0);
   sampleMesh(new THREE.CylinderGeometry(0.36, 0.24, 0.82, 18, 6), 0, 0.62, 0);
   sampleMesh(new THREE.CylinderGeometry(0.24, 0.22, 0.26, 16, 3), 0, 0.12, 0);
 
-  // Arms
   sampleMesh(new THREE.CylinderGeometry(0.09, 0.075, 0.56, 10, 4), -0.44, 0.72, 0.08);
   sampleMesh(new THREE.CylinderGeometry(0.07, 0.055, 0.5, 10, 4), -0.48, 0.28, 0.22);
   sampleMesh(new THREE.CylinderGeometry(0.09, 0.075, 0.56, 10, 4), 0.44, 0.72, -0.08);
   sampleMesh(new THREE.CylinderGeometry(0.07, 0.055, 0.5, 10, 4), 0.48, 0.28, -0.18);
 
-  // Legs
   sampleMesh(new THREE.CylinderGeometry(0.12, 0.095, 0.66, 12, 4), -0.17, -0.34, 0.14);
   sampleMesh(new THREE.CylinderGeometry(0.09, 0.065, 0.66, 12, 4), -0.18, -0.92, 0.02);
   sampleMesh(new THREE.CylinderGeometry(0.12, 0.095, 0.66, 12, 4), 0.17, -0.34, -0.14);
@@ -102,78 +98,27 @@ function createSpectralFigure(
 }
 
 /**
- * Scene 01 — The Awakening (~13.5s, activated by user action button):
- * Beat 1 (0.0–4.2s): Diagnostic meters + Preflight HUD + Framed 3D figure
- * Beat 2 (4.2–9.2s): Code matrix + oversized kinetic perspective typography
- * Beat 3 (9.2–12.2s): Multi-node film pull-back + VANCEL reveal
- * Exit (12.2–13.6s): Seamless luminance cross-transition into #F4F7FB Hero
+ * Scroll-driven Three.js + GSAP ScrollTrigger + Lenis Cinematic Intro:
+ * Replaces the click-gate with smooth scroll-scrubbed progression into the Hero.
  */
 export function AwakeningIntro() {
   const reducedMotion = useReducedMotion();
-  const [stage, setStage] = useState<'gate' | 'playing' | 'done'>(() => {
-    if (typeof window === 'undefined') return 'done';
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'done';
-    return window.sessionStorage.getItem('vancel_awakened') ? 'done' : 'gate';
-  });
   const [phase, setPhase] = useState<1 | 2 | 3>(1);
   const [meterStep, setMeterStep] = useState(0);
   const [preflightStep, setPreflightStep] = useState(0);
 
-  const isExitingRef = useRef(false);
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const lightBridgeRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
+  const lightBridgeRef = useRef<HTMLDivElement>(null);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
   const kineticLine1Ref = useRef<HTMLDivElement>(null);
   const kineticLine2Ref = useRef<HTMLDivElement>(null);
   const kineticLine3Ref = useRef<HTMLDivElement>(null);
   const vancelRevealRef = useRef<HTMLDivElement>(null);
 
-  const startIntro = useCallback(() => {
-    isExitingRef.current = false;
-    setPhase(1);
-    setMeterStep(0);
-    setPreflightStep(0);
-    setStage('playing');
-  }, []);
-
-  // Seamless cross-transition from dark CRT intro into the light-platinum Hero
-  const dismiss = useCallback(() => {
-    if (isExitingRef.current) return;
-    isExitingRef.current = true;
-    window.sessionStorage.setItem('vancel_awakened', '1');
-    const overlay = overlayRef.current;
-    const bridge = lightBridgeRef.current;
-
-    if (overlay && bridge) {
-      const exitTl = gsap.timeline({
-        onComplete: () => {
-          document.body.style.overflow = '';
-          setStage('done');
-        },
-      });
-      exitTl
-        .to(bridge, { opacity: 1, duration: 0.75, ease: 'power2.inOut' }, 0)
-        .to(
-          overlay,
-          { opacity: 0, scale: 1.02, duration: 0.85, ease: 'expo.inOut' },
-          0.55
-        );
-    } else {
-      document.body.style.overflow = '';
-      setStage('done');
-    }
-  }, []);
-
   useEffect(() => {
-    if (stage === 'gate') {
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = '';
-      };
-    }
-    if (stage !== 'playing' || !canvasHostRef.current) return;
+    if (reducedMotion || !sectionRef.current || !canvasHostRef.current) return;
 
-    document.body.style.overflow = 'hidden';
     const host = canvasHostRef.current;
     const width = host.clientWidth || window.innerWidth;
     const height = host.clientHeight || window.innerHeight;
@@ -186,8 +131,7 @@ export function AwakeningIntro() {
         powerPreference: 'high-performance',
       });
     } catch {
-      const fallbackTimer = window.setTimeout(dismiss, 0);
-      return () => window.clearTimeout(fallbackTimer);
+      return;
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -196,7 +140,7 @@ export function AwakeningIntro() {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 60);
-    camera.position.set(0, 0.15, 5.1);
+    camera.position.set(0, 0.15, 5.0);
 
     const spriteTex = createSoftGlowTexture();
 
@@ -252,10 +196,9 @@ export function AwakeningIntro() {
     echoLeft.root.scale.setScalar(0.001);
     echoRight.root.scale.setScalar(0.001);
     stageGroup.add(echoLeft.root, echoRight.root);
-
     scene.add(stageGroup);
 
-    // Background 3D Neural Network Web (Z = -2.8)
+    // Background 3D Neural Network Web (Z = -1.8 to -5.2)
     const netCount = 96;
     const netCoords = new Float32Array(netCount * 3);
     for (let i = 0; i < netCount; i++) {
@@ -306,96 +249,113 @@ export function AwakeningIntro() {
     scene.add(bgNeuralGroup);
 
     const animState = {
-      camZ: 4.9,
+      camZ: 5.0,
       figX: 1.25,
       echoScale: 0.001,
       spinBoost: 1,
     };
 
-    const tl = gsap.timeline();
+    const emitNavHidden = (hidden: boolean) => {
+      window.dispatchEvent(new CustomEvent('vancel:deck-nav', { detail: { hidden } }));
+    };
 
-    // Beat 1 (0.0s -> 4.2s): Diagnostic meters & preflight sequence
-    const t1 = window.setTimeout(() => setMeterStep(1), 500);
-    const t2 = window.setTimeout(() => setMeterStep(2), 1150);
-    const t3 = window.setTimeout(() => setPreflightStep(1), 1950);
-    const t4 = window.setTimeout(() => setPreflightStep(2), 2550);
-    const t5 = window.setTimeout(() => setPreflightStep(3), 3100);
-    const t6 = window.setTimeout(() => setPreflightStep(4), 3600);
-    const tPhase2 = window.setTimeout(() => setPhase(2), 4200);
-    const tPhase3 = window.setTimeout(() => setPhase(3), 9200);
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top top',
+          end: '+=240%',
+          pin: true,
+          pinSpacing: true,
+          scrub: 0.75,
+          anticipatePin: 1,
+          onEnter: () => emitNavHidden(true),
+          onLeave: () => emitNavHidden(false),
+          onEnterBack: () => emitNavHidden(true),
+          onLeaveBack: () => emitNavHidden(false),
+          onUpdate: (self) => {
+            const p = self.progress;
+            setMeterStep(p < 0.05 ? 0 : p < 0.11 ? 1 : 2);
+            setPreflightStep(p < 0.14 ? 0 : p < 0.19 ? 1 : p < 0.24 ? 2 : p < 0.28 ? 3 : 4);
+            setPhase(p < 0.32 ? 1 : p < 0.68 ? 2 : 3);
+            if (p > 0.88) emitNavHidden(false);
+            else if (self.isActive) emitNavHidden(true);
+          },
+        },
+      });
 
-    // Beat 2 (4.2s -> 9.2s): Camera push-in + 3 kinetic typography sweeps
-    tl.to(
-      animState,
-      { figX: 0, camZ: 4.05, spinBoost: 1.65, duration: 1.1, ease: 'expo.inOut' },
-      4.2
-    );
+      if (scrollCueRef.current) {
+        tl.to(scrollCueRef.current, { opacity: 0, duration: 0.08 }, 0.02);
+      }
 
-    if (kineticLine1Ref.current) {
-      tl.fromTo(
-        kineticLine1Ref.current,
-        { xPercent: 55, opacity: 0 },
-        { xPercent: -30, opacity: 1, duration: 1.6, ease: 'power2.out' },
-        4.4
-      ).to(kineticLine1Ref.current, { opacity: 0, duration: 0.35 }, 5.85);
-    }
-
-    if (kineticLine2Ref.current) {
-      tl.fromTo(
-        kineticLine2Ref.current,
-        { xPercent: -45, opacity: 0 },
-        { xPercent: 22, opacity: 1, duration: 1.75, ease: 'power2.out' },
-        5.9
-      ).to(kineticLine2Ref.current, { opacity: 0, duration: 0.35 }, 7.5);
-    }
-
-    if (kineticLine3Ref.current) {
-      tl.fromTo(
-        kineticLine3Ref.current,
-        { scale: 1.32, opacity: 0 },
-        { scale: 1, opacity: 1, duration: 1.15, ease: 'expo.out' },
-        7.55
-      ).to(kineticLine3Ref.current, { opacity: 0, duration: 0.35 }, 8.95);
-    }
-
-    // Beat 3 (9.2s -> 12.2s): Pull-back with multi-node spectral echoes + VANCEL reveal
-    tl.to(
-      animState,
-      { camZ: 6.6, echoScale: 0.9, spinBoost: 0.65, duration: 1.4, ease: 'expo.out' },
-      9.2
-    );
-
-    if (vancelRevealRef.current) {
-      tl.fromTo(
-        vancelRevealRef.current,
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 1.0, ease: 'expo.out' },
-        9.85
+      // Beat 1 -> Beat 2 camera push-in & center shift (0.30 -> 0.40)
+      tl.to(
+        animState,
+        { figX: 0, camZ: 4.05, spinBoost: 1.75, duration: 0.12, ease: 'power2.inOut' },
+        0.30
       );
-    }
 
-    // Seamless exit starting at 12.2s -> finishes ~13.6s directly into #F4F7FB Hero
-    const autoExit = window.setTimeout(() => {
-      dismiss();
-    }, 12200);
+      if (kineticLine1Ref.current) {
+        tl.fromTo(
+          kineticLine1Ref.current,
+          { xPercent: 55, opacity: 0 },
+          { xPercent: -30, opacity: 1, duration: 0.14, ease: 'power2.out' },
+          0.34
+        ).to(kineticLine1Ref.current, { opacity: 0, duration: 0.04 }, 0.46);
+      }
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismiss();
-    };
-    window.addEventListener('keydown', onKeyDown);
+      if (kineticLine2Ref.current) {
+        tl.fromTo(
+          kineticLine2Ref.current,
+          { xPercent: -45, opacity: 0 },
+          { xPercent: 22, opacity: 1, duration: 0.15, ease: 'power2.out' },
+          0.46
+        ).to(kineticLine2Ref.current, { opacity: 0, duration: 0.04 }, 0.59);
+      }
 
-    const onResize = () => {
-      if (!renderer || !host) return;
-      const nw = host.clientWidth || window.innerWidth;
-      const nh = host.clientHeight || window.innerHeight;
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
-    };
-    window.addEventListener('resize', onResize);
+      if (kineticLine3Ref.current) {
+        tl.fromTo(
+          kineticLine3Ref.current,
+          { scale: 1.32, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.1, ease: 'power2.out' },
+          0.58
+        ).to(kineticLine3Ref.current, { opacity: 0, duration: 0.04 }, 0.67);
+      }
 
+      // Beat 3 pull-back + side echoes + VANCEL reveal (0.68 -> 0.88)
+      tl.to(
+        animState,
+        { camZ: 6.6, echoScale: 0.9, spinBoost: 0.65, duration: 0.16, ease: 'power2.out' },
+        0.68
+      );
+
+      if (vancelRevealRef.current) {
+        tl.fromTo(
+          vancelRevealRef.current,
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' },
+          0.72
+        );
+      }
+
+      // Seamless luminance cross-bridge into #F4F7FB Hero (0.86 -> 1.0)
+      if (lightBridgeRef.current) {
+        tl.to(
+          lightBridgeRef.current,
+          { opacity: 1, duration: 0.14, ease: 'power2.inOut' },
+          0.86
+        );
+      }
+    }, sectionRef);
+
+    let inView = true;
     let raf = 0;
+
     const renderLoop = (t: number) => {
+      if (!inView) {
+        raf = 0;
+        return;
+      }
       camera.position.z = animState.camZ;
       heroFigure.position.x = animState.figX;
 
@@ -414,15 +374,33 @@ export function AwakeningIntro() {
       renderer?.render(scene, camera);
       raf = window.requestAnimationFrame(renderLoop);
     };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = Boolean(entry?.isIntersecting);
+        if (inView && !raf) raf = window.requestAnimationFrame(renderLoop);
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(sectionRef.current);
     raf = window.requestAnimationFrame(renderLoop);
 
+    const onResize = () => {
+      if (!renderer || !host) return;
+      const nw = host.clientWidth || window.innerWidth;
+      const nh = host.clientHeight || window.innerHeight;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    };
+    window.addEventListener('resize', onResize);
+
     return () => {
-      document.body.style.overflow = '';
-      [t1, t2, t3, t4, t5, t6, tPhase2, tPhase3, autoExit].forEach(window.clearTimeout);
-      window.removeEventListener('keydown', onKeyDown);
+      emitNavHidden(false);
+      observer.disconnect();
       window.removeEventListener('resize', onResize);
       window.cancelAnimationFrame(raf);
-      tl.kill();
+      ctx.revert();
       [figMain, figWarm, figCool, echoLeft, echoRight].forEach((f) => {
         f.cloudGeo.dispose();
         f.ringWire.dispose();
@@ -441,95 +419,15 @@ export function AwakeningIntro() {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [stage, dismiss]);
+  }, [reducedMotion]);
 
-  if (stage === 'done' || reducedMotion) return null;
-
-  if (stage === 'gate') {
-    return (
-      <div
-        ref={overlayRef}
-        role="dialog"
-        aria-label="Vancel landing entry"
-        className="fixed inset-0 z-[100] bg-[#050811] text-white overflow-hidden select-none flex flex-col justify-between px-6 md:px-14 py-10"
-      >
-        {/* Architectural radial aura & grid */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(37,99,235,0.2),transparent_62%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-arch-grid opacity-30"
-        />
-
-        {/* Top bar */}
-        <div className="relative z-10 max-w-site w-full mx-auto flex items-center justify-between">
-          <span className="font-mono text-[11px] tracking-[0.28em] uppercase text-slate-400">
-            PRIVATE INTELLIGENCE
-          </span>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="font-mono text-[11px] tracking-[0.2em] uppercase text-slate-400 hover:text-white transition-colors"
-          >
-            Skip to site →
-          </button>
-        </div>
-
-        {/* Center Editorial Typography & Vancel Identity */}
-        <div className="relative z-10 max-w-site w-full mx-auto my-auto flex flex-col items-center text-center">
-          <span className="font-mono text-xs tracking-[0.38em] uppercase text-cobalt-soft mb-6">
-            VANCEL
-          </span>
-
-          <h1 className="font-display font-semibold tracking-[-0.04em] text-[clamp(2.8rem,7vw,6.2rem)] leading-[0.98] text-white max-w-[16ch]">
-            Own your{' '}
-            <span className="font-serif italic font-normal text-[#93C5FD] tracking-[-0.015em]">
-              intelligence.
-            </span>
-          </h1>
-
-          <p className="mt-6 text-base md:text-lg text-slate-300 max-w-[46ch] leading-[1.6]">
-            Private AI inside your own infrastructure, on data that is ready for it, with safety built in from the first day.
-          </p>
-
-          <div className="mt-10 flex flex-col items-center gap-4">
-            <button
-              type="button"
-              onClick={startIntro}
-              className="group inline-flex items-center gap-3 rounded-full border border-cobalt-light/50 bg-cobalt px-8 py-4 text-sm md:text-base font-medium text-white shadow-[0_16px_48px_-10px_rgba(37,99,235,0.65)] hover:bg-cobalt-light transition-all duration-300"
-            >
-              <span>Enter Vancel</span>
-              <ArrowRight
-                className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* Bottom subtle telemetry */}
-        <div className="relative z-10 max-w-site w-full mx-auto flex items-center justify-between font-mono text-[10px] tracking-[0.24em] uppercase text-slate-500">
-          <span>CONTROLLED INFRASTRUCTURE</span>
-          <span>TRUSTED AI</span>
-        </div>
-
-        <div
-          ref={lightBridgeRef}
-          aria-hidden="true"
-          className="pointer-events-none opacity-0 absolute inset-0 z-20 bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)]"
-        />
-      </div>
-    );
-  }
+  if (reducedMotion) return null;
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-label="Vancel opening sequence"
-      className="fixed inset-0 z-[100] bg-black text-white overflow-hidden select-none font-mono"
+    <section
+      ref={sectionRef}
+      aria-label="Vancel cinematic introduction"
+      className="relative h-[100svh] w-full bg-black text-white overflow-hidden select-none font-mono"
     >
       {/* Subtle CRT scanlines */}
       <div
@@ -546,7 +444,6 @@ export function AwakeningIntro() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[5] overflow-hidden opacity-55"
       >
-        {/* Subtle technical grid */}
         <div className="absolute inset-0 bg-arch-grid opacity-25" />
 
         {/* Bottom-left: Live Bar Chart */}
@@ -663,7 +560,7 @@ export function AwakeningIntro() {
         </div>
       </div>
 
-      {/* Three.js 3D Spectral Figure Canvas */}
+      {/* Three.js 3D Spectral Figure + Background Neural Web Canvas */}
       <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-20" />
 
       {/* Beat 1: Left Diagnostic / Preflight HUD + Right Frame Border */}
@@ -744,21 +641,22 @@ export function AwakeningIntro() {
         </div>
       </div>
 
+      {/* Scroll prompt at initial entry */}
+      <div
+        ref={scrollCueRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-7 right-6 md:right-14 z-30 flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-slate-300"
+      >
+        <span>SCROLL TO ENTER</span>
+        <ChevronDown className="w-4 h-4 animate-bounce text-cobalt-soft" />
+      </div>
+
       {/* Light-Platinum Bridge Layer for seamless transition into Hero (#F4F7FB) */}
       <div
         ref={lightBridgeRef}
         aria-hidden="true"
         className="pointer-events-none opacity-0 absolute inset-0 z-[35] bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)]"
       />
-
-      {/* Bottom-right Skip / Exit control */}
-      <button
-        type="button"
-        onClick={dismiss}
-        className="absolute bottom-6 right-6 z-40 border border-white/30 bg-black/85 px-4 py-2 text-[11px] tracking-[0.2em] uppercase text-slate-200 hover:border-white hover:bg-white hover:text-black transition-colors"
-      >
-        SKIP INTRO &gt;
-      </button>
-    </div>
+    </section>
   );
 }
