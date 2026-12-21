@@ -11,6 +11,15 @@ interface NavbarProps {
   variant?: 'deck' | 'page';
 }
 
+/** "Home" on the homepage skips the intro and lands on the home section. */
+function goHome(e: React.MouseEvent<HTMLAnchorElement>, href: string, isPage: boolean) {
+  if (href !== '#home' || isPage) return;
+  e.preventDefault();
+  const detail = { handled: false };
+  window.dispatchEvent(new CustomEvent('vancel:go-home', { detail }));
+  if (!detail.handled) window.scrollTo({ top: 0 });
+}
+
 export function Navbar({ variant = 'deck' }: NavbarProps) {
   const isPage = variant === 'page';
   const path = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/';
@@ -112,6 +121,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
               <a
                 key={item.label}
                 href={navHref(item.href)}
+                onClick={(e) => goHome(e, item.href, isPage)}
                 aria-current={(isPage ? item.href === path : idx === 0) ? 'page' : undefined}
                 className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
                   (isPage ? item.href === path : idx === 0)
@@ -167,7 +177,10 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
               <a
                 key={item.label}
                 href={navHref(item.href)}
-                onClick={() => setMobileOpen(false)}
+                onClick={(e) => {
+                  goHome(e, item.href, isPage);
+                  setMobileOpen(false);
+                }}
                 className="py-4 text-lg font-display font-medium text-[#F3F4F6] hover:text-cobalt-light transition-colors flex items-center justify-between"
               >
                 <span>{item.label}</span>

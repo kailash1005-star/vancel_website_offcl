@@ -153,8 +153,8 @@ export function VancelLogoIntro() {
           style={{ fontFamily: "'Michroma', 'Space Grotesk', system-ui, sans-serif" }}
           className="flex w-max whitespace-nowrap text-[clamp(4.5rem,14vw,12rem)] tracking-[0.14em] text-white uppercase will-change-transform"
         >
-          <span className="pr-16">OWN YOUR INTELLIGENCE &nbsp;•&nbsp; VANCEL &nbsp;•&nbsp;</span>
-          <span className="pr-16">OWN YOUR INTELLIGENCE &nbsp;•&nbsp; VANCEL &nbsp;•&nbsp;</span>
+          <span className="pr-16">OWN YOUR INTELLIGENCE &nbsp;•&nbsp;</span>
+          <span className="pr-16">OWN YOUR INTELLIGENCE &nbsp;•&nbsp;</span>
         </div>
       </div>
 
