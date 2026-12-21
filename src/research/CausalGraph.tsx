@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /*
  * An abstract causal graph: inputs on the left, a hidden layer, one decision on
  * the right. Deliberately unlabelled; it illustrates "why a model decided",
@@ -28,11 +30,11 @@ const curve = (a: readonly [number, number], b: readonly [number, number]) => {
   return `M ${a[0]} ${a[1]} C ${mx} ${a[1]}, ${mx} ${b[1]}, ${b[0]} ${b[1]}`;
 };
 
-export function CausalGraph({ className, dark }: { className?: string; dark?: boolean }) {
+export function CausalGraph({ className, style, dark }: { className?: string; style?: CSSProperties; dark?: boolean }) {
   const stroke = dark ? 'rgba(255,255,255,0.35)' : 'rgba(9,11,16,0.28)';
   const fill = dark ? '#fff' : '#090B10';
   return (
-    <svg viewBox="0 0 360 380" className={className} aria-hidden="true">
+    <svg viewBox="0 0 360 380" className={className} style={style} aria-hidden="true">
       {EDGES.map((e, i) => (
         <path
           key={i}

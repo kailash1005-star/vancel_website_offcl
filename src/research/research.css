@@ -20,6 +20,48 @@
   }
 }
 
+.rs-flow.on {
+  stroke: #2563eb;
+  stroke-width: 2.4px;
+}
+
+/* Input chips: the one that drove the decision lights up */
+.rs-chip,
+.rs-chip-ic {
+  transition: border-color 0.4s, box-shadow 0.4s, background-color 0.4s, color 0.4s;
+}
+.rs-chip.on {
+  border-color: rgba(37, 99, 235, 0.55);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 14px 30px -18px rgba(37, 99, 235, 0.7);
+}
+.rs-chip.on .rs-chip-ic {
+  background-color: #2563eb;
+  color: #fff;
+}
+
+/* Contribution bars in the "why" panel */
+.rs-bar {
+  transform-origin: left center;
+  transform: scaleX(var(--w, 0));
+  background: rgba(9, 11, 16, 0.26);
+  transition: background-color 0.4s;
+}
+.rs-row {
+  transition: color 0.4s;
+}
+.rs-row.on {
+  color: #2563eb;
+  font-weight: 600;
+}
+.rs-row.on .rs-bar {
+  background: #2563eb;
+}
+
+/* Data packets on the deployment diagram */
+.rs-pkt {
+  transition: fill 0.4s;
+}
+
 /* Focus-area rail */
 .rs-blabel > span:last-child {
   transition: color 0.3s;

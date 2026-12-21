@@ -19,7 +19,6 @@ export function PaperChapter() {
     const fit = makeFit(el);
     const cover = $('[data-cover]', el);
     const pages = $$('[data-page]', el);
-    const lines = $$('[data-tline]', el);
     const items = $$('[data-item]', el);
 
     return {
@@ -30,21 +29,19 @@ export function PaperChapter() {
           const u = ease(seg(p, 0.3, 0.42));
           fit.place(1, lerp(325, 900, u), lerp(500, 560, u));
         } else fit.place(1);
-        const up = ease(seg(p, 0.02, 0.3));
-        cover.style.transform = `translateY(${lerp(320, 0, up)}px) rotate(${lerp(7, -1.5, up)}deg)`;
-        cover.style.opacity = String(seg(p, 0.02, 0.1));
-        lines.forEach((l, i) => {
-          const v = eo(seg(p, 0.18 + i * 0.03, 0.28 + i * 0.03));
-          l.style.transform = `translateY(${(1 - v) * 105}%)`;
-        });
-        const fan = ease(seg(p, 0.28, 0.46));
+        // Already on screen as the chapter arrives (no empty gap): it comes
+        // in tilted and settles upright as you scroll.
+        const up = ease(seg(p, 0, 0.26));
+        const y = lerp(24, 0, up);
+        const r = lerp(4, -1.5, up);
+        cover.style.transform = `translateY(${y}px) rotate(${r}deg)`;
+        const fan = ease(seg(p, 0.2, 0.42));
         pages.forEach((pg, i) => {
           const n = i + 1;
-          pg.style.transform = `translateY(${lerp(320, 0, up)}px) translateX(${fan * n * 26}px) rotate(${lerp(7, -1.5, up) + fan * n * 3.2}deg)`;
-          pg.style.opacity = String(seg(p, 0.04, 0.12));
+          pg.style.transform = `translateY(${y}px) translateX(${(0.25 + fan * 0.75) * n * 26}px) rotate(${r + (0.25 + fan * 0.75) * n * 3.2}deg)`;
         });
         items.forEach((it, i) => {
-          const v = eo(seg(p, 0.34 + i * 0.07, 0.44 + i * 0.07));
+          const v = eo(seg(p, 0.1 + i * 0.06, 0.2 + i * 0.06));
           it.style.opacity = String(v);
           it.style.transform = `translateY(${(1 - v) * 22}px)`;
         });
@@ -57,10 +54,10 @@ export function PaperChapter() {
   const titleLines = ['Causal explainability', 'in ML-driven investment', 'decisions by German banks', 'in the financial industry'];
 
   return (
-    <Stage ref={ref} id="featured" label={FEATURED.label} len="340vh" w={1200} h={700}>
+    <Stage ref={ref} id="featured" label={FEATURED.label} len="340vh" w={1200} h={700} className="-mt-[14vh]">
       {/* Pages behind the cover */}
       {[3, 2, 1].map((n) => (
-        <div key={n} data-page className="absolute rounded-[6px] border border-black/[0.08] bg-[#fbfbf9] shadow-[0_20px_40px_-30px_rgba(9,11,16,0.5)]" style={{ left: COVER.x, top: COVER.y, width: COVER.w, height: COVER.h, transformOrigin: '30% 100%', opacity: 0 }}>
+        <div key={n} data-page className="absolute rounded-[6px] border border-black/[0.08] bg-[#fbfbf9] shadow-[0_20px_40px_-30px_rgba(9,11,16,0.5)]" style={{ left: COVER.x, top: COVER.y, width: COVER.w, height: COVER.h, transformOrigin: '30% 100%', transform: `translateY(24px) translateX(${n * 6.5}px) rotate(${4 + n * 0.8}deg)` }}>
           <div className="space-y-2.5 p-10 pt-16">
             {Array.from({ length: 14 }, (_, i) => (
               <span key={i} className="block h-[5px] rounded bg-ink/[0.07]" style={{ width: `${70 + ((i * 37) % 30)}%` }} />
@@ -70,12 +67,12 @@ export function PaperChapter() {
       ))}
 
       {/* Cover */}
-      <article data-cover className="absolute flex flex-col rounded-[6px] bg-white p-10 shadow-[0_50px_90px_-40px_rgba(9,11,16,0.55),0_0_0_1px_rgba(9,11,16,0.06)] will-change-transform" style={{ left: COVER.x, top: COVER.y, width: COVER.w, height: COVER.h, transformOrigin: '30% 100%', opacity: 0 }}>
+      <article data-cover className="absolute flex flex-col rounded-[6px] bg-white p-10 shadow-[0_50px_90px_-40px_rgba(9,11,16,0.55),0_0_0_1px_rgba(9,11,16,0.06)] will-change-transform" style={{ left: COVER.x, top: COVER.y, width: COVER.w, height: COVER.h, transformOrigin: '30% 100%', transform: 'translateY(24px) rotate(4deg)' }}>
         <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-cobalt">{FEATURED.label}</p>
-        <h3 className="mt-8 text-[30px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
+        <h3 className="mt-8 whitespace-nowrap text-[27px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
           {titleLines.map((t) => (
             <span key={t} className="block overflow-hidden pb-[2px]">
-              <span data-tline className="block will-change-transform" style={{ transform: 'translateY(105%)' }}>{t}</span>
+              <span className="block">{t}</span>
             </span>
           ))}
         </h3>

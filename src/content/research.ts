@@ -72,6 +72,29 @@ export const FOCUS = {
   ],
 };
 
+/**
+ * The two steps of the deployment diagram. Wording from the comparison table
+ * in SourceofTruth.md ("What is on-premise AI?").
+ */
+export const DEPLOY = [
+  {
+    id: 'public',
+    tab: 'Public AI service',
+    rows: [
+      { k: 'Where your data goes', v: 'To the provider’s servers' },
+      { k: 'Audit and explainability', v: 'Limited visibility' },
+    ],
+  },
+  {
+    id: 'private',
+    tab: 'Private, on-premise AI',
+    rows: [
+      { k: 'Where your data goes', v: 'Stays in your infrastructure' },
+      { k: 'Audit and explainability', v: 'Full control and logs' },
+    ],
+  },
+];
+
 /** Repeatable card template: add a paper by adding an entry. */
 export const PUBLICATIONS: Publication[] = [
   {
