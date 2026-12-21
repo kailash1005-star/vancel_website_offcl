@@ -299,194 +299,217 @@ interface WireframeRunnerRig {
   mats: THREE.Material[];
 }
 
-function createWireframeRunner(options?: {
-  wireColor?: number;
-  wireOpacity?: number;
-  accentColor?: number;
-  coreOpacity?: number;
-  isGhost?: boolean;
-}): WireframeRunnerRig {
-  const wireColor = options?.wireColor ?? 0x93c5fd;
-  const wireOpacity = options?.wireOpacity ?? 0.62;
-  const accentColor = options?.accentColor ?? 0x8b5cf6;
-  const coreOpacity = options?.coreOpacity ?? 0.72;
-  const isGhost = options?.isGhost ?? false;
-
+function createWireframeRunner(): WireframeRunnerRig {
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
-
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: wireColor,
-    wireframe: true,
-    transparent: true,
-    opacity: wireOpacity,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const accentWireMat = new THREE.MeshBasicMaterial({
-    color: accentColor,
-    wireframe: true,
-    transparent: true,
-    opacity: wireOpacity * 0.85,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: 0x050814,
-    metalness: 0.92,
-    roughness: 0.22,
-    transparent: true,
-    opacity: isGhost ? 0 : coreOpacity,
-  });
-  const nodeMat = new THREE.MeshBasicMaterial({
-    color: 0xe0f2fe,
-    transparent: true,
-    opacity: isGhost ? wireOpacity * 0.65 : 0.92,
-    blending: THREE.AdditiveBlending,
-  });
-  mats.push(wireMat, accentWireMat, coreMat, nodeMat);
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     geos.push(g);
     return g;
   };
 
-  const makeLimbSegment = (
-    topR: number,
-    botR: number,
-    length: number,
-    radialSegs = 12,
-    heightSegs = 6,
-    useAccent = false
+  // Crisp CAD/motion-capture wireframe lines + dark obsidian inner body for true 3D occlusion
+  const primaryLineMat = new THREE.LineBasicMaterial({
+    color: 0x93c5fd,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+  });
+  const accentLineMat = new THREE.LineBasicMaterial({
+    color: 0x8b5cf6,
+    transparent: true,
+    opacity: 0.58,
+    blending: THREE.AdditiveBlending,
+  });
+  const nerveLineMat = new THREE.LineBasicMaterial({
+    color: 0xe0f2fe,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+  });
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0x050814,
+    metalness: 0.88,
+    roughness: 0.28,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
+  mats.push(primaryLineMat, accentLineMat, nerveLineMat, coreMat);
+
+  const buildAnatomicalPart = (
+    profile: [number, number][],
+    radialSegs: number,
+    scale: [number, number, number] = [1, 1, 1],
+    lineMat: THREE.LineBasicMaterial = primaryLineMat
   ) => {
     const group = new THREE.Group();
-    const geo = trackGeo(
-      new THREE.CylinderGeometry(topR, botR, length, radialSegs, heightSegs, false)
-    );
-    geo.translate(0, -length * 0.5, 0);
-    if (!isGhost) {
-      const coreGeo = trackGeo(
-        new THREE.CylinderGeometry(topR * 0.74, botR * 0.74, length * 0.96, radialSegs, 1, false)
-      );
-      coreGeo.translate(0, -length * 0.5, 0);
-      group.add(new THREE.Mesh(coreGeo, coreMat));
-    }
-    group.add(new THREE.Mesh(geo, useAccent ? accentWireMat : wireMat));
+    const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
+    const solidGeo = trackGeo(new THREE.LatheGeometry(pts, radialSegs));
+    solidGeo.scale(scale[0], scale[1], scale[2]);
+    const wireGeo = trackGeo(new THREE.WireframeGeometry(solidGeo));
+    group.add(new THREE.Mesh(solidGeo, coreMat));
+    group.add(new THREE.LineSegments(wireGeo, lineMat));
     return group;
   };
 
-  const makeJointNode = (radius: number) => {
+  const makeJointSphere = (radius: number) => {
     const g = new THREE.Group();
-    const ringGeo = trackGeo(new THREE.TorusGeometry(radius, radius * 0.16, 8, 18));
-    const ring = new THREE.Mesh(ringGeo, nodeMat);
-    ring.rotation.y = Math.PI / 2;
-    g.add(ring);
-    if (!isGhost) {
-      const dotGeo = trackGeo(new THREE.OctahedronGeometry(radius * 0.52, 0));
-      g.add(new THREE.Mesh(dotGeo, accentWireMat));
-    }
+    const solid = trackGeo(new THREE.SphereGeometry(radius, 12, 10));
+    const wire = trackGeo(new THREE.WireframeGeometry(solid));
+    g.add(new THREE.Mesh(solid, coreMat));
+    g.add(new THREE.LineSegments(wire, accentLineMat));
     return g;
   };
 
   const root = new THREE.Group();
 
-  // Pelvis (anatomical hip girdle)
+  // Pelvis (anatomical iliac hip girdle)
   const pelvis = new THREE.Group();
   pelvis.position.set(0, 0.98, 0);
   root.add(pelvis);
 
-  const pelvisGeo = trackGeo(new THREE.CylinderGeometry(0.155, 0.135, 0.2, 14, 4));
-  pelvisGeo.scale(1.18, 1, 0.78);
-  pelvis.add(new THREE.Mesh(pelvisGeo, wireMat));
-  if (!isGhost) {
-    const pCore = trackGeo(new THREE.CylinderGeometry(0.12, 0.1, 0.18, 12, 1));
-    pCore.scale(1.12, 1, 0.72);
-    pelvis.add(new THREE.Mesh(pCore, coreMat));
-  }
+  const pelvisMesh = buildAnatomicalPart(
+    [
+      [0.08, -0.09],
+      [0.145, -0.04],
+      [0.16, 0.04],
+      [0.138, 0.1],
+    ],
+    18,
+    [1.16, 1, 0.74]
+  );
+  pelvis.add(pelvisMesh);
 
-  // Spine & sculpted ribcage chest
+  // Lower spine / waist
   const spine = new THREE.Group();
-  spine.position.set(0, 0.1, 0);
+  spine.position.set(0, 0.09, 0);
   pelvis.add(spine);
 
-  const waistGeo = trackGeo(new THREE.CylinderGeometry(0.16, 0.14, 0.24, 14, 4));
-  waistGeo.scale(1.15, 1, 0.76);
-  waistGeo.translate(0, 0.12, 0);
-  spine.add(new THREE.Mesh(waistGeo, accentWireMat));
+  const abdomen = buildAnatomicalPart(
+    [
+      [0.136, 0],
+      [0.132, 0.09],
+      [0.148, 0.18],
+      [0.164, 0.24],
+    ],
+    18,
+    [1.14, 1, 0.72],
+    accentLineMat
+  );
+  spine.add(abdomen);
 
+  // Sculpted athletic ribcage & shoulders
   const chest = new THREE.Group();
-  chest.position.set(0, 0.24, 0);
+  chest.position.set(0, 0.23, 0);
   spine.add(chest);
 
-  // Tapered anatomical ribcage
-  const chestPts = [
-    new THREE.Vector2(0.14, 0),
-    new THREE.Vector2(0.195, 0.14),
-    new THREE.Vector2(0.215, 0.28),
-    new THREE.Vector2(0.175, 0.38),
-    new THREE.Vector2(0.08, 0.42),
-  ];
-  const chestGeo = trackGeo(new THREE.LatheGeometry(chestPts, 16));
-  chestGeo.scale(1.18, 1, 0.74);
-  chest.add(new THREE.Mesh(chestGeo, wireMat));
-  if (!isGhost) {
-    const chestCore = trackGeo(new THREE.LatheGeometry(chestPts, 12));
-    chestCore.scale(1.06, 0.96, 0.66);
-    chest.add(new THREE.Mesh(chestCore, coreMat));
-  }
+  const ribcage = buildAnatomicalPart(
+    [
+      [0.16, 0],
+      [0.195, 0.11],
+      [0.222, 0.24],
+      [0.215, 0.34],
+      [0.14, 0.41],
+      [0.068, 0.44],
+    ],
+    20,
+    [1.22, 1, 0.72]
+  );
+  chest.add(ribcage);
 
   // Dorsal spine energy line
-  const spineLineGeo = trackGeo(
-    new THREE.CylinderGeometry(0.016, 0.016, 0.58, 6, 8)
-  );
-  spineLineGeo.translate(0, 0.18, -0.11);
-  chest.add(new THREE.Mesh(spineLineGeo, nodeMat));
+  const spineCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.22, -0.1),
+    new THREE.Vector3(0, 0.0, -0.125),
+    new THREE.Vector3(0, 0.22, -0.135),
+    new THREE.Vector3(0, 0.43, -0.07),
+  ]);
+  const spineGeo = trackGeo(new THREE.BufferGeometry().setFromPoints(spineCurve.getPoints(16)));
+  chest.add(new THREE.Line(spineGeo, nerveLineMat));
 
-  // Neck & sculpted wireframe cranium
+  // Neck & sculpted human head (cranium + jawline)
   const head = new THREE.Group();
-  head.position.set(0, 0.45, 0.02);
+  head.position.set(0, 0.44, 0.01);
   chest.add(head);
 
-  const neckGeo = trackGeo(new THREE.CylinderGeometry(0.052, 0.068, 0.11, 10, 3));
-  neckGeo.translate(0, 0.04, 0);
-  head.add(new THREE.Mesh(neckGeo, accentWireMat));
+  const neck = buildAnatomicalPart(
+    [
+      [0.064, 0],
+      [0.054, 0.05],
+      [0.05, 0.1],
+    ],
+    14,
+    [1.0, 1, 0.92],
+    accentLineMat
+  );
+  head.add(neck);
 
-  const skullGeo = trackGeo(new THREE.IcosahedronGeometry(0.125, 2));
-  skullGeo.scale(0.86, 1.12, 0.98);
-  skullGeo.translate(0, 0.19, 0.01);
-  head.add(new THREE.Mesh(skullGeo, wireMat));
-  if (!isGhost) {
-    const skullCore = trackGeo(new THREE.IcosahedronGeometry(0.1, 1));
-    skullCore.scale(0.82, 1.06, 0.92);
-    skullCore.translate(0, 0.19, 0.01);
-    head.add(new THREE.Mesh(skullCore, coreMat));
+  const cranium = buildAnatomicalPart(
+    [
+      [0.028, 0.09],
+      [0.072, 0.125],
+      [0.104, 0.185],
+      [0.112, 0.245],
+      [0.096, 0.295],
+      [0.05, 0.328],
+      [0.0, 0.335],
+    ],
+    20,
+    [0.86, 1, 1.06]
+  );
+  cranium.position.set(0, 0, 0.015);
+  head.add(cranium);
 
-    const visorGeo = trackGeo(new THREE.TorusGeometry(0.095, 0.008, 6, 18, Math.PI * 0.72));
-    const visor = new THREE.Mesh(visorGeo, nodeMat);
-    visor.position.set(0, 0.2, 0.04);
-    visor.rotation.x = Math.PI / 2;
-    visor.rotation.z = -Math.PI * 0.86;
-    head.add(visor);
-  }
-
-  // Arms (L & R)
+  // Arms (anatomical deltoid -> bicep -> elbow -> forearm -> wrist -> hand)
   const buildArm = (side: -1 | 1) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.255, 0.36, 0);
+    shoulder.position.set(side * 0.265, 0.36, -0.01);
     chest.add(shoulder);
-    shoulder.add(makeJointNode(0.055));
-    shoulder.add(makeLimbSegment(0.062, 0.048, 0.31, 10, 5));
+    shoulder.add(makeJointSphere(0.062));
+
+    const upperArm = buildAnatomicalPart(
+      [
+        [0.044, -0.31],
+        [0.052, -0.22],
+        [0.062, -0.11],
+        [0.064, -0.02],
+        [0.048, 0.02],
+      ],
+      14,
+      [1, 1, 0.92]
+    );
+    shoulder.add(upperArm);
 
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.31, 0);
     shoulder.add(elbow);
-    elbow.add(makeJointNode(0.042));
-    elbow.add(makeLimbSegment(0.048, 0.034, 0.28, 10, 5, true));
+    elbow.add(makeJointSphere(0.044));
 
-    const handGeo = trackGeo(new THREE.OctahedronGeometry(0.042, 1));
-    handGeo.scale(0.55, 1.45, 0.85);
-    handGeo.translate(0, -0.32, 0.01);
-    elbow.add(new THREE.Mesh(handGeo, wireMat));
+    const forearm = buildAnatomicalPart(
+      [
+        [0.03, -0.27],
+        [0.038, -0.18],
+        [0.05, -0.07],
+        [0.044, 0],
+      ],
+      14,
+      [0.95, 1, 0.88],
+      accentLineMat
+    );
+    elbow.add(forearm);
+
+    const hand = buildAnatomicalPart(
+      [
+        [0.01, -0.41],
+        [0.032, -0.36],
+        [0.036, -0.3],
+        [0.028, -0.27],
+      ],
+      10,
+      [0.52, 1, 1.1]
+    );
+    elbow.add(hand);
 
     return { shoulder, elbow };
   };
@@ -494,28 +517,65 @@ function createWireframeRunner(options?: {
   const armL = buildArm(-1);
   const armR = buildArm(1);
 
-  // Legs (L & R)
+  // Legs (anatomical thigh -> knee -> gastrocnemius calf -> ankle -> sculpted running foot)
   const buildLeg = (side: -1 | 1) => {
     const hip = new THREE.Group();
     hip.position.set(side * 0.115, -0.05, 0);
     pelvis.add(hip);
-    hip.add(makeJointNode(0.062));
-    hip.add(makeLimbSegment(0.098, 0.068, 0.44, 12, 6));
+    hip.add(makeJointSphere(0.068));
+
+    const thigh = buildAnatomicalPart(
+      [
+        [0.062, -0.44],
+        [0.074, -0.32],
+        [0.094, -0.16],
+        [0.104, -0.04],
+        [0.08, 0.02],
+      ],
+      16,
+      [0.95, 1, 1.05]
+    );
+    hip.add(thigh);
 
     const knee = new THREE.Group();
     knee.position.set(0, -0.44, 0);
     hip.add(knee);
-    knee.add(makeJointNode(0.052));
-    knee.add(makeLimbSegment(0.068, 0.044, 0.44, 12, 6, true));
+    knee.add(makeJointSphere(0.056));
+
+    const shin = buildAnatomicalPart(
+      [
+        [0.038, -0.43],
+        [0.044, -0.32],
+        [0.068, -0.16],
+        [0.066, -0.06],
+        [0.056, 0],
+      ],
+      16,
+      [0.92, 1, 1.04],
+      accentLineMat
+    );
+    knee.add(shin);
 
     const ankle = new THREE.Group();
-    ankle.position.set(0, -0.44, 0);
+    ankle.position.set(0, -0.43, 0);
     knee.add(ankle);
-    ankle.add(makeJointNode(0.036));
+    ankle.add(makeJointSphere(0.038));
 
-    const footGeo = trackGeo(new THREE.BoxGeometry(0.085, 0.055, 0.22, 2, 1, 4));
-    footGeo.translate(0, -0.035, 0.065);
-    ankle.add(new THREE.Mesh(footGeo, wireMat));
+    // Sculpted running foot (heel -> arch -> toe taper along +Z)
+    const foot = buildAnatomicalPart(
+      [
+        [0.014, 0],
+        [0.044, 0.06],
+        [0.048, 0.14],
+        [0.04, 0.21],
+        [0.018, 0.25],
+      ],
+      12,
+      [1.05, 1, 0.65]
+    );
+    foot.rotation.x = Math.PI / 2;
+    foot.position.set(0, -0.045, -0.04);
+    ankle.add(foot);
 
     return { hip, knee, ankle };
   };
@@ -545,16 +605,15 @@ function createWireframeRunner(options?: {
 }
 
 function updateRunnerPose(rig: WireframeRunnerRig, phase: number) {
-  // Natural forward sprint lean, vertical stride bounce & pelvic counter-twist
-  rig.pelvis.position.y = 0.96 + Math.abs(Math.sin(phase)) * 0.11;
-  rig.pelvis.rotation.x = 0.16;
-  rig.pelvis.rotation.y = Math.sin(phase) * 0.14;
-  rig.pelvis.rotation.z = Math.cos(phase) * 0.04;
+  rig.pelvis.position.y = 0.96 + Math.abs(Math.sin(phase)) * 0.1;
+  rig.pelvis.rotation.x = 0.14;
+  rig.pelvis.rotation.y = Math.sin(phase) * 0.13;
+  rig.pelvis.rotation.z = Math.cos(phase) * 0.035;
 
-  rig.spine.rotation.x = 0.12;
-  rig.chest.rotation.y = -Math.sin(phase) * 0.22;
-  rig.head.rotation.x = -0.18;
-  rig.head.rotation.y = Math.sin(phase) * 0.08;
+  rig.spine.rotation.x = 0.1;
+  rig.chest.rotation.y = -Math.sin(phase) * 0.2;
+  rig.head.rotation.x = -0.15;
+  rig.head.rotation.y = Math.sin(phase) * 0.06;
 
   const setLeg = (
     hip: THREE.Group,
@@ -564,20 +623,17 @@ function updateRunnerPose(rig: WireframeRunnerRig, phase: number) {
   ) => {
     const swing = Math.sin(p);
     const recover = Math.cos(p);
-    // Negative X rotates thigh forward in Three.js (+Z forward)
-    hip.rotation.x = -swing * 0.92 - 0.14;
-    // Knee flexes backward (+X rotation)
-    const kneeFlex = recover > 0 ? 0.22 + recover * 1.38 : 0.22 + Math.max(0, -swing) * 0.45;
+    hip.rotation.x = -swing * 0.9 - 0.12;
+    const kneeFlex = recover > 0 ? 0.2 + recover * 1.35 : 0.2 + Math.max(0, -swing) * 0.42;
     knee.rotation.x = kneeFlex;
-    ankle.rotation.x = -0.15 + swing * 0.32;
+    ankle.rotation.x = -0.12 + swing * 0.3;
   };
 
   const setArm = (shoulder: THREE.Group, elbow: THREE.Group, p: number) => {
     const swing = Math.sin(p);
-    shoulder.rotation.x = -swing * 0.84 + 0.08;
-    shoulder.rotation.z = shoulder === rig.shoulderL ? -0.1 : 0.1;
-    // Elbow stays bent forward (-X rotation)
-    elbow.rotation.x = -1.28 - Math.cos(p) * 0.38;
+    shoulder.rotation.x = -swing * 0.8 + 0.08;
+    shoulder.rotation.z = shoulder === rig.shoulderL ? -0.09 : 0.09;
+    elbow.rotation.x = -1.25 - Math.cos(p) * 0.35;
   };
 
   setLeg(rig.hipL, rig.kneeL, rig.ankleL, phase);
@@ -599,6 +655,8 @@ export function AwakeningIntro() {
   const contentStageRef = useRef<HTMLDivElement>(null);
   const halftoneSweepRef = useRef<HTMLDivElement>(null);
   const curvePathRef = useRef<SVGPathElement>(null);
+  const tetherLineRef = useRef<SVGLineElement>(null);
+  const tetherDotRef = useRef<SVGCircleElement>(null);
   const lightBridgeRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
@@ -714,101 +772,15 @@ export function AwakeningIntro() {
       scene.add(sprite);
     });
 
-    // 3. Scroll-Driven Wireframe Human Runner + Sleek Wireframe Space Stations
-    const runnerGeos: THREE.BufferGeometry[] = [];
-    const runnerMats: THREE.Material[] = [];
-
-    const runnerPrimary = createWireframeRunner({
-      wireColor: 0x93c5fd,
-      accentColor: 0x8b5cf6,
-      wireOpacity: 0.72,
-      coreOpacity: 0.78,
-    });
-    runnerPrimary.root.scale.setScalar(1.38);
+    // 3. Single Realistic Wireframe Humanoid Runner (Scroll-Driven Biomechanics)
+    const runnerPrimary = createWireframeRunner();
+    runnerPrimary.root.scale.setScalar(1.42);
     scene.add(runnerPrimary.root);
-    runnerGeos.push(...runnerPrimary.geos);
-    runnerMats.push(...runnerPrimary.mats);
 
-    const runnerEcho1 = createWireframeRunner({
-      wireColor: 0x3b82f6,
-      accentColor: 0x7c3aed,
-      wireOpacity: 0.26,
-      isGhost: true,
-    });
-    runnerEcho1.root.scale.setScalar(1.36);
-    scene.add(runnerEcho1.root);
-    runnerGeos.push(...runnerEcho1.geos);
-    runnerMats.push(...runnerEcho1.mats);
+    const runnerGeos = runnerPrimary.geos;
+    const runnerMats = runnerPrimary.mats;
 
-    const runnerEcho2 = createWireframeRunner({
-      wireColor: 0x8b5cf6,
-      accentColor: 0x60a5fa,
-      wireOpacity: 0.13,
-      isGhost: true,
-    });
-    runnerEcho2.root.scale.setScalar(1.34);
-    scene.add(runnerEcho2.root);
-    runnerGeos.push(...runnerEcho2.geos);
-    runnerMats.push(...runnerEcho2.mats);
-
-    // Architectural Wireframe Landmarks along the corridor
-    const stationCoords = [
-      new THREE.Vector3(1.15, -1.15, 0.0),   // Station 0: Start Horizon
-      new THREE.Vector3(-5.2, 1.4, -10.5),   // Station 1: Wireframe Data Matrix
-      new THREE.Vector3(5.6, -1.8, -21.5),   // Station 2: Geodesic Neural Sphere
-      new THREE.Vector3(-0.5, 0.6, -32.0),   // Station 3: Wireframe Containment Prism
-    ];
-
-    const stationGroups = stationCoords.map((pos) => {
-      const g = new THREE.Group();
-      g.position.copy(pos);
-      scene.add(g);
-      return g;
-    });
-
-    const stationWireMat = new THREE.MeshBasicMaterial({
-      color: 0x60a5fa,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.36,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const stationAccentMat = new THREE.MeshBasicMaterial({
-      color: 0x8b5cf6,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.42,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    runnerMats.push(stationWireMat, stationAccentMat);
-
-    // Station 1: Wireframe Data Matrix Planes
-    for (let p = 0; p < 4; p++) {
-      const planeGeo = new THREE.PlaneGeometry(3.2, 2.2, 8, 6);
-      runnerGeos.push(planeGeo);
-      const plane = new THREE.Mesh(planeGeo, p % 2 === 0 ? stationWireMat : stationAccentMat);
-      plane.rotation.x = -Math.PI / 2;
-      plane.position.y = (p - 1.5) * 0.55;
-      stationGroups[1].add(plane);
-    }
-
-    // Station 2: Geodesic Neural Wireframe Sphere
-    const geoSphereOuter = new THREE.IcosahedronGeometry(1.75, 2);
-    const geoSphereInner = new THREE.IcosahedronGeometry(1.15, 1);
-    runnerGeos.push(geoSphereOuter, geoSphereInner);
-    stationGroups[2].add(new THREE.Mesh(geoSphereOuter, stationWireMat));
-    stationGroups[2].add(new THREE.Mesh(geoSphereInner, stationAccentMat));
-
-    // Station 3: Wireframe Containment Prism
-    const prismOuter = new THREE.OctahedronGeometry(1.7, 1);
-    const prismInner = new THREE.TetrahedronGeometry(1.05, 0);
-    runnerGeos.push(prismOuter, prismInner);
-    stationGroups[3].add(new THREE.Mesh(prismOuter, stationWireMat));
-    stationGroups[3].add(new THREE.Mesh(prismInner, stationAccentMat));
-
-    // Morphing particle aura traveling with the first-person camera
+    // Subtle trailing particle stream around the runner's path
     const shapes = buildMorphShapes(PARTICLE_COUNT);
     const livePositions = new Float32Array(shapes[0]);
     const colors = new Float32Array(PARTICLE_COUNT * 3);
@@ -827,11 +799,11 @@ export function AwakeningIntro() {
     particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const particleMat = new THREE.PointsMaterial({
-      size: 0.058,
+      size: 0.048,
       map: spriteTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.48,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -839,35 +811,13 @@ export function AwakeningIntro() {
     const morphGroup = new THREE.Group();
     const points = new THREE.Points(particleGeo, particleMat);
     morphGroup.add(points);
-
-    const ringGeo1 = new THREE.TorusGeometry(2.35, 0.015, 16, 96);
-    const ringMat1 = new THREE.MeshStandardMaterial({
-      color: 0x8b5cf6,
-      metalness: 0.9,
-      roughness: 0.18,
-      emissive: 0x6d28d9,
-      emissiveIntensity: 0.5,
-    });
-    const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
-    ring1.rotation.x = Math.PI * 0.36;
-
-    const ringGeo2 = new THREE.TorusGeometry(2.75, 0.011, 16, 96);
-    const ringMat2 = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.85,
-      roughness: 0.22,
-    });
-    const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
-    ring2.rotation.y = Math.PI * 0.28;
-
-    morphGroup.add(ring1, ring2);
     scene.add(morphGroup);
 
     const subjectCurve = new THREE.CatmullRomCurve3([
-      stationCoords[0],
-      stationCoords[1],
-      stationCoords[2],
-      stationCoords[3],
+      new THREE.Vector3(1.15, -1.15, 0.0),
+      new THREE.Vector3(-4.2, 1.1, -10.5),
+      new THREE.Vector3(4.6, -1.4, -21.5),
+      new THREE.Vector3(-0.5, 0.5, -32.0),
       new THREE.Vector3(-0.5, 0.9, -34.0),
     ]);
 
@@ -1024,15 +974,6 @@ export function AwakeningIntro() {
         });
       }
 
-      if (contentStageRef.current) {
-        tl.fromTo(
-          contentStageRef.current,
-          { x: 0, y: 0 },
-          { x: 44, y: -24, duration: 0.9, ease: 'none' },
-          0
-        );
-      }
-
       if (halftoneSweepRef.current) {
         [0.20, 0.48, 0.74].forEach((at) => {
           tl.fromTo(
@@ -1084,10 +1025,10 @@ export function AwakeningIntro() {
 
     const subjPos = new THREE.Vector3();
     const subjAhead = new THREE.Vector3();
-    const echo1Pos = new THREE.Vector3();
-    const echo2Pos = new THREE.Vector3();
+    const anchorWorld = new THREE.Vector3();
     const camPos = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
+    const trackSmooth = { x: 80, y: 200, rotX: 0, rotY: 6, rotZ: 0, scale: 1, initialized: false };
 
     let inView = true;
     let raf = 0;
@@ -1128,35 +1069,17 @@ export function AwakeningIntro() {
       const u = Math.max(0, Math.min(1, mocoState.flight));
       subjectCurve.getPointAt(u, subjPos);
       subjectCurve.getPointAt(Math.min(1, u + 0.025), subjAhead);
-      subjectCurve.getPointAt(Math.max(0, u - 0.016), echo1Pos);
-      subjectCurve.getPointAt(Math.max(0, u - 0.032), echo2Pos);
       cameraCurve.getPointAt(u, camPos);
 
-      // Scroll-driven Wireframe Human Running Biomechanics (6 full stride cycles across flight)
+      // Scroll-driven Wireframe Human Running Biomechanics (7 full stride cycles across flight)
       const stridePhase = u * Math.PI * 14 + t * 0.0008;
       runnerPrimary.root.position.set(subjPos.x, subjPos.y - 1.35, subjPos.z);
       runnerPrimary.root.lookAt(subjAhead.x, subjAhead.y - 1.35, subjAhead.z);
       updateRunnerPose(runnerPrimary, stridePhase);
 
-      runnerEcho1.root.position.set(echo1Pos.x, echo1Pos.y - 1.35, echo1Pos.z);
-      runnerEcho1.root.lookAt(subjPos.x, subjPos.y - 1.35, subjPos.z);
-      updateRunnerPose(runnerEcho1, stridePhase - 0.55);
-
-      runnerEcho2.root.position.set(echo2Pos.x, echo2Pos.y - 1.35, echo2Pos.z);
-      runnerEcho2.root.lookAt(echo1Pos.x, echo1Pos.y - 1.35, echo1Pos.z);
-      updateRunnerPose(runnerEcho2, stridePhase - 1.1);
-
       morphGroup.position.copy(subjPos);
       morphGroup.rotation.y = u * Math.PI * 2.2 + t * 0.00025 + pointer.smoothX * 0.28;
       morphGroup.rotation.x = 0.12 - pointer.smoothY * 0.22;
-
-      stationGroups.forEach((sg, idx) => {
-        sg.rotation.y = t * (0.0003 + idx * 0.00008) + pointer.smoothX * 0.22;
-        sg.rotation.x = (idx === 0 ? 0.08 : 0) + Math.sin(t * 0.0004 + idx) * 0.08 - pointer.smoothY * 0.16;
-      });
-
-      ring1.rotation.z = t * 0.00038;
-      ring2.rotation.x = -t * 0.0003;
 
       rimLight.position.set(subjPos.x - 3, subjPos.y + 2, subjPos.z + 3);
       fillLight.position.set(subjPos.x + 3, subjPos.y - 2, subjPos.z - 2);
@@ -1170,9 +1093,67 @@ export function AwakeningIntro() {
         camera.fov = mocoState.fov;
         camera.updateProjectionMatrix();
       }
-      lookTarget.set(subjPos.x - 0.55, subjPos.y, subjPos.z);
+      lookTarget.set(subjPos.x - 0.35, subjPos.y + 0.15, subjPos.z);
       camera.lookAt(lookTarget);
       camera.rotateZ(mocoState.roll);
+
+      // Project humanoid torso anchor into screen space so text tracks subject perspective & direction
+      const vw = host.clientWidth || window.innerWidth;
+      const vh = host.clientHeight || window.innerHeight;
+      anchorWorld.set(subjPos.x, subjPos.y + 0.45, subjPos.z).project(camera);
+
+      const subjScreenX = (anchorWorld.x * 0.5 + 0.5) * vw;
+      const subjScreenY = (-anchorWorld.y * 0.5 + 0.5) * vh;
+
+      const stageEl = contentStageRef.current;
+      if (stageEl) {
+        const cardW = stageEl.offsetWidth || 520;
+        const cardH = stageEl.offsetHeight || 240;
+        const placeOnLeft = subjScreenX > vw * 0.52;
+        const rawX = placeOnLeft ? subjScreenX - cardW - 64 : subjScreenX + 76;
+        const rawY = subjScreenY - cardH * 0.5;
+
+        const targetX = THREE.MathUtils.clamp(rawX, 32, Math.max(32, vw - cardW - 32));
+        const targetY = THREE.MathUtils.clamp(rawY, 84, Math.max(84, vh - cardH - 44));
+        const targetRotY = THREE.MathUtils.clamp(
+          (placeOnLeft ? 10 : -10) - anchorWorld.x * 6 + pointer.smoothX * 8,
+          -16,
+          16
+        );
+        const targetRotX = THREE.MathUtils.clamp(anchorWorld.y * 6 - pointer.smoothY * 6, -9, 9);
+        const targetRotZ = THREE.MathUtils.clamp(-mocoState.roll * 26, -7, 7);
+        const targetScale = THREE.MathUtils.clamp(1.04 - Math.abs(anchorWorld.x) * 0.08, 0.9, 1.04);
+
+        if (!trackSmooth.initialized) {
+          trackSmooth.x = targetX;
+          trackSmooth.y = targetY;
+          trackSmooth.rotX = targetRotX;
+          trackSmooth.rotY = targetRotY;
+          trackSmooth.rotZ = targetRotZ;
+          trackSmooth.scale = targetScale;
+          trackSmooth.initialized = true;
+        } else {
+          trackSmooth.x += (targetX - trackSmooth.x) * 0.14;
+          trackSmooth.y += (targetY - trackSmooth.y) * 0.14;
+          trackSmooth.rotX += (targetRotX - trackSmooth.rotX) * 0.14;
+          trackSmooth.rotY += (targetRotY - trackSmooth.rotY) * 0.14;
+          trackSmooth.rotZ += (targetRotZ - trackSmooth.rotZ) * 0.14;
+          trackSmooth.scale += (targetScale - trackSmooth.scale) * 0.14;
+        }
+
+        stageEl.style.transform = `translate3d(${trackSmooth.x.toFixed(1)}px, ${trackSmooth.y.toFixed(1)}px, 0) perspective(1100px) rotateY(${trackSmooth.rotY.toFixed(2)}deg) rotateX(${trackSmooth.rotX.toFixed(2)}deg) rotateZ(${trackSmooth.rotZ.toFixed(2)}deg) scale(${trackSmooth.scale.toFixed(3)})`;
+
+        if (tetherLineRef.current && tetherDotRef.current) {
+          const anchorEdgeX = placeOnLeft ? trackSmooth.x + cardW + 10 : trackSmooth.x - 10;
+          const anchorEdgeY = trackSmooth.y + cardH * 0.45;
+          tetherLineRef.current.setAttribute('x1', subjScreenX.toFixed(1));
+          tetherLineRef.current.setAttribute('y1', subjScreenY.toFixed(1));
+          tetherLineRef.current.setAttribute('x2', anchorEdgeX.toFixed(1));
+          tetherLineRef.current.setAttribute('y2', anchorEdgeY.toFixed(1));
+          tetherDotRef.current.setAttribute('cx', subjScreenX.toFixed(1));
+          tetherDotRef.current.setAttribute('cy', subjScreenY.toFixed(1));
+        }
+      }
 
       rgbShiftPass.uniforms['amount'].value = mocoState.rgbShift;
       stars.rotation.y = t * 0.00003;
@@ -1217,10 +1198,6 @@ export function AwakeningIntro() {
       nebTexEmerald.dispose();
       particleGeo.dispose();
       particleMat.dispose();
-      ringGeo1.dispose();
-      ringMat1.dispose();
-      ringGeo2.dispose();
-      ringMat2.dispose();
       runnerGeos.forEach((g) => g.dispose());
       runnerMats.forEach((m) => m.dispose());
       spriteTex.dispose();
@@ -1384,37 +1361,61 @@ export function AwakeningIntro() {
           </div>
         </div>
 
-        {/* Layer 3: Foreground Kinetic Content with Depth-of-Field Blur */}
-        <div className="pointer-events-none relative z-20 h-full max-w-site mx-auto px-6 md:px-14 flex items-center">
-          <div ref={contentStageRef} className="relative w-full max-w-[580px] min-h-[260px] will-change-transform">
-            {WALKTHROUGH_BEATS.map((beat, idx) => {
-              const isActive = idx === activeBeat;
-              return (
-                <div
-                  key={beat.id}
-                  className={`absolute inset-0 flex flex-col justify-center transition-all duration-700 ease-expo ${
-                    isActive
-                      ? 'opacity-100 translate-y-0 translate-x-0 blur-0'
-                      : idx < activeBeat
-                        ? 'opacity-0 -translate-y-8 -translate-x-6 blur-[10px]'
-                        : 'opacity-0 translate-y-8 translate-x-6 blur-[10px]'
-                  }`}
-                >
-                  <span className="font-mono text-xs tracking-[0.28em] uppercase text-cobalt-soft">
-                    {beat.eyebrow}
-                  </span>
+        {/* Layer 3: Subject-Tracked Kinetic Content with 3D Perspective */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[19] w-full h-full opacity-55"
+        >
+          <line
+            ref={tetherLineRef}
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="0"
+            stroke="rgba(147,197,253,0.45)"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+          />
+          <circle
+            ref={tetherDotRef}
+            cx="0"
+            cy="0"
+            r="3.5"
+            fill="#93C5FD"
+          />
+        </svg>
 
-                  <h2 className="mt-4 font-display font-semibold tracking-[-0.04em] text-[clamp(2.4rem,5vw,4.35rem)] leading-[1.02] text-white">
-                    {beat.headline}
-                  </h2>
+        <div
+          ref={contentStageRef}
+          className="pointer-events-none absolute top-0 left-0 z-20 w-[min(520px,calc(100vw-48px))] min-h-[250px] will-change-transform"
+        >
+          {WALKTHROUGH_BEATS.map((beat, idx) => {
+            const isActive = idx === activeBeat;
+            return (
+              <div
+                key={beat.id}
+                className={`absolute inset-0 flex flex-col justify-center transition-all duration-700 ease-expo ${
+                  isActive
+                    ? 'opacity-100 translate-y-0 translate-x-0 blur-0'
+                    : idx < activeBeat
+                      ? 'opacity-0 -translate-y-8 -translate-x-6 blur-[10px]'
+                      : 'opacity-0 translate-y-8 translate-x-6 blur-[10px]'
+                }`}
+              >
+                <span className="font-mono text-xs tracking-[0.28em] uppercase text-cobalt-soft">
+                  {beat.eyebrow}
+                </span>
 
-                  <p className="mt-5 text-base md:text-lg leading-[1.6] text-slate-300 max-w-[42ch]">
-                    {beat.sub}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+                <h2 className="mt-4 font-display font-semibold tracking-[-0.04em] text-[clamp(2.2rem,4.5vw,3.95rem)] leading-[1.02] text-white">
+                  {beat.headline}
+                </h2>
+
+                <p className="mt-5 text-base md:text-lg leading-[1.6] text-slate-300 max-w-[40ch]">
+                  {beat.sub}
+                </p>
+              </div>
+            );
+          })}
         </div>
 
         {/* AR-style glowing verification curve */}
