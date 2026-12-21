@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RGBShiftShader } from 'three/examples/jsm/shaders/RGBShiftShader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -279,7 +280,7 @@ function buildMorphShapes(count: number) {
   return [core, layers, monolith, prism];
 }
 
-interface WireframeRunnerRig {
+interface ChromiumHumanRig {
   root: THREE.Group;
   pelvis: THREE.Group;
   spine: THREE.Group;
@@ -299,7 +300,7 @@ interface WireframeRunnerRig {
   mats: THREE.Material[];
 }
 
-function createWireframeRunner(): WireframeRunnerRig {
+function createChromiumHuman(): ChromiumHumanRig {
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
@@ -308,206 +309,203 @@ function createWireframeRunner(): WireframeRunnerRig {
     return g;
   };
 
-  // Crisp CAD/motion-capture wireframe lines + dark obsidian inner body for true 3D occlusion
-  const primaryLineMat = new THREE.LineBasicMaterial({
-    color: 0x93c5fd,
-    transparent: true,
-    opacity: 0.78,
-    blending: THREE.AdditiveBlending,
+  // Liquid-chrome human skin material (Silver Surfer studio mirror finish, zero neon glow)
+  const chromeMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdbe3ee,
+    metalness: 1.0,
+    roughness: 0.085,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.07,
+    envMapIntensity: 1.45,
   });
-  const accentLineMat = new THREE.LineBasicMaterial({
-    color: 0x8b5cf6,
-    transparent: true,
-    opacity: 0.58,
-    blending: THREE.AdditiveBlending,
-  });
-  const nerveLineMat = new THREE.LineBasicMaterial({
-    color: 0xe0f2fe,
-    transparent: true,
-    opacity: 0.92,
-    blending: THREE.AdditiveBlending,
-  });
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: 0x050814,
-    metalness: 0.88,
-    roughness: 0.28,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-  });
-  mats.push(primaryLineMat, accentLineMat, nerveLineMat, coreMat);
+  mats.push(chromeMat);
 
-  const buildAnatomicalPart = (
+  const buildSculptedPart = (
     profile: [number, number][],
-    radialSegs: number,
-    scale: [number, number, number] = [1, 1, 1],
-    lineMat: THREE.LineBasicMaterial = primaryLineMat
+    radialSegs = 32,
+    scale: [number, number, number] = [1, 1, 1]
   ) => {
-    const group = new THREE.Group();
     const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
-    const solidGeo = trackGeo(new THREE.LatheGeometry(pts, radialSegs));
-    solidGeo.scale(scale[0], scale[1], scale[2]);
-    const wireGeo = trackGeo(new THREE.WireframeGeometry(solidGeo));
-    group.add(new THREE.Mesh(solidGeo, coreMat));
-    group.add(new THREE.LineSegments(wireGeo, lineMat));
-    return group;
+    const geo = trackGeo(new THREE.LatheGeometry(pts, radialSegs));
+    geo.scale(scale[0], scale[1], scale[2]);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, chromeMat);
   };
 
-  const makeJointSphere = (radius: number) => {
-    const g = new THREE.Group();
-    const solid = trackGeo(new THREE.SphereGeometry(radius, 12, 10));
-    const wire = trackGeo(new THREE.WireframeGeometry(solid));
-    g.add(new THREE.Mesh(solid, coreMat));
-    g.add(new THREE.LineSegments(wire, accentLineMat));
-    return g;
+  const makeSmoothJoint = (rx: number, ry: number, rz: number) => {
+    const geo = trackGeo(new THREE.SphereGeometry(1, 24, 18));
+    geo.scale(rx, ry, rz);
+    return new THREE.Mesh(geo, chromeMat);
   };
 
   const root = new THREE.Group();
 
-  // Pelvis (anatomical iliac hip girdle)
+  // Pelvis / hip girdle
   const pelvis = new THREE.Group();
   pelvis.position.set(0, 0.98, 0);
   root.add(pelvis);
 
-  const pelvisMesh = buildAnatomicalPart(
-    [
-      [0.08, -0.09],
-      [0.145, -0.04],
-      [0.16, 0.04],
-      [0.138, 0.1],
-    ],
-    18,
-    [1.16, 1, 0.74]
+  pelvis.add(
+    buildSculptedPart(
+      [
+        [0.065, -0.11],
+        [0.145, -0.05],
+        [0.165, 0.03],
+        [0.142, 0.11],
+      ],
+      32,
+      [1.14, 1, 0.78]
+    )
   );
-  pelvis.add(pelvisMesh);
 
-  // Lower spine / waist
+  // Sculpted glutes for realistic posterior silhouette
+  [-1, 1].forEach((side) => {
+    const glute = makeSmoothJoint(0.082, 0.095, 0.082);
+    glute.position.set(side * 0.078, -0.02, -0.065);
+    pelvis.add(glute);
+  });
+
+  // Lower spine / athletic tapered abs
   const spine = new THREE.Group();
   spine.position.set(0, 0.09, 0);
   pelvis.add(spine);
 
-  const abdomen = buildAnatomicalPart(
-    [
-      [0.136, 0],
-      [0.132, 0.09],
-      [0.148, 0.18],
-      [0.164, 0.24],
-    ],
-    18,
-    [1.14, 1, 0.72],
-    accentLineMat
+  spine.add(
+    buildSculptedPart(
+      [
+        [0.14, 0],
+        [0.136, 0.09],
+        [0.152, 0.18],
+        [0.168, 0.24],
+      ],
+      32,
+      [1.12, 1, 0.76]
+    )
   );
-  spine.add(abdomen);
 
-  // Sculpted athletic ribcage & shoulders
+  // Sculpted upper torso: ribcage + pectoral plates + trapezius
   const chest = new THREE.Group();
   chest.position.set(0, 0.23, 0);
   spine.add(chest);
 
-  const ribcage = buildAnatomicalPart(
-    [
-      [0.16, 0],
-      [0.195, 0.11],
-      [0.222, 0.24],
-      [0.215, 0.34],
-      [0.14, 0.41],
-      [0.068, 0.44],
-    ],
-    20,
-    [1.22, 1, 0.72]
+  chest.add(
+    buildSculptedPart(
+      [
+        [0.165, 0],
+        [0.205, 0.12],
+        [0.232, 0.25],
+        [0.222, 0.35],
+        [0.135, 0.42],
+        [0.068, 0.45],
+      ],
+      36,
+      [1.24, 1, 0.74]
+    )
   );
-  chest.add(ribcage);
 
-  // Dorsal spine energy line
-  const spineCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.22, -0.1),
-    new THREE.Vector3(0, 0.0, -0.125),
-    new THREE.Vector3(0, 0.22, -0.135),
-    new THREE.Vector3(0, 0.43, -0.07),
-  ]);
-  const spineGeo = trackGeo(new THREE.BufferGeometry().setFromPoints(spineCurve.getPoints(16)));
-  chest.add(new THREE.Line(spineGeo, nerveLineMat));
+  // Pectoral muscle volume
+  [-1, 1].forEach((side) => {
+    const pec = makeSmoothJoint(0.112, 0.082, 0.065);
+    pec.position.set(side * 0.105, 0.29, 0.11);
+    pec.rotation.z = side * -0.14;
+    pec.rotation.y = side * 0.18;
+    chest.add(pec);
+  });
 
-  // Neck & sculpted human head (cranium + jawline)
+  // Neck & sculpted human head (cranium + jawline + brow + nose bridge)
   const head = new THREE.Group();
   head.position.set(0, 0.44, 0.01);
   chest.add(head);
 
-  const neck = buildAnatomicalPart(
-    [
-      [0.064, 0],
-      [0.054, 0.05],
-      [0.05, 0.1],
-    ],
-    14,
-    [1.0, 1, 0.92],
-    accentLineMat
+  head.add(
+    buildSculptedPart(
+      [
+        [0.068, -0.01],
+        [0.056, 0.05],
+        [0.052, 0.11],
+      ],
+      24,
+      [1.0, 1, 0.94]
+    )
   );
-  head.add(neck);
 
-  const cranium = buildAnatomicalPart(
+  const cranium = buildSculptedPart(
     [
-      [0.028, 0.09],
-      [0.072, 0.125],
-      [0.104, 0.185],
+      [0.025, 0.085],
+      [0.068, 0.12],
+      [0.102, 0.18],
       [0.112, 0.245],
-      [0.096, 0.295],
-      [0.05, 0.328],
-      [0.0, 0.335],
+      [0.098, 0.295],
+      [0.052, 0.328],
+      [0.0, 0.338],
     ],
-    20,
+    32,
     [0.86, 1, 1.06]
   );
-  cranium.position.set(0, 0, 0.015);
+  cranium.position.set(0, 0, 0.014);
   head.add(cranium);
 
-  // Arms (anatomical deltoid -> bicep -> elbow -> forearm -> wrist -> hand)
+  // Subtle sculpted chin / jaw & nose bridge for unmistakable human profile
+  const jaw = makeSmoothJoint(0.052, 0.055, 0.062);
+  jaw.position.set(0, 0.135, 0.048);
+  head.add(jaw);
+
+  const nose = makeSmoothJoint(0.016, 0.032, 0.026);
+  nose.position.set(0, 0.19, 0.115);
+  nose.rotation.x = -0.22;
+  head.add(nose);
+
+  // Arms (deltoid cap -> bicep/tricep -> elbow -> forearm -> sculpted hand)
   const buildArm = (side: -1 | 1) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.265, 0.36, -0.01);
+    shoulder.position.set(side * 0.268, 0.365, -0.005);
     chest.add(shoulder);
-    shoulder.add(makeJointSphere(0.062));
 
-    const upperArm = buildAnatomicalPart(
-      [
-        [0.044, -0.31],
-        [0.052, -0.22],
-        [0.062, -0.11],
-        [0.064, -0.02],
-        [0.048, 0.02],
-      ],
-      14,
-      [1, 1, 0.92]
+    const deltoid = makeSmoothJoint(0.078, 0.088, 0.076);
+    deltoid.position.set(0, -0.02, 0);
+    shoulder.add(deltoid);
+
+    shoulder.add(
+      buildSculptedPart(
+        [
+          [0.046, -0.31],
+          [0.056, -0.21],
+          [0.068, -0.11],
+          [0.068, -0.02],
+          [0.048, 0.02],
+        ],
+        24,
+        [1.02, 1, 0.94]
+      )
     );
-    shoulder.add(upperArm);
 
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.31, 0);
     shoulder.add(elbow);
-    elbow.add(makeJointSphere(0.044));
+    elbow.add(makeSmoothJoint(0.048, 0.052, 0.048));
 
-    const forearm = buildAnatomicalPart(
-      [
-        [0.03, -0.27],
-        [0.038, -0.18],
-        [0.05, -0.07],
-        [0.044, 0],
-      ],
-      14,
-      [0.95, 1, 0.88],
-      accentLineMat
+    elbow.add(
+      buildSculptedPart(
+        [
+          [0.032, -0.27],
+          [0.04, -0.17],
+          [0.054, -0.07],
+          [0.046, 0],
+        ],
+        24,
+        [0.98, 1, 0.9]
+      )
     );
-    elbow.add(forearm);
 
-    const hand = buildAnatomicalPart(
+    const hand = buildSculptedPart(
       [
-        [0.01, -0.41],
-        [0.032, -0.36],
-        [0.036, -0.3],
-        [0.028, -0.27],
+        [0.012, -0.415],
+        [0.034, -0.36],
+        [0.038, -0.3],
+        [0.03, -0.27],
       ],
-      10,
-      [0.52, 1, 1.1]
+      18,
+      [0.54, 1, 1.12]
     );
     elbow.add(hand);
 
@@ -517,61 +515,61 @@ function createWireframeRunner(): WireframeRunnerRig {
   const armL = buildArm(-1);
   const armR = buildArm(1);
 
-  // Legs (anatomical thigh -> knee -> gastrocnemius calf -> ankle -> sculpted running foot)
+  // Legs (hip -> sculpted quad/hamstring -> knee -> gastrocnemius calf -> ankle -> sculpted foot)
   const buildLeg = (side: -1 | 1) => {
     const hip = new THREE.Group();
-    hip.position.set(side * 0.115, -0.05, 0);
+    hip.position.set(side * 0.118, -0.045, 0);
     pelvis.add(hip);
-    hip.add(makeJointSphere(0.068));
+    hip.add(makeSmoothJoint(0.088, 0.095, 0.088));
 
-    const thigh = buildAnatomicalPart(
-      [
-        [0.062, -0.44],
-        [0.074, -0.32],
-        [0.094, -0.16],
-        [0.104, -0.04],
-        [0.08, 0.02],
-      ],
-      16,
-      [0.95, 1, 1.05]
+    hip.add(
+      buildSculptedPart(
+        [
+          [0.064, -0.44],
+          [0.078, -0.31],
+          [0.102, -0.16],
+          [0.112, -0.04],
+          [0.084, 0.02],
+        ],
+        28,
+        [0.96, 1, 1.06]
+      )
     );
-    hip.add(thigh);
 
     const knee = new THREE.Group();
     knee.position.set(0, -0.44, 0);
     hip.add(knee);
-    knee.add(makeJointSphere(0.056));
+    knee.add(makeSmoothJoint(0.062, 0.068, 0.064));
 
-    const shin = buildAnatomicalPart(
-      [
-        [0.038, -0.43],
-        [0.044, -0.32],
-        [0.068, -0.16],
-        [0.066, -0.06],
-        [0.056, 0],
-      ],
-      16,
-      [0.92, 1, 1.04],
-      accentLineMat
+    knee.add(
+      buildSculptedPart(
+        [
+          [0.04, -0.43],
+          [0.046, -0.31],
+          [0.074, -0.15],
+          [0.07, -0.05],
+          [0.058, 0],
+        ],
+        28,
+        [0.94, 1, 1.06]
+      )
     );
-    knee.add(shin);
 
     const ankle = new THREE.Group();
     ankle.position.set(0, -0.43, 0);
     knee.add(ankle);
-    ankle.add(makeJointSphere(0.038));
+    ankle.add(makeSmoothJoint(0.042, 0.044, 0.044));
 
-    // Sculpted running foot (heel -> arch -> toe taper along +Z)
-    const foot = buildAnatomicalPart(
+    const foot = buildSculptedPart(
       [
-        [0.014, 0],
-        [0.044, 0.06],
-        [0.048, 0.14],
-        [0.04, 0.21],
-        [0.018, 0.25],
+        [0.016, 0],
+        [0.046, 0.06],
+        [0.05, 0.14],
+        [0.042, 0.21],
+        [0.018, 0.255],
       ],
-      12,
-      [1.05, 1, 0.65]
+      20,
+      [1.06, 1, 0.66]
     );
     foot.rotation.x = Math.PI / 2;
     foot.position.set(0, -0.045, -0.04);
@@ -604,16 +602,16 @@ function createWireframeRunner(): WireframeRunnerRig {
   };
 }
 
-function updateRunnerPose(rig: WireframeRunnerRig, phase: number) {
-  rig.pelvis.position.y = 0.96 + Math.abs(Math.sin(phase)) * 0.1;
+function updateHumanPose(rig: ChromiumHumanRig, phase: number) {
+  rig.pelvis.position.y = 0.96 + Math.abs(Math.sin(phase)) * 0.095;
   rig.pelvis.rotation.x = 0.14;
-  rig.pelvis.rotation.y = Math.sin(phase) * 0.13;
+  rig.pelvis.rotation.y = Math.sin(phase) * 0.12;
   rig.pelvis.rotation.z = Math.cos(phase) * 0.035;
 
-  rig.spine.rotation.x = 0.1;
-  rig.chest.rotation.y = -Math.sin(phase) * 0.2;
-  rig.head.rotation.x = -0.15;
-  rig.head.rotation.y = Math.sin(phase) * 0.06;
+  rig.spine.rotation.x = 0.09;
+  rig.chest.rotation.y = -Math.sin(phase) * 0.19;
+  rig.head.rotation.x = -0.14;
+  rig.head.rotation.y = Math.sin(phase) * 0.05;
 
   const setLeg = (
     hip: THREE.Group,
@@ -623,17 +621,17 @@ function updateRunnerPose(rig: WireframeRunnerRig, phase: number) {
   ) => {
     const swing = Math.sin(p);
     const recover = Math.cos(p);
-    hip.rotation.x = -swing * 0.9 - 0.12;
-    const kneeFlex = recover > 0 ? 0.2 + recover * 1.35 : 0.2 + Math.max(0, -swing) * 0.42;
+    hip.rotation.x = -swing * 0.88 - 0.12;
+    const kneeFlex = recover > 0 ? 0.18 + recover * 1.32 : 0.18 + Math.max(0, -swing) * 0.4;
     knee.rotation.x = kneeFlex;
-    ankle.rotation.x = -0.12 + swing * 0.3;
+    ankle.rotation.x = -0.12 + swing * 0.28;
   };
 
   const setArm = (shoulder: THREE.Group, elbow: THREE.Group, p: number) => {
     const swing = Math.sin(p);
-    shoulder.rotation.x = -swing * 0.8 + 0.08;
+    shoulder.rotation.x = -swing * 0.78 + 0.08;
     shoulder.rotation.z = shoulder === rig.shoulderL ? -0.09 : 0.09;
-    elbow.rotation.x = -1.25 - Math.cos(p) * 0.35;
+    elbow.rotation.x = -1.22 - Math.cos(p) * 0.34;
   };
 
   setLeg(rig.hipL, rig.kneeL, rig.ankleL, phase);
@@ -686,47 +684,54 @@ export function AwakeningIntro() {
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x020308);
-    scene.fog = new THREE.FogExp2(0x020308, 0.042);
+    scene.background = new THREE.Color(0x020306);
+    scene.fog = new THREE.FogExp2(0x020306, 0.038);
+
+    // Studio Environment Map for crisp liquid-chrome reflections
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    roomEnv.dispose();
 
     const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 120);
 
-    // Three.js Post-Processing Pipeline: UnrealBloomPass + RGBShiftShader (0:09-0:31 CRT aesthetic)
+    // Three.js Post-Processing Pipeline: minimal bloom so chrome reflects cleanly without neon washout
     const composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.62, 0.5, 0.48);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.18, 0.3, 0.85);
     const rgbShiftPass = new ShaderPass(RGBShiftShader);
-    rgbShiftPass.uniforms['amount'].value = 0.0012;
+    rgbShiftPass.uniforms['amount'].value = 0.0006;
     const outputPass = new OutputPass();
     composer.addPass(renderPass);
     composer.addPass(bloomPass);
     composer.addPass(rgbShiftPass);
     composer.addPass(outputPass);
 
-    // Cinematic Studio + Electric Violet / Cool White Lighting
-    const ambient = new THREE.AmbientLight(0x94a3b8, 0.85);
-    const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.8);
-    keyLight.position.set(6, 8, 8);
-    const rimLight = new THREE.PointLight(0x7c3aed, 16, 26);
-    const fillLight = new THREE.PointLight(0x3b82f6, 10, 22);
+    // Crisp Studio Key + Cool Steel Rim Lighting (minimal glow)
+    const ambient = new THREE.AmbientLight(0x94a3b8, 0.55);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(5, 8, 7);
+    const rimLight = new THREE.PointLight(0xcbd5e1, 6, 24);
+    const fillLight = new THREE.PointLight(0x64748b, 4.5, 22);
     scene.add(ambient, keyLight, rimLight, fillLight);
 
     const spriteTex = createGlowSprite();
 
-    // 1. Layered Dark Studio Environment: Floor Technical Grid + Volumetric Light Beams + Dust Motes
-    const studioGrid = new THREE.GridHelper(68, 48, 0x2563eb, 0x0f172a);
+    // 1. Muted Dark Studio Environment: Subtle Floor Grid + Soft Light Beams + Minimal Dust Motes
+    const studioGrid = new THREE.GridHelper(68, 48, 0x334155, 0x0f172a);
     studioGrid.position.set(0, -2.5, -16);
     const gridMats = Array.isArray(studioGrid.material) ? studioGrid.material : [studioGrid.material];
     gridMats.forEach((m) => {
       m.transparent = true;
-      m.opacity = 0.32;
+      m.opacity = 0.14;
     });
     scene.add(studioGrid);
 
     const beamSpecs = [
-      { pos: [-2.5, 4.5, -4], rotZ: -0.28, color: 0x3b82f6, opacity: 0.08 },
-      { pos: [3.2, 5.0, -14], rotZ: 0.24, color: 0x7c3aed, opacity: 0.075 },
-      { pos: [-1.5, 4.8, -25], rotZ: -0.18, color: 0x60a5fa, opacity: 0.085 },
+      { pos: [-2.5, 4.5, -4], rotZ: -0.28, color: 0x94a3b8, opacity: 0.025 },
+      { pos: [3.2, 5.0, -14], rotZ: 0.24, color: 0x64748b, opacity: 0.022 },
+      { pos: [-1.5, 4.8, -25], rotZ: -0.18, color: 0x94a3b8, opacity: 0.025 },
     ];
     const beamGeos: THREE.BufferGeometry[] = [];
     const beamMats: THREE.Material[] = [];
@@ -750,9 +755,9 @@ export function AwakeningIntro() {
 
     const starCoords = new Float32Array(STAR_COUNT * 3);
     const starColors = new Float32Array(STAR_COUNT * 3);
-    const sWhite = new THREE.Color('#F8FAFC');
-    const sBlue = new THREE.Color('#93C5FD');
-    const sViolet = new THREE.Color('#8B5CF6');
+    const sWhite = new THREE.Color('#CBD5E1');
+    const sBlue = new THREE.Color('#64748B');
+    const sViolet = new THREE.Color('#475569');
     for (let i = 0; i < STAR_COUNT; i++) {
       starCoords[i * 3] = (Math.random() - 0.5) * 40;
       starCoords[i * 3 + 1] = (Math.random() - 0.5) * 24;
@@ -766,21 +771,21 @@ export function AwakeningIntro() {
     starGeo.setAttribute('position', new THREE.BufferAttribute(starCoords, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
     const starMat = new THREE.PointsMaterial({
-      size: 0.048,
+      size: 0.038,
       map: spriteTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.22,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    // 2. Volumetric 3D Space Nebulae along MoCo flight path
-    const nebTexBlue = createNebulaTexture('rgba(37,99,235,0.38)', 'rgba(30,58,138,0.14)');
-    const nebTexViolet = createNebulaTexture('rgba(124,58,237,0.36)', 'rgba(49,46,129,0.14)');
-    const nebTexEmerald = createNebulaTexture('rgba(16,185,129,0.22)', 'rgba(6,78,59,0.08)');
+    // 2. Subtle Muted Nebulae (minimal background glow)
+    const nebTexBlue = createNebulaTexture('rgba(51,65,85,0.22)', 'rgba(15,23,42,0.08)');
+    const nebTexViolet = createNebulaTexture('rgba(71,85,105,0.20)', 'rgba(15,23,42,0.08)');
+    const nebTexEmerald = createNebulaTexture('rgba(30,41,59,0.20)', 'rgba(2,6,23,0.06)');
 
     const nebulaSpecs = [
       { pos: [-5, 3, -4], scale: 14, tex: nebTexBlue },
@@ -795,7 +800,7 @@ export function AwakeningIntro() {
       const mat = new THREE.SpriteMaterial({
         map: n.tex,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -806,8 +811,8 @@ export function AwakeningIntro() {
       scene.add(sprite);
     });
 
-    // 3. Single Realistic Wireframe Humanoid Runner (Scroll-Driven Biomechanics)
-    const runnerPrimary = createWireframeRunner();
+    // 3. Single Sculpted Liquid-Chromium Humanoid (Scroll-Driven Natural Running Motion)
+    const runnerPrimary = createChromiumHuman();
     runnerPrimary.root.scale.setScalar(1.42);
     scene.add(runnerPrimary.root);
 
@@ -888,11 +893,11 @@ export function AwakeningIntro() {
     particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const particleMat = new THREE.PointsMaterial({
-      size: 0.048,
+      size: 0.036,
       map: spriteTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.16,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -1161,11 +1166,11 @@ export function AwakeningIntro() {
       subjectCurve.getPointAt(Math.min(1, u + 0.025), subjAhead);
       cameraCurve.getPointAt(u, camPos);
 
-      // Scroll-driven Wireframe Human Running Biomechanics (7 full stride cycles across flight)
-      const stridePhase = u * Math.PI * 14 + t * 0.0008;
+      // Scroll-driven Liquid-Chrome Human Running Biomechanics (6 full stride cycles across flight)
+      const stridePhase = u * Math.PI * 12 + t * 0.0006;
       runnerPrimary.root.position.set(subjPos.x, subjPos.y - 1.35, subjPos.z);
       runnerPrimary.root.lookAt(subjAhead.x, subjAhead.y - 1.35, subjAhead.z);
-      updateRunnerPose(runnerPrimary, stridePhase);
+      updateHumanPose(runnerPrimary, stridePhase);
 
       morphGroup.position.copy(subjPos);
       morphGroup.rotation.y = u * Math.PI * 2.2 + t * 0.00025 + pointer.smoothX * 0.28;
@@ -1261,6 +1266,8 @@ export function AwakeningIntro() {
       weightPlaneMat.dispose();
       weightTex.dispose();
       spriteTex.dispose();
+      envRT.dispose();
+      pmremGenerator.dispose();
       bloomPass.dispose();
       composer.dispose();
       renderer?.dispose();
