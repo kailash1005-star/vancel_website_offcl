@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { HERO_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createStudioEnvironment } from './intro/StudioEnvironment';
 import { createChromiumHumanoid } from './intro/ChromiumHumanoid';
 import { createCinematicCamera, type CameraRigState } from './intro/CinematicCamera';
 import { createParticleSimulation } from './intro/ParticleSimulation';
 import { createNeuralAndMarqueeScene } from './intro/NeuralNetworkScene';
-import PatternWaves from './PatternWaves';
+import { VancelLogoIntro } from './VancelLogoIntro';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -54,7 +53,6 @@ const WALKTHROUGH_BEATS = [
 export function AwakeningIntro() {
   const reducedMotion = useReducedMotion();
   const [activeBeat, setActiveBeat] = useState(0);
-  const [isTitleFocus, setIsTitleFocus] = useState(true);
   const [inMarqueeScene, setInMarqueeScene] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -133,6 +131,7 @@ export function AwakeningIntro() {
     const emitNavHidden = (hidden: boolean) => {
       window.dispatchEvent(new CustomEvent('vancel:deck-nav', { detail: { hidden } }));
     };
+    emitNavHidden(true);
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
@@ -142,15 +141,8 @@ export function AwakeningIntro() {
           end: '+=900%',
           pin: true,
           pinSpacing: false,
-          scrub: 1.5,
+          scrub: 1.4,
           anticipatePin: 1,
-          snap: {
-            snapTo: [0, 0.14, 0.34, 0.56, 0.72, 0.84, 1],
-            duration: { min: 0.35, max: 0.75 },
-            delay: 0.12,
-            ease: 'power2.inOut',
-            inertia: false,
-          },
           onEnter: () => emitNavHidden(true),
           onLeave: () => emitNavHidden(false),
           onEnterBack: () => emitNavHidden(true),
@@ -160,18 +152,6 @@ export function AwakeningIntro() {
             const beat = p < 0.24 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3;
             setActiveBeat(beat);
             setInMarqueeScene(p >= 0.76);
-
-            // Alternating Title-Card -> Action spotlight rhythm per beat
-            const ranges = [
-              [0.08, 0.24],
-              [0.24, 0.46],
-              [0.46, 0.68],
-              [0.68, 0.78],
-            ];
-            const [s, e] = ranges[beat];
-            const local = Math.max(0, Math.min(1, (p - s) / Math.max(0.01, e - s)));
-            const titleFocused = p < 0.78 && local < 0.42;
-            setIsTitleFocus(titleFocused);
 
             if (p > 0.95) emitNavHidden(false);
             else if (self.isActive) emitNavHidden(true);
@@ -206,19 +186,9 @@ export function AwakeningIntro() {
         .to(rigState, { flight: 0.84, roll: 0.03, fov: 46, duration: 0.20, ease: 'power1.inOut' }, 0.58)
         .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.08, ease: 'none' }, 0.78)
         .to(rigState, { portalRun: 1.0, disintegrate: 1.0, fov: 50, duration: 0.13, ease: 'power1.inOut' }, 0.86)
-        .to(rigState, { transition: 1.0, duration: 0.09, ease: 'power1.inOut' }, 0.86);
-
-      // Smooth spotlight dips during each beat's Title-Card phase, rising for Action phase
-      [
-        [0.08, 0.24],
-        [0.24, 0.46],
-        [0.46, 0.68],
-        [0.68, 0.78],
-      ].forEach(([s, e]) => {
-        const mid = s + (e - s) * 0.42;
-        tl.to(rigState, { spotlight: 0.15, duration: (mid - s) * 0.45, ease: 'power1.inOut' }, s)
-          .to(rigState, { spotlight: 1.0, duration: (e - mid) * 0.55, ease: 'power1.inOut' }, mid);
-      });
+        .to(rigState, { transition: 1.0, duration: 0.09, ease: 'power1.inOut' }, 0.86)
+        .to(rigState, { spotlight: 0.72, duration: 0.14, ease: 'power2.out' }, 0.04)
+        .to(rigState, { spotlight: 1.0, duration: 0.08, ease: 'power2.out' }, 0.76);
 
       if (codeLayerNearRef.current) {
         tl.fromTo(codeLayerNearRef.current, { y: 0 }, { y: -120, duration: 1, ease: 'none' }, 0);
@@ -249,17 +219,12 @@ export function AwakeningIntro() {
       }
 
       // Continuous Z-Axis World Morph (0.86 -> 1.00):
-      // Dark studio itself brightens seamlessly to Hero's exact platinum (#F4F7FB) while
-      // the camera glides straight forward past the disintegrating runner.
+      // Dark 3D studio dissolves straight into the dark Hero (#05070B) with zero bright flash.
       if (darkBackdropRef.current) {
         tl.to(
           darkBackdropRef.current,
-          { backgroundColor: '#F4F7FB', duration: 0.08, ease: 'power1.inOut' },
-          0.86
-        ).to(
-          darkBackdropRef.current,
-          { opacity: 0, duration: 0.055, ease: 'power1.inOut' },
-          0.935
+          { opacity: 0, duration: 0.08, ease: 'power1.inOut' },
+          0.90
         );
       }
       if (uiLayerRef.current) {
@@ -370,7 +335,7 @@ export function AwakeningIntro() {
               const seed = (r * 13 + c * 7 + 1) * 0.173;
               const raw = 9.9999 - ((tick * (0.45 + (c % 3) * 0.22) + seed * 10) % 19.9998);
               const formatted = (raw >= 0 ? ' ' : '') + raw.toFixed(4);
-              const brightness = 0.22 + ((r + c + Math.floor(tick * 4)) % 5) * 0.12;
+              const brightness = 0.08 + ((r + c + Math.floor(tick * 4)) % 5) * 0.06;
               wCtx.fillStyle = `rgba(255, 255, 255, ${brightness.toFixed(2)})`;
               wCtx.fillText(formatted, 48 + c * 134, 88 + r * 35);
             }
@@ -523,47 +488,16 @@ export function AwakeningIntro() {
         {/* Layer 2: Three.js 3D Studio + Humanoid + Particle Canvas */}
         <div ref={canvasHostRef} className="pointer-events-none absolute inset-0 z-10 will-change-transform" />
 
-        {/* Landing Page with PatternWaves Silk Background: Centered Typography + Match-Cut on Scroll */}
+        {/* Landing Page: Obsidian Precision Ignition Brand Opening */}
         <div
           ref={staticLandingRef}
-          className="pointer-events-auto absolute inset-0 z-[25] bg-[#000000] text-white flex items-center justify-center px-6 md:px-14 will-change-transform"
+          className="pointer-events-auto absolute inset-0 z-[25] bg-[#06070A] flex items-center justify-center will-change-transform"
         >
-          <div className="absolute inset-0 z-0">
-            <PatternWaves
-              preset="silk"
-              color="#ffffff"
-              backgroundColor="#000000"
-              fade="edges"
-              interactive
-              cursorSize={50}
-              cursorStrength={0.3}
-              markSize={0.8}
-              depth={0.45}
-              shine={0.55}
-              contrast={0.85}
-              speed={1.45}
-              fadeSize={0.85}
-            />
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_50%_48%,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.28)_48%,transparent_76%)]"
-          />
-
           <div
             ref={matchCutHeadlineRef}
-            className="pointer-events-none relative z-10 max-w-[820px] mx-auto text-center will-change-transform"
+            className="relative w-full h-full will-change-transform"
           >
-            <p className="font-mono text-[11px] tracking-[0.34em] uppercase text-slate-400">
-              VANCEL
-            </p>
-            <h1 className="mt-5 font-display font-semibold tracking-[-0.04em] text-[clamp(2.6rem,5.6vw,5.1rem)] leading-[1.02] text-white">
-              {HERO_COPY.h1}
-            </h1>
-            <p className="mt-6 mx-auto text-base md:text-xl leading-[1.6] text-slate-300 max-w-[46ch]">
-              {HERO_COPY.subhead}
-            </p>
+            <VancelLogoIntro />
           </div>
         </div>
 
@@ -572,47 +506,35 @@ export function AwakeningIntro() {
           <div ref={progressBarRef} className="h-full w-full bg-cobalt origin-left" />
         </div>
 
-        {/* Moody scrim during Title-Card phase so centered text owns the screen */}
+        {/* Soft left-side editorial gradient so text owns the foreground while the 3D scene supports */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-[18] transition-all duration-700 ${
-            inMarqueeScene
-              ? 'opacity-0'
-              : isTitleFocus
-                ? 'opacity-100 bg-[#05070B]/70'
-                : 'opacity-80 bg-[radial-gradient(ellipse_at_20%_25%,rgba(5,7,11,0.75)_0%,transparent_60%)]'
+          className={`pointer-events-none absolute inset-0 z-[18] transition-opacity duration-500 bg-[linear-gradient(180deg,transparent_38%,rgba(5,7,11,0.90)_100%)] md:bg-[linear-gradient(90deg,rgba(5,7,11,0.92)_0%,rgba(5,7,11,0.72)_42%,rgba(5,7,11,0.18)_74%,transparent_100%)] ${
+            inMarqueeScene ? 'opacity-0' : 'opacity-100'
           }`}
         />
 
-        {/* Layer 3: Alternating Title-Card (centered) -> Action (compact corner label) */}
+        {/* Layer 3: Locked Editorial Column (bottom-left on mobile, left-third vertically centered on desktop) */}
         <div
           ref={uiLayerRef}
-          className={`pointer-events-none absolute inset-0 z-20 w-full h-full max-w-site mx-auto px-6 md:px-14 flex transition-all duration-700 ease-expo will-change-transform ${
-            inMarqueeScene
-              ? 'opacity-0'
-              : isTitleFocus
-                ? 'items-center justify-center text-center opacity-100'
-                : 'items-start justify-start pt-10 md:pt-12 text-left opacity-90'
+          className={`pointer-events-none absolute inset-0 z-20 w-full h-full max-w-site mx-auto px-6 md:px-14 flex items-end pb-14 md:items-center md:pb-0 justify-start text-left transition-opacity duration-500 ease-expo will-change-transform ${
+            inMarqueeScene ? 'opacity-0' : 'opacity-100'
           }`}
         >
-          <div
-            className={`relative transition-all duration-700 ease-expo ${
-              isTitleFocus ? 'w-full max-w-[780px] min-h-[260px]' : 'w-full max-w-[420px] min-h-[110px]'
-            }`}
-          >
+          <div className="relative w-full max-w-[620px] min-h-[260px] md:min-h-[340px]">
             {!inMarqueeScene && WALKTHROUGH_BEATS.map((beat, idx) => {
               const isActive = idx === activeBeat;
               const isPast = idx < activeBeat;
               return (
                 <div
                   key={beat.id}
-                  className={`absolute inset-0 flex flex-col ${
-                    isTitleFocus ? 'justify-center items-center' : 'justify-start items-start'
-                  } ${isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}
+                  className={`absolute inset-0 flex flex-col justify-end md:justify-center items-start ${
+                    isActive ? 'pointer-events-auto' : 'pointer-events-none'
+                  }`}
                 >
-                  <div className="overflow-hidden">
+                  <div className="overflow-hidden pb-1">
                     <span
-                      className={`inline-block font-mono text-xs tracking-[0.28em] uppercase text-cobalt-soft transition-all duration-500 ease-expo ${
+                      className={`inline-block font-mono text-[11px] tracking-[0.28em] uppercase text-cobalt-soft transition-all duration-500 ease-expo ${
                         isActive
                           ? 'opacity-100 translate-y-0'
                           : isPast
@@ -624,14 +546,10 @@ export function AwakeningIntro() {
                     </span>
                   </div>
 
-                  <div className={`${isTitleFocus ? 'mt-4' : 'mt-2'} overflow-hidden transition-all duration-500`}>
+                  <div className="mt-3 overflow-hidden pb-2">
                     <h2
                       style={{ transitionDelay: isActive ? '70ms' : '0ms' }}
-                      className={`font-display font-semibold tracking-[-0.04em] leading-[1.04] text-white transition-all duration-700 ease-expo ${
-                        isTitleFocus
-                          ? 'text-[clamp(2.5rem,5.4vw,4.75rem)]'
-                          : 'text-[clamp(1.25rem,2.1vw,1.75rem)] text-slate-200'
-                      } ${
+                      className={`font-display font-semibold tracking-[-0.035em] leading-[1.1] text-white text-[clamp(1.85rem,3.6vw,3.35rem)] transition-all duration-600 ease-expo ${
                         isActive
                           ? 'opacity-100 translate-y-0'
                           : isPast
@@ -643,14 +561,10 @@ export function AwakeningIntro() {
                     </h2>
                   </div>
 
-                  <div
-                    className={`overflow-hidden transition-all duration-500 ${
-                      isTitleFocus ? 'mt-5 max-h-40 opacity-100' : 'mt-0 max-h-0 opacity-0'
-                    }`}
-                  >
+                  <div className="mt-3 overflow-hidden pb-1.5">
                     <p
                       style={{ transitionDelay: isActive ? '140ms' : '0ms' }}
-                      className={`text-base md:text-xl leading-[1.6] text-slate-300 max-w-[44ch] transition-all duration-500 ease-expo ${
+                      className={`text-sm sm:text-base md:text-lg leading-[1.6] text-slate-200 max-w-[44ch] transition-all duration-500 ease-expo ${
                         isActive
                           ? 'opacity-100 translate-y-0'
                           : isPast
@@ -691,10 +605,10 @@ export function AwakeningIntro() {
           </defs>
         </svg>
 
-        {/* Right-side vertical scroll tick rail */}
+        {/* Right-side vertical scroll tick rail (hidden beneath pure white logo intro) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none hidden sm:flex flex-col items-end gap-3 absolute right-6 md:right-10 top-1/2 -translate-y-1/2 z-30 font-mono text-[10px]"
+          className="pointer-events-none hidden sm:flex flex-col items-end gap-3 absolute right-6 md:right-10 top-1/2 -translate-y-1/2 z-[22] font-mono text-[10px]"
         >
           {WALKTHROUGH_BEATS.map((beat, idx) => {
             const isActive = idx === activeBeat;

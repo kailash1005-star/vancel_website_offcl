@@ -18,21 +18,21 @@ const HERO_SLIDES = [
     id: 'private-ai',
     index: '01',
     label: 'Private AI',
-    image: '/assets/hero-sovereign-vault-light.jpg',
-    alt: 'On-premise sovereign AI compute monolith in brushed platinum aluminum and cobalt light',
+    image: '/assets/hero-sovereign-vault.jpg',
+    alt: 'On-premise sovereign AI compute monolith in dark brushed titanium and cobalt light',
   },
   {
     id: 'data-engineering',
     index: '02',
     label: 'Data engineering',
-    image: '/assets/hero-data-layers-light.jpg',
-    alt: 'Precision-stacked architectural frosted glass layers representing structured enterprise data',
+    image: '/assets/hero-data-layers.jpg',
+    alt: 'Precision-stacked dark architectural glass layers representing structured enterprise data',
   },
   {
     id: 'ai-safety',
     index: '03',
     label: 'AI safety',
-    image: '/assets/hero-safety-prism-light.jpg',
+    image: '/assets/hero-safety-prism.jpg',
     alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
   },
 ] as const;
@@ -48,7 +48,7 @@ const DECK_BEHIND_CARDS = [
   {
     index: '02',
     title: 'Built for organisations where data cannot leave.',
-    bg: 'bg-[#F1F5F9] text-[#0F172A] border-slate-300',
+    bg: 'bg-[#0F172A] text-white border-white/20',
     zOffset: -70,
     xOffset: 36,
     yOffset: -10,
@@ -56,7 +56,7 @@ const DECK_BEHIND_CARDS = [
   {
     index: '03',
     title: 'The AI your teams want is the AI your compliance team cannot approve.',
-    bg: 'bg-[#E2E8F0] text-[#0F172A] border-slate-300',
+    bg: 'bg-[#162033] text-white border-white/20',
     zOffset: -140,
     xOffset: 72,
     yOffset: -20,
@@ -64,7 +64,7 @@ const DECK_BEHIND_CARDS = [
   {
     index: '04',
     title: 'We have a simple belief: you should own your intelligence.',
-    bg: 'bg-[#F8FAFC] text-[#0F172A] border-slate-300',
+    bg: 'bg-[#1E293B] text-white border-white/20',
     zOffset: -210,
     xOffset: 108,
     yOffset: -30,
@@ -72,7 +72,7 @@ const DECK_BEHIND_CARDS = [
   {
     index: '05',
     title: 'Three things, done properly.',
-    bg: 'bg-[#1E293B] text-white border-white/20',
+    bg: 'bg-[#283548] text-white border-white/25',
     zOffset: -280,
     xOffset: 144,
     yOffset: -40,
@@ -208,19 +208,28 @@ export function HeroSection() {
             { scale: 1, opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
             8.35
           )
-          .set(sectionRef.current, { perspective: 1800, backgroundColor: '#EAEFF6' }, 8.95)
+          .set(sectionRef.current, { perspective: 1800, backgroundColor: '#05070B' }, 8.95)
           .set(deckBundleRef.current, { transformStyle: 'preserve-3d' }, 8.95)
           .set(
             frontCardRef.current,
             {
               zIndex: 20,
-              backgroundImage: 'linear-gradient(180deg, #F4F7FB 0%, #E8EEF6 100%)',
+              backgroundImage: 'linear-gradient(180deg, #05070B 0%, #0B1120 100%)',
             },
             8.95
           );
 
         // Phase 1: Zoom out & rotate the stacked bundle to show the 3D side view of the deck
         deckTl
+          .to(
+            sectionRef.current,
+            {
+              backgroundColor: '#1E293B',
+              duration: 0.72,
+              ease: 'power2.inOut',
+            },
+            9.0
+          )
           .to(
             deckBundleRef.current,
             {
@@ -238,6 +247,7 @@ export function HeroSection() {
             frontCardRef.current,
             {
               borderRadius: '24px',
+              boxShadow: '0 40px 100px -20px rgba(0,0,0,0.72), 0 0 0 1px rgba(255,255,255,0.18)',
               duration: 0.68,
               ease: 'power2.inOut',
             },
@@ -352,13 +362,17 @@ export function HeroSection() {
     <section
       id="top"
       ref={sectionRef}
-      className="relative z-10 min-h-[100dvh] flex items-center justify-center overflow-hidden bg-[#EAEFF6]"
+      className="relative z-10 min-h-[100dvh] flex items-center justify-center overflow-hidden bg-[#05070B]"
     >
-      {/* Ground Shadow under the 3D Deck on plain light background */}
+      {/* Ambient Studio Spotlight + Ground Shadow behind the 3D Deck for crisp card separation */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_78%_68%_at_50%_46%,rgba(59,130,246,0.14)_0%,rgba(148,163,184,0.06)_38%,transparent_72%)]"
+      />
       <div
         ref={deckShadowRef}
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-[12%] left-1/2 -translate-x-1/2 w-[68vw] max-w-[960px] h-24 rounded-full bg-slate-900/45 blur-3xl opacity-0 scale-90"
+        className="pointer-events-none absolute bottom-[12%] left-1/2 -translate-x-1/2 w-[68vw] max-w-[960px] h-24 rounded-full bg-black/75 blur-3xl opacity-0 scale-90"
       />
 
       {/* 3D Stacked Deck Bundle */}
@@ -450,7 +464,7 @@ export function HeroSection() {
           <div
             ref={bgStageRef}
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-8 z-10 bg-[linear-gradient(180deg,#F4F7FB_0%,#E8EEF6_100%)] will-change-transform"
+            className="pointer-events-none absolute -inset-8 z-10 bg-[linear-gradient(180deg,#05070B_0%,#0B1120_100%)] will-change-transform"
           >
             {SPLINE_SCENES.hero ? (
               <Suspense fallback={null}>
@@ -500,16 +514,16 @@ export function HeroSection() {
               })
             )}
 
-            {/* Editorial legibility gradient veil */}
-            <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#F4F7FB]/90 via-[#F4F7FB]/55 to-transparent" />
-            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#F4F7FB]/85 via-transparent to-[#F4F7FB]/55" />
+            {/* Dark editorial legibility gradient veil */}
+            <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#05070B]/92 via-[#05070B]/62 to-transparent" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/85 via-transparent to-[#05070B]/55" />
           </div>
 
           {/* LAYER 1: Midground Floating Architectural Frame */}
           <div
             ref={midgroundRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-6 md:inset-12 z-[15] border border-slate-400/35 rounded-2xl will-change-transform hidden sm:block"
+            className="pointer-events-none absolute inset-6 md:inset-12 z-[15] border border-white/15 rounded-2xl will-change-transform hidden sm:block"
           />
 
           {/* LAYER 2: Foreground Editorial Typography & Actions */}
@@ -518,14 +532,14 @@ export function HeroSection() {
             className="relative z-30 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
           >
             <div className="max-w-[780px]">
-              <h1 className="font-display font-semibold tracking-[-0.04em] text-[#0F172A] text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
+              <h1 className="font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
                 <span className="reveal-mask block">
                   <span className="hero-line-inner block">Adopt AI without</span>
                 </span>
                 <span className="reveal-mask block mt-1">
                   <span className="hero-line-inner block">
                     handing over{' '}
-                    <span className="font-serif italic font-normal text-cobalt tracking-[-0.01em]">
+                    <span className="font-serif italic font-normal text-cobalt-soft tracking-[-0.01em]">
                       your data.
                     </span>
                   </span>
@@ -533,7 +547,7 @@ export function HeroSection() {
               </h1>
               <span className="sr-only">{HERO_COPY.h1}</span>
 
-              <p className="hero-sub mt-7 text-base sm:text-lg md:text-[1.22rem] leading-[1.6] text-slate-700 max-w-[52ch]">
+              <p className="hero-sub mt-7 text-base sm:text-lg md:text-[1.22rem] leading-[1.6] text-slate-300 max-w-[52ch]">
                 {HERO_COPY.subhead}
               </p>
 
@@ -541,7 +555,7 @@ export function HeroSection() {
                 <MagneticButton>
                   <a
                     href="#cta"
-                    className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-[#1D4ED8] shadow-[0_12px_32px_-8px_rgba(37,99,235,0.45)]"
+                    className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-[#1D4ED8] shadow-[0_12px_32px_-8px_rgba(37,99,235,0.55)]"
                   >
                     <span>{HERO_COPY.primaryCta}</span>
                     <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -550,11 +564,11 @@ export function HeroSection() {
 
                 <a
                   href="#pillars"
-                  className="group inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white/85 backdrop-blur-sm px-5 py-4 text-sm md:text-base font-medium text-[#0F172A] hover:border-slate-500 hover:bg-white transition-all"
+                  className="group inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/5 backdrop-blur-sm px-5 py-4 text-sm md:text-base font-medium text-white hover:border-white/40 hover:bg-white/10 transition-all"
                 >
                   <span>{HERO_COPY.secondaryLink}</span>
                   <ArrowRight
-                    className="w-4 h-4 text-slate-500 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-cobalt"
+                    className="w-4 h-4 text-slate-300 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-cobalt-soft"
                     aria-hidden="true"
                   />
                 </a>
@@ -570,7 +584,7 @@ export function HeroSection() {
             <a
               href="#trust"
               aria-label="Scroll to explore"
-              className="inline-flex items-center justify-center text-slate-500 hover:text-[#0F172A] transition-colors"
+              className="inline-flex items-center justify-center text-slate-400 hover:text-white transition-colors"
             >
               <ChevronDown className="w-4 h-4 animate-bounce" aria-hidden="true" />
             </a>

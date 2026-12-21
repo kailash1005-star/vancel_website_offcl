@@ -26,7 +26,6 @@ export function createStudioEnvironment(
   scene: THREE.Scene
 ): StudioEnvironmentRig {
   const bgColor = new THREE.Color(0x05070b);
-  const platinumColor = new THREE.Color(0xf4f7fb);
   const fogColor = new THREE.Color(0x05070b);
 
   scene.fog = new THREE.FogExp2(0x05070b, 0.032);
@@ -83,11 +82,11 @@ export function createStudioEnvironment(
     });
 
     if (scene.fog instanceof THREE.FogExp2) {
-      fogColor.lerpColors(bgColor, platinumColor, transitionT);
+      fogColor.copy(bgColor);
       scene.fog.color.copy(fogColor);
       scene.fog.density = 0.032 * (1 - transitionT * 0.72);
     }
-    renderer.toneMappingExposure = 0.95 + transitionT * 0.25;
+    renderer.toneMappingExposure = 0.95 + transitionT * 0.1;
   };
 
   const dispose = () => {

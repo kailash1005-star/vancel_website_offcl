@@ -5,7 +5,11 @@ import { NAV_LINKS, PRIMARY_CTA } from '../content/homepage';
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [hiddenByDeck, setHiddenByDeck] = useState(false);
+  const [hiddenByDeck, setHiddenByDeck] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return !reduced && window.scrollY < 10;
+  });
 
   useEffect(() => {
     const onScroll = () => {
@@ -43,12 +47,12 @@ export function Navbar() {
       <div
         className={`mx-auto transition-all duration-500 ease-expo ${
           scrolled
-            ? 'max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl bg-[#F8FAFC]/95 backdrop-blur-md border border-slate-300/80 shadow-[0_14px_40px_-14px_rgba(15,23,42,0.18)] px-5 md:px-7 py-2.5'
+            ? 'max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl bg-[#0B0F19]/88 backdrop-blur-md border border-white/10 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)] px-5 md:px-7 py-2.5'
             : 'max-w-site px-6 md:px-10 py-5 bg-transparent border border-transparent'
         }`}
       >
         <div className="flex items-center justify-between gap-6">
-          {/* Exact Vancel brand logo */}
+          {/* Exact Vancel brand logo (inverted to crisp white on dark theme) */}
           <a
             href="#top"
             className="group inline-flex items-center transition-opacity hover:opacity-85"
@@ -57,7 +61,7 @@ export function Navbar() {
             <img
               src="/assets/vancel-logo.png"
               alt="Vancel"
-              className="h-8 md:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-8 md:h-9 w-auto object-contain brightness-0 invert opacity-95 transition-transform duration-300 group-hover:scale-[1.02]"
             />
           </a>
 
@@ -69,10 +73,8 @@ export function Navbar() {
                 href={item.href}
                 className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
                   idx === 0
-                    ? 'font-semibold text-[#0A0B0E]'
-                    : scrolled
-                      ? 'font-medium text-slate-500 hover:text-[#0A0B0E]'
-                      : 'font-medium text-slate-600 hover:text-[#0A0B0E]'
+                    ? 'font-semibold text-white'
+                    : 'font-medium text-slate-300 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -80,11 +82,11 @@ export function Navbar() {
             ))}
           </nav>
 
-          {/* Upscaled rounded-xl dark CTA button with animated arrow */}
+          {/* Upscaled rounded-xl high-contrast light CTA button on dark theme */}
           <div className="flex items-center gap-3">
             <a
               href="#cta"
-              className="group hidden sm:inline-flex items-center gap-2.5 rounded-xl bg-[#0A0B0E] px-5 py-2.5 text-[13.5px] font-medium text-white transition-all duration-300 hover:bg-cobalt shadow-sm"
+              className="group hidden sm:inline-flex items-center gap-2.5 rounded-xl bg-white px-5 py-2.5 text-[13.5px] font-medium text-[#05070B] transition-all duration-300 hover:bg-cobalt hover:text-white shadow-sm"
             >
               <span>{PRIMARY_CTA}</span>
               <ArrowRight
@@ -96,7 +98,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white p-2.5 text-[#0A0B0E] hover:border-slate-400 transition-colors"
+              className="lg:hidden inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2.5 text-white hover:border-white/30 hover:bg-white/10 transition-colors"
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >
