@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BrainCircuit } from 'lucide-react';
+import { Brain } from 'lucide-react';
 import Orb from '@/components/Orb';
 import { Mark, MarkerText } from '@/components/kokonutui/marker-text';
 import { RESEARCH_HERO, EXPLAIN } from '@/content/research';
@@ -147,22 +147,22 @@ export function OpeningChapter() {
       {/* The model: the graph inside, the sealed face over it */}
       <div className="absolute rounded-[22px] border border-ink/15 bg-white/80 shadow-[0_40px_80px_-50px_rgba(9,11,16,0.55)]" style={{ left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h }}>
         <CausalGraph className="absolute inset-[20px] h-[380px] w-[360px]" />
-        <div data-face className="absolute inset-0 overflow-hidden rounded-[22px] bg-ink will-change-transform">
+        <div data-face className="absolute inset-0 overflow-hidden rounded-[22px] border border-cobalt/15 bg-white will-change-transform">
           <Orb
             className="absolute inset-0"
-            colors={['#2563EB', '#60A5FA', '#0B1B4A']}
-            backgroundColor="#090B10"
+            colors={['#2563EB', '#60A5FA', '#93C5FD']}
+            backgroundColor="#FFFFFF"
             size={0.9}
             glow={1.4}
             followCursor={false}
             clickPulse={false}
             paused={!orbLive || still}
           />
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-white">
-            <span className="grid h-16 w-16 place-items-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md">
-              <BrainCircuit className="h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-cobalt">
+            <span className="grid h-[104px] w-[104px] place-items-center rounded-full border border-cobalt/15 bg-white/70 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.6)] backdrop-blur-md">
+              <Brain className="h-14 w-14" strokeWidth={1.4} aria-hidden="true" />
             </span>
-            <span className="mt-4 font-mono text-[12px] uppercase tracking-[0.28em] text-white/70">Model</span>
+            <span className="mt-4 font-mono text-[12px] uppercase tracking-[0.28em] text-ink/55">Model</span>
           </div>
         </div>
       </div>
