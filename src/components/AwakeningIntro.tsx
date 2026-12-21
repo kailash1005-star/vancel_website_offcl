@@ -814,6 +814,61 @@ export function AwakeningIntro() {
     const runnerGeos = runnerPrimary.geos;
     const runnerMats = runnerPrimary.mats;
 
+    // 4. Beat 2 Backdrop Plane: Pure Black BG + Fast Counting-Down White LLM Weight Matrix (behind the humanoid)
+    const weightCanvas = document.createElement('canvas');
+    weightCanvas.width = 1024;
+    weightCanvas.height = 512;
+    const weightCtx = weightCanvas.getContext('2d');
+    const weightTex = new THREE.CanvasTexture(weightCanvas);
+    weightTex.minFilter = THREE.LinearFilter;
+    const weightPlaneGeo = new THREE.PlaneGeometry(18, 9);
+    const weightPlaneMat = new THREE.MeshBasicMaterial({
+      map: weightTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const weightPlane = new THREE.Mesh(weightPlaneGeo, weightPlaneMat);
+    scene.add(weightPlane);
+    let lastWeightDraw = 0;
+
+    const drawWeightMatrix = (tick: number) => {
+      if (!weightCtx) return;
+      weightCtx.fillStyle = '#000000';
+      weightCtx.fillRect(0, 0, 1024, 512);
+
+      const layerNum = Math.max(1, 64 - (Math.floor(tick * 2.4) % 64));
+      weightCtx.font = '600 15px monospace';
+      weightCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      weightCtx.fillText(
+        `LLM_WEIGHTS // FP16_TENSOR_MATRIX   LAYER_${String(layerNum).padStart(2, '0')} -> 01   PARAMS: 70.6B   ON_PREM`,
+        36,
+        38
+      );
+
+      weightCtx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      weightCtx.beginPath();
+      weightCtx.moveTo(36, 52);
+      weightCtx.lineTo(988, 52);
+      weightCtx.stroke();
+
+      weightCtx.font = '14px monospace';
+      const cols = 8;
+      const rows = 15;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const seed = (r * 13 + c * 7 + 1) * 0.173;
+          const raw = 9.9999 - ((tick * (0.45 + (c % 3) * 0.22) + seed * 10) % 19.9998);
+          const formatted = (raw >= 0 ? ' ' : '') + raw.toFixed(4);
+          const brightness = 0.35 + ((r + c + Math.floor(tick * 4)) % 5) * 0.14;
+          weightCtx.fillStyle = `rgba(255, 255, 255, ${brightness.toFixed(2)})`;
+          weightCtx.fillText(formatted, 36 + c * 122, 82 + r * 28);
+        }
+      }
+      weightTex.needsUpdate = true;
+    };
+    drawWeightMatrix(0);
+
     // Subtle trailing particle stream around the runner's path
     const shapes = buildMorphShapes(PARTICLE_COUNT);
     const livePositions = new Float32Array(shapes[0]);
@@ -1063,6 +1118,7 @@ export function AwakeningIntro() {
     const subjAhead = new THREE.Vector3();
     const camPos = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
+    const viewDir = new THREE.Vector3();
 
     let inView = true;
     let raf = 0;
@@ -1131,6 +1187,27 @@ export function AwakeningIntro() {
       camera.lookAt(lookTarget);
       camera.rotateZ(mocoState.roll);
 
+      // Beat 2 (Private AI): Position pure-black + fast-counting white LLM weight matrix behind the humanoid
+      const matrixBlend =
+        u < 0.34 || u > 0.80
+          ? 0
+          : u < 0.44
+            ? (u - 0.34) / 0.10
+            : u > 0.70
+              ? (0.80 - u) / 0.10
+              : 1;
+      weightPlaneMat.opacity = matrixBlend * 0.94;
+      weightPlane.visible = matrixBlend > 0.01;
+      if (weightPlane.visible) {
+        viewDir.subVectors(subjPos, camera.position).normalize();
+        weightPlane.position.copy(subjPos).addScaledVector(viewDir, 5.2);
+        weightPlane.lookAt(camera.position);
+        if (t - lastWeightDraw > 55) {
+          lastWeightDraw = t;
+          drawWeightMatrix(t * 0.008 + u * 48);
+        }
+      }
+
       rgbShiftPass.uniforms['amount'].value = mocoState.rgbShift;
       stars.rotation.y = t * 0.00003;
 
@@ -1180,6 +1257,9 @@ export function AwakeningIntro() {
       particleMat.dispose();
       runnerGeos.forEach((g) => g.dispose());
       runnerMats.forEach((m) => m.dispose());
+      weightPlaneGeo.dispose();
+      weightPlaneMat.dispose();
+      weightTex.dispose();
       spriteTex.dispose();
       bloomPass.dispose();
       composer.dispose();
@@ -1238,7 +1318,7 @@ export function AwakeningIntro() {
         <div
           ref={codeLayerFarRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-12 z-[3] grid grid-cols-2 md:grid-cols-4 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-500/20"
+          className="pointer-events-none absolute inset-x-0 -top-12 z-[11] mix-blend-screen grid grid-cols-2 md:grid-cols-4 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-400/20"
         >
           {Array.from({ length: 4 }).map((_, colIdx) => (
             <div key={colIdx} className="space-y-2 overflow-hidden">
@@ -1253,8 +1333,8 @@ export function AwakeningIntro() {
         <div
           ref={codeLayerNearRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 -top-16 z-[4] grid grid-cols-2 md:grid-cols-4 gap-4 p-6 font-mono text-[10px] leading-5 text-cobalt-soft/25 transition-opacity duration-500 ${
-            activeBeat === 1 || activeBeat === 2 ? 'opacity-100' : 'opacity-40'
+          className={`pointer-events-none absolute inset-x-0 -top-16 z-[12] mix-blend-screen grid grid-cols-2 md:grid-cols-4 gap-4 p-6 font-mono text-[10px] leading-5 text-cobalt-soft/25 transition-opacity duration-500 ${
+            activeBeat === 1 ? 'opacity-100' : 'opacity-25'
           }`}
         >
           {Array.from({ length: 4 }).map((_, colIdx) => (
