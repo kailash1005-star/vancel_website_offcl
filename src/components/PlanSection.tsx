@@ -49,7 +49,6 @@ const PLAN_MEDIA = [
 
 export function PlanSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const headingWrapRef = useRef<HTMLDivElement>(null);
   const progressLineRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState(0);
   const [typedCount, setTypedCount] = useState<number>(PLAN_COPY.heading.length);
@@ -61,19 +60,17 @@ export function PlanSection() {
       return;
     }
     const ctx = gsap.context(() => {
-      if (headingWrapRef.current) {
-        const totalChars = PLAN_COPY.heading.length;
-        setTypedCount(0);
-        ScrollTrigger.create({
-          trigger: headingWrapRef.current,
-          start: 'top 86%',
-          end: 'top 30%',
-          scrub: true,
-          onUpdate: (self) => {
-            setTypedCount(Math.round(self.progress * totalChars));
-          },
-        });
-      }
+      const totalChars = PLAN_COPY.heading.length;
+      setTypedCount(0);
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top 85%',
+        end: 'top 25%',
+        scrub: true,
+        onUpdate: (self) => {
+          setTypedCount(Math.round(self.progress * totalChars));
+        },
+      });
 
       if (progressLineRef.current) {
         gsap.fromTo(
@@ -123,17 +120,31 @@ export function PlanSection() {
       className="py-28 md:py-40 bg-[radial-gradient(ellipse_55%_45%_at_50%_0%,rgba(37,99,235,0.08),transparent_65%),linear-gradient(180deg,#E8EDF5_0%,#F8FAFC_100%)] text-[#0F172A] border-t border-slate-300/80 relative overflow-hidden"
     >
       <div className="max-w-site mx-auto px-6 md:px-10">
-        <div ref={headingWrapRef} data-parallax="-12" className="w-full mb-14 md:mb-16">
-          <h2 className="relative font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.35rem,4.7vw,4.15rem)] leading-[1.06]">
-            {/* Reserve exact multi-line height so typing never causes layout shift */}
-            <span aria-hidden="true" className="invisible select-none block">
-              {PLAN_COPY.heading}
-            </span>
-            <span aria-hidden="true" className="absolute inset-0 block">
-              {PLAN_COPY.heading.slice(0, typedCount)}
-              {!reducedMotion && typedCount > 0 && typedCount < PLAN_COPY.heading.length && (
-                <span className="inline-block w-[0.06em] h-[0.88em] ml-1 align-middle bg-cobalt animate-pulse" />
-              )}
+        <div className="w-full mb-14 md:mb-16">
+          <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.35rem,4.7vw,4.15rem)] leading-[1.06]">
+            <span aria-hidden="true" className="block">
+              {Array.from(PLAN_COPY.heading).map((ch, idx) => {
+                const isVisible = idx < typedCount;
+                const isCursor =
+                  !reducedMotion &&
+                  typedCount > 0 &&
+                  typedCount < PLAN_COPY.heading.length &&
+                  idx === typedCount - 1;
+                return (
+                  <span
+                    key={idx}
+                    className={`relative ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+                  >
+                    {ch}
+                    {isCursor && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-[2px] top-[0.08em] bottom-[0.08em] w-[3px] bg-cobalt animate-pulse"
+                      />
+                    )}
+                  </span>
+                );
+              })}
             </span>
             <span className="sr-only">{PLAN_COPY.heading}</span>
           </h2>
