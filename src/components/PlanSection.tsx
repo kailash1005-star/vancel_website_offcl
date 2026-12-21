@@ -10,40 +10,22 @@ const PLAN_MEDIA = [
   {
     image: '/assets/plan-assess.jpg',
     alt: 'Engineering architecture planning and system review whiteboard',
-    // Cut top-right chamfer
-    clipPath: 'polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%)',
-    offsetClass: 'lg:mt-0',
-    spanClass: 'lg:col-span-6',
-    heightClass: 'min-h-[340px] md:min-h-[380px]',
+    position: 'center',
   },
   {
-    image: '/assets/plan-prepare.jpg',
-    alt: 'Data engineering and pipeline preparation workstation',
-    // Octagonal rigid bevel (top-left + bottom-right)
-    clipPath:
-      'polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px)',
-    offsetClass: 'lg:mt-14',
-    spanClass: 'lg:col-span-6',
-    heightClass: 'min-h-[340px] md:min-h-[380px]',
+    image: '/assets/hero-data-layers.jpg',
+    alt: 'Stacked glass data layers representing cleaned, structured data',
+    position: '75% center',
   },
   {
-    image: '/assets/plan-deploy.jpg',
-    alt: 'Enterprise on-premise data center server racks corridor',
-    // Cut bottom-left chamfer
-    clipPath: 'polygon(0 0, 100% 0, 100% 100%, 34px 100%, 0 calc(100% - 34px))',
-    offsetClass: 'lg:-mt-4',
-    spanClass: 'lg:col-span-5',
-    heightClass: 'min-h-[320px] md:min-h-[360px]',
+    image: '/assets/pillars-panoramic.jpg',
+    alt: 'On-premise server racks inside an enterprise data centre',
+    position: 'center 35%',
   },
   {
-    image: '/assets/plan-govern.jpg',
-    alt: 'Network operations and AI governance monitoring control room',
-    // Cut top-left + bottom-right rigid keystone
-    clipPath:
-      'polygon(28px 0, 100% 0, 100% calc(100% - 34px), calc(100% - 34px) 100%, 0 100%, 0 28px)',
-    offsetClass: 'lg:mt-8',
-    spanClass: 'lg:col-span-7',
-    heightClass: 'min-h-[320px] md:min-h-[360px]',
+    image: '/assets/research-safety-lens.jpg',
+    alt: 'Precision optics splitting a beam of light, representing explainability and oversight',
+    position: 'center',
   },
 ] as const;
 
@@ -93,22 +75,33 @@ export function PlanSection() {
         );
       }
 
+      const reveal = {
+        trigger: sectionRef.current,
+        start: 'top 62%',
+        once: true,
+      };
       gsap.fromTo(
         '.plan-step',
-        { x: 42, rotateY: 10, opacity: 0 },
+        { clipPath: 'inset(0% 0% 100% 0% round 28px)', y: 48 },
         {
-          x: 0,
-          rotateY: 0,
-          opacity: 1,
-          duration: 0.85,
-          stagger: 0.14,
+          clipPath: 'inset(0% 0% 0% 0% round 28px)',
+          y: 0,
+          duration: 1.1,
+          stagger: 0.16,
           ease: 'expo.out',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 72%',
-            once: true,
-          },
+          clearProps: 'clipPath,transform',
+          scrollTrigger: reveal,
         }
+      );
+      gsap.fromTo(
+        '.plan-img',
+        { scale: 1.22 },
+        { scale: 1, duration: 1.8, stagger: 0.16, ease: 'expo.out', scrollTrigger: reveal }
+      );
+      gsap.fromTo(
+        '.plan-copy',
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.9, stagger: 0.16, delay: 0.35, ease: 'power3.out', scrollTrigger: reveal }
       );
     }, sectionRef);
     return () => ctx.revert();
@@ -150,76 +143,92 @@ export function PlanSection() {
           </h2>
         </div>
 
-        {/* Connected progression track */}
-        <div className="hidden lg:block relative mb-12 h-[2px] bg-slate-300">
-          <div
-            ref={progressLineRef}
-            className="absolute inset-y-0 left-0 w-full bg-cobalt origin-left"
-          />
+        {/* Stepper: nodes fill as you scroll */}
+        <div className="hidden lg:block relative mb-12">
+          <div className="absolute left-0 right-0 top-[11px] h-[2px] bg-slate-300">
+            <div ref={progressLineRef} className="absolute inset-y-0 left-0 w-full origin-left bg-cobalt" />
+          </div>
+          <ol className="relative grid grid-cols-4">
+            {PLAN_COPY.steps.map((step, idx) => {
+              const reached = idx <= activeStep;
+              return (
+                <li key={step.number} className="flex flex-col gap-3">
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all duration-500 ${
+                      reached
+                        ? 'border-cobalt bg-cobalt shadow-[0_0_0_6px_rgba(37,99,235,0.15)]'
+                        : 'border-slate-300 bg-[#F1F5F9]'
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-white' : 'bg-transparent'}`} />
+                  </span>
+                  <span
+                    className={`text-xs font-semibold uppercase tracking-[0.2em] transition-colors duration-500 ${
+                      reached ? 'text-cobalt' : 'text-slate-400'
+                    }`}
+                  >
+                    {step.number} · {step.title.replace('.', '')}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
-        {/* Asymmetric 12-column grid of rigid polygonal architectural shapes */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-start [perspective:1200px]">
+        {/* Uniform 2 x 2 grid of rounded photo cards */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
           {PLAN_COPY.steps.map((step, idx) => {
             const isActive = idx <= activeStep;
             const media = PLAN_MEDIA[idx];
             return (
               <article
                 key={step.number}
-                data-parallax={idx % 2 === 0 ? '-12' : '16'}
                 onMouseEnter={() => setActiveStep(idx)}
-                style={{ clipPath: media.clipPath }}
-                className={`plan-step group relative overflow-hidden bg-[#1E293B] p-8 md:p-10 flex flex-col justify-between transition-all duration-500 ${media.spanClass} ${media.offsetClass} ${media.heightClass}`}
+                className={`plan-step group relative flex aspect-[16/10] min-h-[320px] cursor-default flex-col justify-between overflow-hidden rounded-[28px] bg-[#0F172A] p-7 shadow-[0_28px_60px_-28px_rgba(15,23,42,0.55)] ring-1 transition-[transform,box-shadow] duration-500 ease-expo hover:-translate-y-1.5 hover:shadow-[0_40px_80px_-28px_rgba(37,99,235,0.45)] md:p-9 ${
+                  isActive ? 'ring-cobalt/50' : 'ring-slate-900/10'
+                }`}
               >
-                {/* Step architectural photograph */}
-                <img
-                  src={media.image}
-                  alt={media.alt}
-                  loading="lazy"
-                  className={`pointer-events-none absolute inset-0 w-full h-full object-cover brightness-125 contrast-105 transition-all duration-700 ${
-                    isActive
-                      ? 'opacity-85 scale-100'
-                      : 'opacity-70 scale-105 group-hover:opacity-85 group-hover:scale-100'
-                  }`}
-                />
+                <div className="plan-img absolute inset-0 will-change-transform">
+                  <img
+                    src={media.image}
+                    alt={media.alt}
+                    loading="lazy"
+                    style={{ objectPosition: media.position }}
+                    className="h-full w-full object-cover transition-transform duration-[1200ms] ease-expo group-hover:scale-[1.06]"
+                  />
+                </div>
 
-                {/* Mild bottom-weighted slate gradient so imagery stays visible while text stays crisp */}
+                {/* Consistent overlay so every photo reads the same */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/35 to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.35)_0%,rgba(15,23,42,0.05)_30%,rgba(15,23,42,0.88)_100%)]"
                 />
-
-                {/* Subtle rigid perimeter inner frame */}
                 <div
                   aria-hidden="true"
-                  style={{ clipPath: media.clipPath }}
-                  className={`pointer-events-none absolute inset-0 border transition-colors duration-300 ${
-                    isActive ? 'border-cobalt-light/45' : 'border-white/10'
-                  }`}
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_0%_0%,rgba(37,99,235,0.28),transparent_70%)] opacity-0 transition-opacity duration-700 group-hover:opacity-100"
                 />
 
-                {/* Top row: index + active indicator */}
-                <div className="relative z-10 flex items-center justify-between">
-                  <span
-                    className={`font-mono text-sm font-medium tracking-wider transition-colors ${
-                      isActive ? 'text-cobalt-soft' : 'text-[#9CA3AF]'
-                    }`}
-                  >
-                    {step.number}
+                {/* Top row: step chip + progress */}
+                <div className="plan-copy relative z-10 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3.5 py-1.5 text-xs font-semibold tracking-[0.18em] text-white backdrop-blur-md">
+                    <span className={isActive ? 'text-cobalt-soft' : 'text-white/60'}>{step.number}</span>
+                    <span className="h-3 w-px bg-white/25" />
+                    <span className="text-white/80">STEP {idx + 1} OF {PLAN_COPY.steps.length}</span>
                   </span>
                   <span
-                    className={`h-2.5 w-2.5 rotate-45 transition-colors ${
-                      isActive ? 'bg-cobalt-light' : 'bg-white/20'
+                    className={`h-2.5 w-2.5 rounded-full transition-all duration-500 ${
+                      isActive ? 'bg-cobalt-light shadow-[0_0_14px_rgba(96,165,250,0.9)]' : 'bg-white/30'
                     }`}
                   />
                 </div>
 
                 {/* Bottom copy */}
-                <div className="relative z-10 pt-16">
-                  <h3 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em] text-[#F3F4F6]">
+                <div className="plan-copy relative z-10">
+                  <h3 className="relative inline-block font-display text-3xl font-semibold tracking-[-0.025em] text-white md:text-[2.1rem]">
                     {step.title}
+                    <span className="absolute -bottom-1.5 left-0 h-[3px] w-full origin-left scale-x-0 rounded-full bg-cobalt-light transition-transform duration-700 ease-expo group-hover:scale-x-100" />
                   </h3>
-                  <p className="mt-3 text-sm md:text-base leading-[1.65] text-[#D1D5DB] max-w-[46ch]">
+                  <p className="mt-4 max-w-[44ch] text-sm leading-[1.65] text-white/85 md:text-base">
                     {step.description}
                   </p>
                 </div>

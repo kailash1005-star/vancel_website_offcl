@@ -59,6 +59,7 @@ export function AwakeningIntro() {
   const frameRef = useRef<HTMLDivElement>(null);
   const darkBackdropRef = useRef<HTMLDivElement>(null);
   const staticLandingRef = useRef<HTMLDivElement>(null);
+  const wipeBandRef = useRef<HTMLDivElement>(null);
   const matchCutHeadlineRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const weightCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -159,19 +160,48 @@ export function AwakeningIntro() {
         },
       });
 
-      // Match-cut transition: centered landing headline scales toward camera into the centered chrome humanoid
+      // Push-through + diagonal cobalt light wipe:
+      // the logo scale-pushes toward the camera (flying into the "V"), while a slanted band of
+      // light sweeps across and cuts the landing layer away to reveal the 3D studio behind it.
       if (matchCutHeadlineRef.current) {
-        tl.to(
+        tl.fromTo(
           matchCutHeadlineRef.current,
-          { scale: 1.2, letterSpacing: '0.02em', opacity: 0, duration: 0.11, ease: 'power1.inOut' },
+          { scale: 1, filter: 'blur(0px)' },
+          { scale: 2.8, filter: 'blur(5px)', duration: 0.11, ease: 'power3.in' },
           0
         );
       }
       if (staticLandingRef.current) {
-        tl.to(
-          staticLandingRef.current,
-          { opacity: 0, pointerEvents: 'none', duration: 0.11, ease: 'power1.inOut' },
-          0.02
+        const SKEW = 22; // horizontal lean of the wipe edge, in % of width
+        const BAND = 6; // width of the light band, in % of width
+        const wipe = { p: 0 };
+        const applyWipe = () => {
+          // e runs from fully-covered (-(SKEW+BAND)) to fully-revealed (100+SKEW-BAND)
+          const e = -(SKEW + BAND) + wipe.p * (100 + SKEW * 2);
+          const landing = staticLandingRef.current;
+          const band = wipeBandRef.current;
+          if (landing) {
+            landing.style.clipPath =
+              wipe.p >= 1
+                ? 'polygon(0 0, 0 0, 0 0)'
+                : `polygon(${e + SKEW + BAND}% 0, 100% 0, 100% 100%, ${e - SKEW + BAND}% 100%)`;
+          }
+          if (band) {
+            band.style.opacity = wipe.p > 0.001 && wipe.p < 0.999 ? '1' : '0';
+            band.style.clipPath = `polygon(${e + SKEW}% 0, ${e + SKEW + BAND}% 0, ${e - SKEW + BAND}% 100%, ${e - SKEW}% 100%)`;
+          }
+        };
+        applyWipe();
+        tl.to(wipe, { p: 1, duration: 0.09, ease: 'power3.inOut', onUpdate: applyWipe }, 0.03);
+        tl.set(staticLandingRef.current, { pointerEvents: 'none' }, 0.12);
+      }
+      // The studio scene arrives slightly zoomed in and settles as the wipe passes
+      if (canvasHostRef.current) {
+        tl.fromTo(
+          canvasHostRef.current,
+          { scale: 1.14 },
+          { scale: 1, duration: 0.13, ease: 'power2.out' },
+          0.03
         );
       }
 
@@ -405,7 +435,7 @@ export function AwakeningIntro() {
     <section
       ref={sectionRef}
       aria-label="Vancel 3D space walkthrough"
-      className="pointer-events-none absolute top-0 inset-x-0 z-40 h-[100dvh] w-full bg-transparent text-white overflow-hidden select-none"
+      className="intro-fonts pointer-events-none absolute top-0 inset-x-0 z-40 h-[100dvh] w-full bg-transparent text-white overflow-hidden select-none"
     >
       <div
         ref={frameRef}
@@ -500,6 +530,14 @@ export function AwakeningIntro() {
             <VancelLogoIntro />
           </div>
         </div>
+
+        {/* Cobalt light band that travels with the wipe edge */}
+        <div
+          ref={wipeBandRef}
+          aria-hidden="true"
+          style={{ opacity: 0, clipPath: 'polygon(0 0, 0 0, 0 0)' }}
+          className="pointer-events-none absolute inset-0 z-[26] bg-[linear-gradient(90deg,rgba(37,99,235,0)_0%,rgba(96,165,250,0.9)_55%,#ffffff_100%)]"
+        />
 
         {/* Top minimal timeline hairline */}
         <div className="pointer-events-none absolute top-0 inset-x-0 z-30 h-[2px] bg-white/10">

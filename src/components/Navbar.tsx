@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { NAV_LINKS, PRIMARY_CTA } from '../content/homepage';
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [overLight, setOverLight] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const [hiddenByDeck, setHiddenByDeck] = useState(() => {
     if (typeof window === 'undefined') return false;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -12,8 +14,27 @@ export function Navbar() {
   });
 
   useEffect(() => {
+    // Find the first opaque-ish background behind the bar and test whether it is light.
+    const detectLight = () => {
+      const header = headerRef.current;
+      if (!header) return;
+      const y = Math.min(header.getBoundingClientRect().bottom, 80) - 8;
+      const stack = document.elementsFromPoint(window.innerWidth / 2, Math.max(y, 8));
+      for (const el of stack) {
+        if (header.contains(el)) continue;
+        const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+        if (!m) continue;
+        const [r, g, b] = m.map(Number);
+        const a = m.length > 3 ? m[3] : 1;
+        if (Number(a) < 0.6) continue;
+        setOverLight((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55);
+        return;
+      }
+      setOverLight(false);
+    };
     const onScroll = () => {
       setScrolled(window.scrollY > 36);
+      detectLight();
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -38,6 +59,7 @@ export function Navbar() {
 
   return (
     <header
+      ref={headerRef}
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-expo ${
         hiddenByDeck && !mobileOpen
           ? '-translate-y-full opacity-0 pointer-events-none'
@@ -46,8 +68,12 @@ export function Navbar() {
     >
       <div
         className={`mx-auto transition-all duration-500 ease-expo ${
-          scrolled
-            ? 'max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl bg-[#0B0F19]/88 backdrop-blur-md border border-white/10 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)] px-5 md:px-7 py-2.5'
+          scrolled || overLight
+            ? `max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl backdrop-blur-xl border border-white/10 px-5 md:px-7 py-2.5 ${
+                overLight
+                  ? 'bg-[#0B0F19]/97 shadow-[0_16px_44px_-12px_rgba(15,23,42,0.55)]'
+                  : 'bg-[#0B0F19]/80 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)]'
+              }`
             : 'max-w-site px-6 md:px-10 py-5 bg-transparent border border-transparent'
         }`}
       >

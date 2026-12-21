@@ -19,10 +19,10 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', '"Archivo"', 'system-ui', 'sans-serif'],
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        display: ['var(--font-display)'],
+        serif: ['var(--font-serif)'],
+        sans: ['var(--font-sans)'],
+        mono: ['var(--font-mono)'],
       },
       maxWidth: {
         site: '1360px',

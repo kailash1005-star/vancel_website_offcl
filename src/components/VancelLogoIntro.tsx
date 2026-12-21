@@ -2,8 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PatternWaves from './PatternWaves';
-
-const WORDMARK_LETTERS = ['V', 'A', 'N', 'C', 'E', 'L'] as const;
+import { KeyedLogoVideo } from './KeyedLogoVideo';
 
 /**
  * Modern Kinetic Brand Opening (matches the 3D running marquee motion language):
@@ -21,8 +20,6 @@ export function VancelLogoIntro() {
   const datumHRef = useRef<HTMLDivElement>(null);
   const datumVRef = useRef<HTMLDivElement>(null);
   const haloRef = useRef<HTMLDivElement>(null);
-  const markRef = useRef<HTMLImageElement>(null);
-  const ruleRef = useRef<HTMLDivElement>(null);
   const sloganRef = useRef<HTMLParagraphElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
 
@@ -60,46 +57,13 @@ export function VancelLogoIntro() {
         );
       }
 
-      // 3. Counter-motion: Exact Vancel emblem glides left -> center and locks upright
-      if (markRef.current) {
-        tl.fromTo(
-          markRef.current,
-          { x: '-32vw', rotate: -24, scale: 0.82, opacity: 0 },
-          { x: '0vw', rotate: 0, scale: 1, opacity: 1, duration: 1.35, ease: 'expo.out' },
-          0.25
-        );
-      }
-
-      // 4. Right-to-left kinetic letter sweep (echoes the 3D running marquee motion)
-      tl.fromTo(
-        '.vancel-kinetic-letter',
-        { x: '85vw', skewX: -14, opacity: 0 },
-        {
-          x: '0vw',
-          skewX: 0,
-          opacity: 1,
-          duration: 1.15,
-          stagger: 0.085,
-          ease: 'expo.out',
-        },
-        0.55
-      );
-
       // 5. Cobalt hairline slices right -> left + slogan glides in from right
-      if (ruleRef.current) {
-        tl.fromTo(
-          ruleRef.current,
-          { scaleX: 0, opacity: 0 },
-          { scaleX: 1, opacity: 1, duration: 0.8, ease: 'power3.inOut' },
-          1.75
-        );
-      }
       if (sloganRef.current) {
         tl.fromTo(
           sloganRef.current,
           { x: 42, opacity: 0, letterSpacing: '0.42em' },
           { x: 0, opacity: 1, letterSpacing: '0.30em', duration: 0.95, ease: 'expo.out' },
-          1.95
+          4.2
         );
       }
 
@@ -109,16 +73,16 @@ export function VancelLogoIntro() {
           cueRef.current,
           { opacity: 0, y: 10 },
           { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' },
-          2.65
+          4.9
         );
       }
 
       // Soften datum crosshairs once lockup completes
       if (datumHRef.current) {
-        tl.to(datumHRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, 2.6);
+        tl.to(datumHRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, 4.6);
       }
       if (datumVRef.current) {
-        tl.to(datumVRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, 2.6);
+        tl.to(datumVRef.current, { opacity: 0.25, duration: 0.9, ease: 'power2.out' }, 4.6);
       }
 
       // Continuous right-to-left ambient kinetic ticker behind the brand lockup
@@ -194,37 +158,21 @@ export function VancelLogoIntro() {
         </div>
       </div>
 
-      {/* Center Brand Lockup — Exact Vancel Mark + Kinetic Right-to-Left Michroma Wordmark */}
+      {/* Center Brand Lockup — supplied Vancel logo animation (logo + company name) */}
       <div className="relative z-10 flex flex-col items-center text-center w-full max-w-[920px]">
-        <img
-          ref={markRef}
-          src="/assets/vancel-mark-exact.png"
-          alt="Vancel mark"
-          className="w-[148px] sm:w-[178px] md:w-[200px] h-auto object-contain brightness-[1.7] contrast-[1.08] drop-shadow-[0_18px_42px_rgba(37,99,235,0.35)] will-change-transform"
-        />
-
-        <div
-          className="mt-8 sm:mt-9 w-full flex items-center justify-center"
-          aria-label="VANCEL"
-        >
-          <span
-            style={{ fontFamily: "'Michroma', 'Space Grotesk', system-ui, sans-serif" }}
-            className="inline-flex items-center text-[clamp(2rem,5.4vw,3.8rem)] font-normal tracking-[0.28em] pl-[0.28em] leading-none text-[#F3F4F6] uppercase"
-          >
-            {WORDMARK_LETTERS.map((ch) => (
-              <span key={ch} className="vancel-kinetic-letter inline-block will-change-transform">
-                {ch}
-              </span>
-            ))}
-          </span>
-        </div>
-
-        {/* Precision cobalt-to-slate hairline (slices right -> left) */}
-        <div
-          ref={ruleRef}
-          aria-hidden="true"
-          className="mt-7 h-px w-28 sm:w-36 bg-gradient-to-l from-cobalt-soft via-white/50 to-transparent origin-right"
-        />
+        {reducedMotion ? (
+          <img
+            src="/assets/vancel-logo.png"
+            alt="Vancel"
+            className="w-[240px] sm:w-[300px] h-auto object-contain brightness-[1.7]"
+          />
+        ) : (
+          <KeyedLogoVideo
+            src="/assets/VANCEL_LOGO_ANIMATION_32fc2eac_1080p.mp4"
+            fallbackSrc="/assets/vancel-logo.png"
+            className="aspect-video w-[min(92vw,860px)] max-h-[62vh] drop-shadow-[0_18px_60px_rgba(37,99,235,0.45)]"
+          />
+        )}
 
         {/* Slogan */}
         <p

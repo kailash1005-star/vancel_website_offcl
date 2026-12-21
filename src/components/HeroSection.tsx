@@ -539,7 +539,7 @@ export function HeroSection() {
                 <span className="reveal-mask block mt-1">
                   <span className="hero-line-inner block">
                     handing over{' '}
-                    <span className="font-serif italic font-normal text-cobalt-soft tracking-[-0.01em]">
+                    <span className="font-normal text-cobalt-soft tracking-[-0.01em]">
                       your data.
                     </span>
                   </span>

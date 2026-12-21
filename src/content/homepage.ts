@@ -2,7 +2,7 @@ export const NAV_LINKS = [
   { label: 'Home', href: '#top' },
   { label: 'What we do', href: '#pillars' },
   { label: 'Research', href: '#research' },
-  { label: 'Team', href: '#guide' },
+  { label: 'Team', href: '#team' },
   { label: 'Case studies', href: '#case-studies' },
   { label: 'Contact', href: '#cta' },
 ] as const;
@@ -58,6 +58,12 @@ export const PILLARS_COPY = {
       headline: 'Intelligence that runs on your ground',
       description:
         'On-premise and local models, orchestration and pipelines inside your infrastructure. No data leaves, no per-token cost.',
+      points: [
+        'Runs in your own data centre or private environment, behind your firewall',
+        'Your own models, trained on your own data, with no vendor token pricing',
+        'Costs follow your infrastructure, not a usage meter',
+        'Air-gapped operation where it is required',
+      ],
       linkLabel: 'Learn more',
     },
     {
@@ -67,6 +73,12 @@ export const PILLARS_COPY = {
       headline: 'Data your AI can actually learn from',
       description:
         'Cleaned, labelled, deduplicated and warehouse-ready, so accuracy starts high and stays high.',
+      points: [
+        'Data audit and readiness report',
+        'ETL pipelines out of your existing systems',
+        'Cleaning and labelling: duplicates, outliers and unusable records removed',
+        'A governed warehouse built for AI use',
+      ],
       linkLabel: 'Learn more',
     },
     {
@@ -76,6 +88,12 @@ export const PILLARS_COPY = {
       headline: 'Fast because it is safe',
       description:
         'Explainability, governance and risk controls designed in, so approval is a step, not a roadblock.',
+      points: [
+        'Risk and impact assessment',
+        'Explainability and monitoring',
+        'Governance aligned with NIST AI RMF, ISO/IEC 42001 and EU AI Act expectations',
+        'Documentation your auditors can use',
+      ],
       linkLabel: 'Learn more',
     },
   ],
@@ -151,3 +169,22 @@ export const CLOSING_CTA_COPY = {
   button: PRIMARY_CTA,
 } as const;
 
+
+export const TEAM_COPY = {
+  heading: 'The people behind the work.',
+  intro:
+    'Vancel brings together AI researchers, data engineers, full-stack developers and Zoho specialists. The people you meet in the first conversation are the people who build your system.',
+  // Add `photo` (e.g. '/assets/team/name.jpg') and `linkedin` per member when available.
+  members: [
+    { name: 'Kailash', role: 'Founder and CEO' },
+    { name: 'Gowtham B', role: 'Forward Deployed Engineer' },
+    { name: 'John Rohith Midhun J', role: 'AI Full Stack Engineer' },
+  ] as ReadonlyArray<{ name: string; role: string; photo?: string; linkedin?: string }>,
+  values: [
+    { title: 'Own it.', body: 'Your data and your models belong to you.' },
+    { title: 'Safe first.', body: 'Speed that costs trust is not speed.' },
+    { title: 'Plain talk.', body: 'We explain things so you can decide for yourself.' },
+  ],
+  careers: 'Want to build safe AI with us? We would like to meet you.',
+  careersLink: 'Get in touch',
+} as const;
