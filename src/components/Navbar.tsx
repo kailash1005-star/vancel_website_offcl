@@ -1,12 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { NAV_LINKS, PRIMARY_CTA } from '../content/homepage';
+import { navHref } from '../lib/nav';
 
-export function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
+interface NavbarProps {
+  /**
+   * `deck` (homepage): hidden until the intro deck reveals it.
+   * `page` (other pages): always shown, on its solid bar.
+   */
+  variant?: 'deck' | 'page';
+}
+
+export function Navbar({ variant = 'deck' }: NavbarProps) {
+  const isPage = variant === 'page';
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/';
+  const [scrolledRaw, setScrolled] = useState(false);
+  const scrolled = isPage || scrolledRaw;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hiddenByDeck, setHiddenByDeck] = useState(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined' || isPage) return false;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return !reduced && window.scrollY < 10;
   });
@@ -21,13 +33,14 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (isPage) return;
     const onDeckNav = (e: Event) => {
       const detail = (e as CustomEvent<{ hidden: boolean }>).detail;
       setHiddenByDeck(Boolean(detail?.hidden));
     };
     window.addEventListener('vancel:deck-nav', onDeckNav);
     return () => window.removeEventListener('vancel:deck-nav', onDeckNav);
-  }, []);
+  }, [isPage]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
@@ -47,14 +60,18 @@ export function Navbar() {
       <div
         className={`mx-auto transition-all duration-500 ease-expo ${
           scrolled
-            ? 'max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl bg-[#0B0F19]/88 backdrop-blur-md border border-white/10 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)] px-5 md:px-7 py-2.5'
+            ? `max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl ${
+                // Tailwind 3 has no /88 step, so that class never generates; the
+                // homepage hides it on its dark background. Light pages need the bar.
+                isPage ? 'bg-[#0B0F19]/[0.9]' : 'bg-[#0B0F19]/88'
+              } backdrop-blur-md border border-white/10 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)] px-5 md:px-7 py-2.5`
             : 'max-w-site px-6 md:px-10 py-5 bg-transparent border border-transparent'
         }`}
       >
         <div className="flex items-center justify-between gap-6">
           {/* Exact Vancel brand logo (inverted to crisp white on dark theme) */}
           <a
-            href="#top"
+            href={isPage ? '/' : '#top'}
             className="group inline-flex items-center transition-opacity hover:opacity-85"
             aria-label="Vancel Home"
           >
@@ -70,9 +87,10 @@ export function Navbar() {
             {NAV_LINKS.map((item, idx) => (
               <a
                 key={item.label}
-                href={item.href}
+                href={navHref(item.href)}
+                aria-current={(isPage ? item.href === path : idx === 0) ? 'page' : undefined}
                 className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
-                  idx === 0
+                  (isPage ? item.href === path : idx === 0)
                     ? 'font-semibold text-white'
                     : 'font-medium text-slate-300 hover:text-white'
                 }`}
@@ -124,7 +142,7 @@ export function Navbar() {
             {NAV_LINKS.map((item) => (
               <a
                 key={item.label}
-                href={item.href}
+                href={navHref(item.href)}
                 onClick={() => setMobileOpen(false)}
                 className="py-4 text-lg font-display font-medium text-[#F3F4F6] hover:text-cobalt-light transition-colors flex items-center justify-between"
               >

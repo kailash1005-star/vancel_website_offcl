@@ -1,6 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // Kokonut UI ships dark: styles. <html> carries class="dark", so key dark mode to an
+  // opt-in attribute instead; nothing sets it, so those components stay light.
+  darkMode: ['selector', '[data-kokonut-theme="dark"]'],
   theme: {
     extend: {
       colors: {

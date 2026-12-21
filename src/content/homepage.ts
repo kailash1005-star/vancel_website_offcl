@@ -1,5 +1,6 @@
 export const NAV_LINKS = [
   { label: 'Home', href: '#top' },
+  { label: 'Platform', href: '/platform' },
   { label: 'What we do', href: '#pillars' },
   { label: 'Research', href: '#research' },
   { label: 'Team', href: '#guide' },

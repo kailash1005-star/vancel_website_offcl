@@ -1,4 +1,5 @@
 import { NAV_LINKS } from '../content/homepage';
+import { navHref } from '../lib/nav';
 
 export function Footer() {
   return (
@@ -17,7 +18,7 @@ export function Footer() {
           {NAV_LINKS.map((item) => (
             <a
               key={item.label}
-              href={item.href}
+              href={navHref(item.href)}
               className="text-sm text-slate-300 hover:text-white transition-colors"
             >
               {item.label}
