@@ -1,0 +1,71 @@
+# Deploys the site to Vercel from GitHub Actions, using the Vercel CLI
+# (https://vercel.com/docs/cli/deploying-from-cli). Used because the Vercel
+# project lives on an account that cannot connect to this organisation's
+# private repository through Vercel's Git integration.
+#
+# Repository secrets required (Settings > Secrets and variables > Actions):
+#   VERCEL_TOKEN       access token from Vercel Account Settings > Tokens
+#   VERCEL_ORG_ID      "orgId" from .vercel/project.json after `vercel link`
+#   VERCEL_PROJECT_ID  "projectId" from the same file
+#
+# Build-time environment variables (e.g. VITE_WEB3FORMS_KEY) are set in the
+# Vercel project, not here: `vercel pull` downloads them before the build.
+
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# One production deploy at a time; a newer push replaces an older run.
+concurrency:
+  group: vercel-${{ github.event_name == 'pull_request' && github.head_ref || 'production' }}
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Pull requests from forks get no secrets; skip them.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # master -> production; pull requests -> a preview URL.
+      - name: Pick environment
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "env=preview" >> "$GITHUB_OUTPUT"
+            echo "prod=" >> "$GITHUB_OUTPUT"
+          else
+            echo "env=production" >> "$GITHUB_OUTPUT"
+            echo "prod=--prod" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pull Vercel project settings and environment variables
+        run: vercel pull --yes --environment=${{ steps.target.outputs.env }} --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build
+        run: vercel build ${{ steps.target.outputs.prod }} --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt ${{ steps.target.outputs.prod }} --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
