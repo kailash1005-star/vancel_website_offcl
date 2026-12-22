@@ -3,7 +3,7 @@ import { Cloud, Hash, Inbox, Mail, Phone, Send, Wifi, WifiOff } from 'lucide-rea
 import SmoothTab from '@/components/kokonutui/smooth-tab';
 import { ONPREM } from '@/content/platform';
 import { Head, Stage } from '../Stage';
-import { $, $$, clamp, ease, makeFit, prefersReducedMotion, seg, useScene } from '../engine';
+import { $, $$, clamp, ease, makeFit, placeWithPan, prefersReducedMotion, seg, useScene } from '../engine';
 
 /*
  * A question travels from your team to the servers inside your building and
@@ -42,7 +42,7 @@ export function OnPremChapter() {
         len = flow.getTotalLength();
       },
       render(p, now) {
-        fit.place(fit.collapse(p));
+        placeWithPan(fit, fit.collapse(p), p, 1300);
         units.forEach((u) => u.classList.toggle('on', p > Number(u.dataset.unit)));
         const pq = at(ease(seg(p, 0.2, 0.38)));
         q.style.transform = `translate(${pq.x - q.offsetWidth / 2}px,${pq.y - q.offsetHeight - 12}px)`;

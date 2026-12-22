@@ -72,6 +72,9 @@ export function FocusChapter() {
     const texts = $$('[data-btext]', el);
     const fills = $$('[data-bfill]', el);
     const labels = $$('[data-blabel]', el);
+    // Phone copy of the progress rail (unscaled, so its labels are never cropped by the pan).
+    const mFills = $$('[data-mfill]', el);
+    const mLabels = $$('[data-mlabel]', el);
     const N = beats.length;
     const still = prefersReducedMotion();
 
@@ -128,6 +131,11 @@ export function FocusChapter() {
           texts[i].style.transform = `translateY(${(1 - vis) * (d > 0 ? -24 : 30)}px)`;
           fills[i].style.transform = `scaleX(${clamp(f - i)})`;
           labels[i].classList.toggle('on', f >= i && (f < i + 1 || i === N - 1));
+          if (mFills[i]) mFills[i].style.transform = `scaleX(${clamp(f - i)})`;
+          if (mLabels[i]) {
+            const on = f >= i && (f < i + 1 || i === N - 1);
+            mLabels[i].style.opacity = on ? '1' : '0';
+          }
         });
 
         // A: inputs, then the graph, then the answer, then the reason.
@@ -213,9 +221,41 @@ export function FocusChapter() {
   };
 
   return (
-    <Stage ref={ref} id="focus" label={FOCUS.heading} len="560vh" w={1200} h={640} head={<Head eyebrow={FOCUS.eyebrow} heading={FOCUS.heading} />}>
-      {/* Progress rail */}
-      <ol className="absolute inset-x-[40px] top-0 grid grid-cols-3 gap-5">
+    <Stage
+      ref={ref}
+      id="focus"
+      label={FOCUS.heading}
+      len="560vh"
+      w={1200}
+      h={640}
+      head={<Head eyebrow={FOCUS.eyebrow} heading={FOCUS.heading} />}
+      overlay={
+        /* Phones (portrait): a compact rail across the screen with the active area's name. */
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-[92px] z-[5] hidden portrait:block">
+          <div className="grid grid-cols-3 gap-2">
+            {FOCUS.areas.map((a) => (
+              <span key={a.id} className="block h-[3px] overflow-hidden rounded-full bg-ink/10">
+                <span data-mfill className="block h-full origin-left bg-cobalt" style={{ transform: 'scaleX(0)' }} />
+              </span>
+            ))}
+          </div>
+          <div className="relative mt-3 h-4">
+            {FOCUS.areas.map((a, i) => (
+              <span
+                key={a.id}
+                data-mlabel
+                className="absolute inset-0 truncate font-mono text-[11px] uppercase tracking-[0.14em] text-ink/55 transition-opacity duration-300"
+                style={{ opacity: i ? 0 : 1 }}
+              >
+                0{i + 1} · {a.title.replace(/\.$/, '')}
+              </span>
+            ))}
+          </div>
+        </div>
+      }
+    >
+      {/* Progress rail (landscape; phones use the compact copy above) */}
+      <ol className="absolute inset-x-[40px] top-0 grid grid-cols-3 gap-5 portrait:hidden">
         {FOCUS.areas.map((a, i) => (
           <li key={a.id} data-blabel className="rs-blabel">
             <span className="block h-[3px] overflow-hidden rounded-full bg-ink/10">

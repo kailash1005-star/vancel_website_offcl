@@ -60,7 +60,27 @@ export function CompareChapter() {
   });
 
   return (
-    <Stage ref={ref} id="compare" label="Public AI compared with private, on-premise AI" len="340vh" w={1300} h={800} head={<Head {...COMPARE} />}>
+    <Stage
+      ref={ref}
+      id="compare"
+      label="Public AI compared with private, on-premise AI"
+      len="340vh"
+      w={1300}
+      h={800}
+      head={<Head {...COMPARE} />}
+      overlay={
+        // Unscaled, so the closing line is full size and never cut off on small screens.
+        <div
+          data-closing
+          className="pointer-events-none absolute inset-x-6 bottom-[clamp(28px,7vh,64px)] z-[5] mx-auto max-w-[900px] text-center text-[clamp(18px,2.2vw,24px)] font-medium leading-snug tracking-[-0.02em]"
+          style={{ opacity: 0 }}
+        >
+          <MarkerText show={shown[3]} as="p">
+            What is left is <Mark type="highlight" color="rgba(37,99,235,0.18)">the interesting part</Mark>: building things your people use.
+          </MarkerText>
+        </div>
+      }
+    >
       <div className="absolute inset-x-[40px] top-0 overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-[0_30px_70px_-50px_rgba(9,11,16,0.5)]">
         <div className="grid grid-cols-[1.1fr_1fr_1.25fr] border-b border-black/[0.08] bg-black/[0.02] text-[13px] font-semibold">
           {COMPARE.columns.map((c, i) => (
@@ -101,11 +121,6 @@ export function CompareChapter() {
         ))}
       </div>
 
-      <div data-closing className="absolute inset-x-0 bottom-[10px] text-center text-[24px] font-medium tracking-[-0.02em]" style={{ opacity: 0 }}>
-        <MarkerText show={shown[3]} as="p">
-          What is left is <Mark type="highlight" color="rgba(37,99,235,0.18)">the interesting part</Mark>: building things your people use.
-        </MarkerText>
-      </div>
     </Stage>
   );
 }

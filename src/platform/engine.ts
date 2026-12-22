@@ -178,6 +178,21 @@ export function makeFit(section: HTMLElement, max = 1.5): Fit {
 
 export const isPortrait = () => window.innerHeight > window.innerWidth;
 
+/**
+ * Portrait screens: instead of shrinking a wide diagram to a sliver, zoom in on ~72% of its
+ * width and pan the camera from its left side to its right side over the chapter, so every
+ * part is shown at a readable size, in order. Landscape keeps the whole diagram in view.
+ */
+export function placeWithPan(fit: Fit, k: number, p: number, designW: number) {
+  if (!isPortrait()) {
+    fit.place(k);
+    return;
+  }
+  const span = designW * 0.72;
+  const u = ease(seg(p, 0.12, 0.92));
+  fit.place(k, lerp(span / 2, designW - span / 2, u), span);
+}
+
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode) =>
   root.querySelector<T>(sel) as T;
 export const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode) =>

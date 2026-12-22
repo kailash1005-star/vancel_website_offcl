@@ -37,8 +37,7 @@ export function App() {
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      // A touch calmer than the default, so long scroll scenes don't race past.
-      wheelMultiplier: 0.85,
+      wheelMultiplier: 1,
     });
 
     lenis.on('scroll', ScrollTrigger.update);

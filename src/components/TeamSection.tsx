@@ -236,6 +236,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                         metal="silver"
                         finish="glossy"
                         breeze={0.2}
+                        intro={false}
                       />
                       </Suspense>
                     </div>

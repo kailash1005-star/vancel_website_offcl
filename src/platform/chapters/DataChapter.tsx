@@ -162,7 +162,25 @@ export function DataChapter() {
   });
 
   return (
-    <Stage ref={ref} id="data" label="Data engineering" len="440vh" w={1300} h={760} example head={<Head {...DATA} />}>
+    <Stage
+      ref={ref}
+      id="data"
+      label="Data engineering"
+      len="440vh"
+      w={1300}
+      h={760}
+      example
+      head={<Head {...DATA} />}
+      overlay={
+        // Unscaled, so it always fits the screen (the portrait camera follows the warehouse).
+        <p
+          data-foot
+          className="pointer-events-none absolute inset-x-6 bottom-12 z-[5] mx-auto max-w-[760px] text-center text-[15px] leading-relaxed text-ink/60 opacity-0 md:bottom-10"
+        >
+          {DATA.footer}
+        </p>
+      }
+    >
       {/* Pipeline rail */}
       <div className="absolute inset-x-[120px] top-[10px]">
         <div className="relative h-px bg-ink/10">
@@ -230,7 +248,6 @@ export function DataChapter() {
         </div>
       ))}
 
-      <p data-foot className="absolute inset-x-[140px] bottom-[6px] text-center text-[15px] leading-relaxed text-ink/60 opacity-0">{DATA.footer}</p>
     </Stage>
   );
 }

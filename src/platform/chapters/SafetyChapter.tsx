@@ -3,7 +3,7 @@ import { Check, FileText, KeyRound, Scale, ShieldCheck } from 'lucide-react';
 import AICitations, { type AnswerPart, type CitationSource } from '@/components/kokonutui/ai-citations';
 import { SAFETY } from '@/content/platform';
 import { Head, Stage } from '../Stage';
-import { $, $$, ease, lerp, makeFit, seg, useScene } from '../engine';
+import { $, $$, ease, lerp, makeFit, placeWithPan, seg, useScene } from '../engine';
 
 /*
  * The answer lifts and the layers that make it trustworthy separate below it:
@@ -67,7 +67,7 @@ export function SafetyChapter() {
     return {
       layout: () => fit.measure(),
       render(p) {
-        fit.place(fit.collapse(p));
+        placeWithPan(fit, fit.collapse(p), p, 1300);
         const k = ease(seg(p, 0.1, 0.55));
         xw.style.transform = `translateY(${lerp(0, -300, k)}px) rotateX(${lerp(0, 58, k)}deg) rotateZ(${lerp(0, -22, k)}deg) scale(${lerp(1.1, 0.58, k)})`;
         layers.forEach((l) => {
