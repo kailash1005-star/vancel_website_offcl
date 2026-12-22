@@ -66,6 +66,9 @@ export interface CardArtInput {
   photo?: string;
 }
 
+// The back face and strap are identical for everyone: build them once.
+let sharedFaces: { back: string; strap: string } | null = null;
+
 export async function buildCardArt(member: CardArtInput) {
   await Promise.all([
     document.fonts?.load(`700 64px Figtree`),
@@ -176,6 +179,7 @@ export async function buildCardArt(member: CardArtInput) {
   f.fillStyle = COBALT;
   f.fillRect(0, H - 46, W, 46);
 
+  if (!sharedFaces) {
   // ---------- BACK ----------
   const back = document.createElement('canvas');
   back.width = W;
@@ -226,9 +230,8 @@ export async function buildCardArt(member: CardArtInput) {
   s.fillRect(0, 0, strap.width, 8);
   s.fillRect(0, strap.height - 8, strap.width, 8);
 
-  return {
-    front: front.toDataURL('image/png'),
-    back: back.toDataURL('image/png'),
-    strap: strap.toDataURL('image/png'),
-  };
+  sharedFaces = { back: back.toDataURL('image/jpeg', 0.94), strap: strap.toDataURL('image/jpeg', 0.94) };
+  }
+
+  return { front: front.toDataURL('image/jpeg', 0.94), ...sharedFaces };
 }
