@@ -222,6 +222,8 @@ export function VancelLogoIntro() {
         {/* Slogan */}
         <p
           ref={sloganRef}
+          // Start hidden from the very first paint; the intro timeline fades it in.
+          style={reducedMotion ? undefined : { opacity: 0 }}
           className="mt-6 font-mono text-[10px] sm:text-[11px] md:text-xs font-medium tracking-[0.30em] pl-[0.30em] uppercase text-slate-300"
         >
           Governed by frontier design
@@ -231,6 +233,7 @@ export function VancelLogoIntro() {
       {/* Quiet Scroll-to-Explore Indicator (breathing vertical line, no bounce icon) */}
       <div
         ref={cueRef}
+        style={reducedMotion ? undefined : { opacity: 0 }}
         className="pointer-events-none absolute bottom-8 sm:bottom-10 inset-x-0 z-10 flex flex-col items-center gap-3 text-slate-400"
       >
         <span className="font-mono text-[10px] tracking-[0.3em] pl-[0.3em] uppercase">

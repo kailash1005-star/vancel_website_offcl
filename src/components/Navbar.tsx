@@ -149,11 +149,11 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
     >
       <div
         className={`mx-auto transition-all duration-500 ease-expo ${
-          scrolled || overLight
+          scrolled || overLight || mobileOpen
             ? `max-w-[1340px] w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] mt-3 mx-auto rounded-2xl backdrop-blur-xl border border-white/10 px-5 md:px-8 py-2.5 ${
                 // Solid over light backgrounds and on the light standalone pages.
                 // Arbitrary opacity: Tailwind 3 has no /97 step.
-                overLight || isPage
+                overLight || isPage || mobileOpen
                   ? 'bg-[#0B0F19]/[0.97] shadow-[0_16px_44px_-12px_rgba(15,23,42,0.55)]'
                   : 'bg-[#0B0F19]/90 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)]'
               }`
@@ -236,7 +236,8 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
       <div
         id="mobile-menu"
         data-lenis-prevent
-        className={`lg:hidden fixed inset-x-0 top-0 bottom-0 z-[49] pt-[88px] bg-[#06070A]/97 backdrop-blur-xl transition-all duration-300 ease-expo ${
+        style={{ WebkitBackdropFilter: 'blur(24px) saturate(60%)', backdropFilter: 'blur(24px) saturate(60%)' }}
+        className={`lg:hidden fixed inset-x-0 top-0 bottom-0 z-[49] pt-[88px] bg-[linear-gradient(180deg,rgba(6,7,10,0.9)_0%,rgba(6,7,10,0.85)_100%)] transition-all duration-300 ease-expo ${
           mobileOpen
             ? 'opacity-100 pointer-events-auto translate-y-0'
             : 'opacity-0 pointer-events-none -translate-y-2'
@@ -246,7 +247,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
           aria-label="Mobile navigation"
           className="flex flex-col justify-between h-full px-6 py-8 overflow-y-auto"
         >
-          <div className="flex flex-col divide-y divide-white/[0.08]">
+          <div className="flex flex-col divide-y divide-white/[0.14] [text-shadow:0_1px_10px_rgba(0,0,0,0.55)]">
             {NAV_LINKS.filter((item) => item.href).map((item) => (
               <a
                 key={item.label}
@@ -255,10 +256,10 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
                   goHome(e, item.href, isPage);
                   setMobileOpen(false);
                 }}
-                className="py-4 text-lg font-display font-medium text-[#F3F4F6] hover:text-cobalt-light transition-colors flex items-center justify-between"
+                className="py-4 text-lg font-display font-medium text-white hover:text-cobalt-light transition-colors flex items-center justify-between"
               >
                 <span>{item.label}</span>
-                <ArrowRight className="w-4 h-4 text-[#788194]" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 text-white/70 drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]" aria-hidden="true" />
               </a>
             ))}
           </div>
