@@ -178,7 +178,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
           {/* Upscaled rounded-xl high-contrast light CTA button on dark theme */}
           <div className="flex items-center gap-3">
             <a
-              href={navHref('#cta')}
+              href={'/contact'}
               className="group hidden sm:inline-flex items-center gap-2.5 rounded-xl bg-white px-5 py-2.5 text-[13.5px] font-medium text-[#05070B] transition-all duration-300 hover:bg-cobalt hover:text-white shadow-sm"
             >
               <span>{PRIMARY_CTA}</span>
@@ -232,7 +232,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
 
           <div className="pt-8">
             <a
-              href={navHref('#cta')}
+              href={'/contact'}
               onClick={() => setMobileOpen(false)}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cobalt px-5 py-3.5 text-sm font-medium text-white hover:bg-cobalt-light transition-colors"
             >

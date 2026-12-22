@@ -9,6 +9,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/research': () => import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
   '/team': () => import('./team/TeamPage.tsx').then((m) => ({ default: m.TeamPage })),
   '/portfolio': () => import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
+  '/contact': () => import('./contact/ContactPage.tsx').then((m) => ({ default: m.ContactPage })),
 };
 const PAGES = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
 const prefetched = new Set<string>();

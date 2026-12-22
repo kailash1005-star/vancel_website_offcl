@@ -8,7 +8,6 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 // three.js + physics load in their own chunk, so the page text paints before they arrive.
 const Lanyard = lazy(() => import('./reactbits/Lanyard'));
 import { buildCardArt } from './teamCardArt';
-import { navHref } from '../lib/nav';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -274,7 +273,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
         <div className="team-fade mt-10 flex flex-col items-center justify-center gap-3 text-center sm:flex-row sm:gap-6">
           <p className="text-lg text-slate-700">{TEAM_COPY.careers}</p>
           <a
-            href={navHref('#cta')}
+            href={'/contact'}
             className="group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-cobalt hover:shadow-[0_12px_30px_-8px_rgba(37,99,235,0.6)]"
           >
             <span>{TEAM_COPY.careersLink}</span>

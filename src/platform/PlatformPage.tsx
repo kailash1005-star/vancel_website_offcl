@@ -43,7 +43,7 @@ export function PlatformPage() {
           </h2>
           <p className="mx-auto mt-5 max-w-[620px] text-[clamp(1rem,1.3vw,1.12rem)] leading-relaxed text-ink/60">{CTA.body}</p>
           <a
-            href="/#cta"
+            href="/contact"
             className="group mt-9 inline-flex items-center gap-2.5 rounded-full bg-ink px-7 py-3.5 text-[15px] font-medium text-white transition-colors duration-300 hover:bg-cobalt"
           >
             {PRIMARY_CTA}

@@ -176,7 +176,7 @@ export function ClosingCtaSection() {
         <div className="cta-reveal mt-10">
           <MagneticButton>
             <a
-              href="#cta"
+              href="/contact"
               className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-base font-medium text-white transition-all duration-300 hover:bg-cobalt-light shadow-[0_12px_32px_-8px_rgba(37,99,235,0.55)]"
             >
               <span>{CLOSING_CTA_COPY.button}</span>

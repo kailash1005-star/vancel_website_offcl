@@ -6,7 +6,7 @@ export const NAV_LINKS = [
   { label: 'Research', href: '/research' },
   { label: 'Team', href: '/team' },
   { label: 'Portfolio', href: '/portfolio' },
-  { label: 'Contact', href: '#cta' },
+  { label: 'Contact', href: '/contact' },
 ] as const;
 
 export const PRIMARY_CTA = 'Request a private AI assessment';

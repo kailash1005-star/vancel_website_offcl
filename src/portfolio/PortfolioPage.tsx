@@ -7,7 +7,6 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import StarBorder from '@/components/reactbits/StarBorder';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { navHref } from '@/lib/nav';
 import { PORTFOLIO_COPY, PORTFOLIO_PROJECTS, type PortfolioProject } from '@/content/portfolio';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -276,7 +275,7 @@ export function PortfolioPage() {
                   </ul>
                   <div className="pf-pop-line mt-8 flex flex-wrap items-center gap-4">
                     <a
-                      href={navHref('#cta')}
+                      href={'/contact'}
                       className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition-transform hover:-translate-y-0.5"
                     >
                       Discuss a similar project <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -326,7 +325,7 @@ export function PortfolioPage() {
             <div className="mt-9 flex justify-center">
               <StarBorder
                 as="a"
-                href={navHref('#cta')}
+                href={'/contact'}
                 theme="light"
                 color="#2563EB"
                 radius={999}

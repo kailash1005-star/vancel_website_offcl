@@ -520,7 +520,7 @@ export function HeroSection() {
                 {/* Primary: solid, with an icon chip that turns on hover and a light sweep */}
                 <MagneticButton>
                   <a
-                    href="#cta"
+                    href="/contact"
                     className="group relative inline-flex h-[52px] w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold tracking-[-0.01em] text-[#0B1020] shadow-[0_10px_40px_-12px_rgba(96,165,250,0.65)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_16px_50px_-12px_rgba(96,165,250,0.85)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070B] sm:w-auto"
                   >
                     <span
