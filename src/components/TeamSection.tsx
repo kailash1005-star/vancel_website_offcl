@@ -14,6 +14,9 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 
 type CardArt = { front: string; back: string; strap: string };
 
+// Horizontal lanyard positions (fraction of the canvas width) for a row of 1, 2 or 3 cards.
+const ANCHORS_BY_COUNT: Record<number, number[]> = { 1: [0.5], 2: [0.385, 0.615], 3: [0.27, 0.5, 0.73] };
+
 export function TeamSection({ standalone = false }: { standalone?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const Heading = standalone ? 'h1' : 'h2';
@@ -29,7 +32,11 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
   const [wide, setWide] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
   );
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const GroupHeading = standalone ? 'h2' : 'h3';
+  // Only the rows near the viewport run their WebGL lanyards; the rest are released, so six
+  // canvases never compete for GPU memory at once.
+  const [live, setLive] = useState<boolean[]>(() => TEAM_COPY.groups.map(() => false));
+  const groupRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -45,11 +52,11 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     if (!wide || !art) return;
     const forward = (e: PointerEvent) => {
       if (!e.isTrusted || e.pointerType === 'touch') return;
-      const overlay = overlayRef.current;
-      if (!overlay) return;
+      const section = sectionRef.current;
+      if (!section) return;
       const target = e.target as Element | null;
-      if (target instanceof HTMLCanvasElement && overlay.contains(target)) return; // captured: handled natively
-      const canvases = overlay.querySelectorAll('canvas');
+      if (target instanceof HTMLCanvasElement && target.closest('[data-team-overlay]')) return; // captured: handled natively
+      const canvases = section.querySelectorAll<HTMLCanvasElement>('[data-team-overlay] canvas');
       canvases.forEach((c) => c.dispatchEvent(new PointerEvent(e.type, e)));
       if (e.type === 'pointermove' || e.type === 'pointerdown') {
         const cursor = Array.from(canvases).find((c) => c.style.cursor)?.style.cursor ?? '';
@@ -64,7 +71,26 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     };
   }, [wide, art]);
 
-  // Mount the three WebGL lanyards only when the section is close to the viewport.
+  useEffect(() => {
+    const els = groupRefs.current.filter((el): el is HTMLDivElement => !!el);
+    if (!els.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setLive((prev) => {
+          const next = [...prev];
+          entries.forEach((e) => {
+            next[Number((e.target as HTMLElement).dataset.group)] = e.isIntersecting;
+          });
+          return next;
+        });
+      },
+      { rootMargin: '120px 0px' }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // Mount the WebGL lanyards only when the section is close to the viewport.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -89,10 +115,15 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
       if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 600 });
       else setTimeout(cb, 60);
     };
-    idle(() => {
-      Promise.all(TEAM_COPY.members.map((m) => buildCardArt(m))).then((r) => {
-        if (alive) setArt(r);
-      });
+    // One card at a time, publishing each as it is ready, so six cards never block the page at once.
+    idle(async () => {
+      const done: CardArt[] = [];
+      for (const m of TEAM_COPY.members) {
+        const card = await buildCardArt(m);
+        if (!alive) return;
+        done.push(card);
+        setArt([...done]);
+      }
     });
     return () => {
       alive = false;
@@ -178,80 +209,115 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
           </p>
         </div>
 
-        {/* ID cards hanging from lanyards (drag, swing and click to flip) */}
-        <div className="relative">
-          {wide ? (
-            <>
-              {/* Layout placeholders keep the original space; the cards themselves live in the overlay */}
-              <ul className="mx-auto mt-6 grid h-[520px] max-w-[1100px] grid-cols-3 gap-2">
-                {TEAM_COPY.members.map((m) => (
-                  <li key={m.name}>
-                    <span className="sr-only">
-                      {m.name}, {m.role}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {/* Full-width, transparent overlay: cards follow the cursor anywhere in the section */}
-              <div
-                ref={overlayRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-6 z-20 h-[900px] w-screen -translate-x-1/2 [&_canvas]:pointer-events-none"
-              >
-                {art &&
-                  (['left', 'center', 'right'] as const).slice(0, mounted).map((anchor, idx) => (
-                    <div key={anchor} className="team-lanyard-in absolute inset-0">
-                      <Suspense fallback={null}>
-                      <Lanyard
-                        frontImage={art[idx].front}
-                        backImage={art[idx].back}
-                        strapImage={art[idx].strap}
-                        anchor={anchor}
-                        cornerRadius={0.15}
-                        gravity={0.6}
-                        size={0.4}
-                        strapLength={0}
-                        strapWidth={0.7}
-                        metal="silver"
-                        finish="glossy"
-                        breeze={0.2}
-                      />
-                      </Suspense>
+        {/* ID cards hanging from lanyards (drag, swing and click to flip), grouped by team */}
+        {TEAM_COPY.groups.map((group, gi) => {
+          const start = TEAM_COPY.groups.slice(0, gi).reduce((n, g) => n + g.members.length, 0);
+          const count = group.members.length;
+          return (
+            <div
+              key={group.title}
+              ref={(el) => {
+                groupRefs.current[gi] = el;
+              }}
+              data-group={gi}
+            >
+              <GroupHeading className="team-fade mt-14 text-center font-display text-2xl font-semibold tracking-[-0.02em] first:mt-6">
+                {group.title}
+              </GroupHeading>
+              <span aria-hidden="true" className="team-fade mx-auto mt-3 block h-[2px] w-10 bg-cobalt" />
+              <div className="relative">
+                {wide ? (
+                  <>
+                    {/* Layout placeholders keep the original space; the cards themselves live in the overlay */}
+                    <ul
+                      className="mx-auto mt-6 grid h-[520px] max-w-[1100px] gap-2"
+                      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+                    >
+                      {group.members.map((m) => (
+                        <li key={m.name}>
+                          <span className="sr-only">
+                            {m.name}, {m.role}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {/* Full-width, transparent overlay: cards follow the cursor anywhere in the section */}
+                    <div
+                      data-team-overlay
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-6 z-20 h-[900px] w-screen -translate-x-1/2 [&_canvas]:pointer-events-none"
+                    >
+                      {group.members.map((m, j) => {
+                        const idx = start + j;
+                        const card = art?.[idx];
+                        if (!card || idx >= mounted || !live[gi]) return null;
+                        return (
+                          <div
+                            key={m.name}
+                            className="team-lanyard-in absolute inset-y-0 w-[760px] -translate-x-1/2"
+                            style={{ left: `${(ANCHORS_BY_COUNT[count]?.[j] ?? 0.5) * 100}%` }}
+                          >
+                            <Suspense fallback={null}>
+                              <Lanyard
+                                frontImage={card.front}
+                                backImage={card.back}
+                                strapImage={card.strap}
+                                maxPixelRatio={1.5}
+                                cornerRadius={0.15}
+                                gravity={0.6}
+                                size={0.4}
+                                strapLength={0}
+                                strapWidth={0.7}
+                                metal="silver"
+                                finish="glossy"
+                                breeze={0.2}
+                              />
+                            </Suspense>
+                          </div>
+                        );
+                      })}
                     </div>
-                  ))}
+                  </>
+                ) : (
+                  <ul
+                    className={`mx-auto mt-6 grid gap-2 ${count === 1 ? 'max-w-[520px] grid-cols-1' : 'max-w-[1100px] grid-cols-1 sm:grid-cols-2'}`}
+                  >
+                    {group.members.map((m, j) => {
+                      const idx = start + j;
+                      const card = art?.[idx];
+                      return (
+                        <li key={m.name} className="relative h-[460px] sm:h-[520px]">
+                          <span className="sr-only">
+                            {m.name}, {m.role}
+                          </span>
+                          {card && idx < mounted && live[gi] && (
+                            <div className="team-lanyard-in absolute inset-0">
+                              <Suspense fallback={null}>
+                                <Lanyard
+                                  frontImage={card.front}
+                                  backImage={card.back}
+                                  strapImage={card.strap}
+                                  cornerRadius={0.15}
+                                  gravity={0.6}
+                                  size={0.7}
+                                  strapLength={0.2}
+                                  strapWidth={0.7}
+                                  metal="silver"
+                                  finish="glossy"
+                                  breeze={0.35}
+                                />
+                              </Suspense>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
-            </>
-          ) : (
-            <ul className="mx-auto mt-6 grid max-w-[1100px] grid-cols-1 gap-2 sm:grid-cols-2">
-              {TEAM_COPY.members.map((m, idx) => (
-                <li key={m.name} className="relative h-[460px] sm:h-[520px]">
-                  <span className="sr-only">
-                    {m.name}, {m.role}
-                  </span>
-                  {art && idx < mounted && (
-                    <div className="team-lanyard-in absolute inset-0">
-                    <Suspense fallback={null}>
-                    <Lanyard
-                      frontImage={art[idx].front}
-                      backImage={art[idx].back}
-                      strapImage={art[idx].strap}
-                      cornerRadius={0.15}
-                      gravity={0.6}
-                      size={0.7}
-                      strapLength={0.2}
-                      strapWidth={0.7}
-                      metal="silver"
-                      finish="glossy"
-                      breeze={0.35}
-                    />
-                    </Suspense>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+            </div>
+          );
+        })}
         <p className="team-fade -mt-2 text-center text-xs font-medium uppercase tracking-[0.2em] text-slate-400">
           Drag, swing or click a card to flip it
         </p>
