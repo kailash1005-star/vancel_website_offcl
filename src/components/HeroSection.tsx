@@ -6,6 +6,8 @@ import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
 import { SPLINE_SCENES } from '../config/spline';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MagneticButton } from './MagneticButton';
+import LightRays from './reactbits/LightRays';
+import StarBorder from './reactbits/StarBorder';
 
 const SplineScene = lazy(() =>
   import('./SplineScene').then((m) => ({ default: m.SplineScene }))
@@ -521,6 +523,28 @@ export function HeroSection() {
             <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/80 via-transparent to-[#05070B]/50" />
           </div>
 
+          {/* Volumetric light from above (React Bits Light Rays); steers gently with the cursor */}
+          {!reducedMotion && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[25] mix-blend-screen">
+              <LightRays
+                raysOrigin="top-center"
+                raysColor="#60A5FA"
+                raysSpeed={0.6}
+                lightSpread={0.55}
+                rayLength={2.4}
+                glow={0.5}
+                haze={0.3}
+                intensity={0.85}
+                followMouse
+                mouseInfluence={0.08}
+                cursorShadow={false}
+                clickPulse={false}
+                opacity={0.75}
+                maxDevicePixelRatio={1.5}
+              />
+            </div>
+          )}
+
           {/* LAYER 2: Foreground Editorial Typography & Actions */}
           <div
             ref={contentRef}
@@ -554,13 +578,20 @@ export function HeroSection() {
 
               <div className="hero-actions mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
                 <MagneticButton>
-                  <a
+                  <StarBorder
+                    as="a"
                     href="#cta"
-                    className="inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#05070B] transition-colors duration-300 hover:bg-cobalt-soft md:text-base"
+                    theme="light"
+                    color="#2563EB"
+                    radius={999}
+                    duration={5}
+                    hover="brighten"
+                    clickPulse={false}
+                    className="text-sm md:text-base"
                   >
                     <span>{HERO_COPY.primaryCta}</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                  </StarBorder>
                 </MagneticButton>
 
                 <a

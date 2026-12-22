@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PLAN_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import ScrollStack, { ScrollStackItem } from './reactbits/ScrollStack';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -75,34 +76,6 @@ export function PlanSection() {
         );
       }
 
-      const reveal = {
-        trigger: sectionRef.current,
-        start: 'top 62%',
-        once: true,
-      };
-      gsap.fromTo(
-        '.plan-step',
-        { clipPath: 'inset(0% 0% 100% 0% round 28px)', y: 48 },
-        {
-          clipPath: 'inset(0% 0% 0% 0% round 28px)',
-          y: 0,
-          duration: 1.1,
-          stagger: 0.16,
-          ease: 'expo.out',
-          clearProps: 'clipPath,transform',
-          scrollTrigger: reveal,
-        }
-      );
-      gsap.fromTo(
-        '.plan-img',
-        { scale: 1.22 },
-        { scale: 1, duration: 1.8, stagger: 0.16, ease: 'expo.out', scrollTrigger: reveal }
-      );
-      gsap.fromTo(
-        '.plan-copy',
-        { y: 26, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.9, stagger: 0.16, delay: 0.35, ease: 'power3.out', scrollTrigger: reveal }
-      );
     }, sectionRef);
     return () => ctx.revert();
   }, [reducedMotion]);
@@ -110,7 +83,7 @@ export function PlanSection() {
   return (
     <section
       ref={sectionRef}
-      className="py-28 md:py-40 bg-[radial-gradient(ellipse_55%_45%_at_50%_0%,rgba(37,99,235,0.08),transparent_65%),linear-gradient(180deg,#E8EDF5_0%,#F8FAFC_100%)] text-[#0F172A] border-t border-slate-300/80 relative overflow-hidden"
+      className="py-28 md:py-40 bg-[radial-gradient(ellipse_55%_45%_at_50%_0%,rgba(37,99,235,0.08),transparent_65%),linear-gradient(180deg,#E8EDF5_0%,#F8FAFC_100%)] text-[#0F172A] border-t border-slate-300/80 relative"
     >
       <div className="max-w-site mx-auto px-6 md:px-10">
         <div className="w-full mb-14 md:mb-16">
@@ -175,30 +148,36 @@ export function PlanSection() {
           </ol>
         </div>
 
-        {/* Uniform 2 x 2 grid of rounded photo cards */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+        {/* Cards pin and stack as you scroll (React Bits Scroll Stack) */}
+        <ScrollStack
+          useWindowScroll
+          smoothScroll={false}
+          stackPosition="16%"
+          itemDistance={90}
+          itemStackDistance={26}
+          baseScale={0.86}
+          itemScale={0.04}
+          dimAmount={0.28}
+          holdDistance={140}
+          onStackComplete={() => setActiveStep(PLAN_COPY.steps.length - 1)}
+        >
           {PLAN_COPY.steps.map((step, idx) => {
             const isActive = idx <= activeStep;
             const media = PLAN_MEDIA[idx];
             return (
-              <article
+              <ScrollStackItem
                 key={step.number}
-                onMouseEnter={() => setActiveStep(idx)}
-                className={`plan-step group relative flex aspect-[16/10] min-h-[320px] cursor-default flex-col justify-between overflow-hidden rounded-[28px] bg-[#0F172A] p-7 shadow-[0_28px_60px_-28px_rgba(15,23,42,0.55)] ring-1 transition-[transform,box-shadow] duration-500 ease-expo hover:-translate-y-1.5 hover:shadow-[0_40px_80px_-28px_rgba(37,99,235,0.45)] md:p-9 ${
+                itemClassName={`group !h-[min(64vh,500px)] !rounded-[28px] !p-0 overflow-hidden bg-[#0F172A] ring-1 ${
                   isActive ? 'ring-cobalt/50' : 'ring-slate-900/10'
                 }`}
               >
-                <div className="plan-img absolute inset-0 will-change-transform">
-                  <img
-                    src={media.image}
-                    alt={media.alt}
-                    loading="lazy"
-                    style={{ objectPosition: media.position }}
-                    className="h-full w-full object-cover transition-transform duration-[1200ms] ease-expo group-hover:scale-[1.06]"
-                  />
-                </div>
-
-                {/* Consistent overlay so every photo reads the same */}
+                <img
+                  src={media.image}
+                  alt={media.alt}
+                  loading="lazy"
+                  style={{ objectPosition: media.position }}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-expo group-hover:scale-[1.05]"
+                />
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.35)_0%,rgba(15,23,42,0.05)_30%,rgba(15,23,42,0.88)_100%)]"
@@ -208,34 +187,33 @@ export function PlanSection() {
                   className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_0%_0%,rgba(37,99,235,0.28),transparent_70%)] opacity-0 transition-opacity duration-700 group-hover:opacity-100"
                 />
 
-                {/* Top row: step chip + progress */}
-                <div className="plan-copy relative z-10 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3.5 py-1.5 text-xs font-semibold tracking-[0.18em] text-white backdrop-blur-md">
-                    <span className={isActive ? 'text-cobalt-soft' : 'text-white/60'}>{step.number}</span>
-                    <span className="h-3 w-px bg-white/25" />
-                    <span className="text-white/80">STEP {idx + 1} OF {PLAN_COPY.steps.length}</span>
-                  </span>
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full transition-all duration-500 ${
-                      isActive ? 'bg-cobalt-light shadow-[0_0_14px_rgba(96,165,250,0.9)]' : 'bg-white/30'
-                    }`}
-                  />
-                </div>
+                <div className="relative z-10 flex h-full flex-col justify-between p-7 md:p-10">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3.5 py-1.5 text-xs font-semibold tracking-[0.18em] text-white backdrop-blur-md">
+                      <span className="text-cobalt-soft">{step.number}</span>
+                      <span className="h-3 w-px bg-white/25" />
+                      <span className="text-white/80">STEP {idx + 1} OF {PLAN_COPY.steps.length}</span>
+                    </span>
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full transition-all duration-500 ${
+                        isActive ? 'bg-cobalt-light shadow-[0_0_14px_rgba(96,165,250,0.9)]' : 'bg-white/30'
+                      }`}
+                    />
+                  </div>
 
-                {/* Bottom copy */}
-                <div className="plan-copy relative z-10">
-                  <h3 className="relative inline-block font-display text-3xl font-semibold tracking-[-0.025em] text-white md:text-[2.1rem]">
-                    {step.title}
-                    <span className="absolute -bottom-1.5 left-0 h-[3px] w-full origin-left scale-x-0 rounded-full bg-cobalt-light transition-transform duration-700 ease-expo group-hover:scale-x-100" />
-                  </h3>
-                  <p className="mt-4 max-w-[44ch] text-sm leading-[1.65] text-white/85 md:text-base">
-                    {step.description}
-                  </p>
+                  <div>
+                    <h3 className="relative inline-block font-display text-3xl font-semibold tracking-[-0.025em] text-white md:text-5xl">
+                      {step.title}
+                    </h3>
+                    <p className="mt-4 max-w-[48ch] text-sm leading-[1.65] text-white/85 md:text-lg">
+                      {step.description}
+                    </p>
+                  </div>
                 </div>
-              </article>
+              </ScrollStackItem>
             );
           })}
-        </div>
+        </ScrollStack>
       </div>
     </section>
   );
