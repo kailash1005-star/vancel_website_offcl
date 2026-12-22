@@ -22,7 +22,7 @@ import { playOnIntroClock } from './clock';
  * mark swivels in 3D, showing its thickness, and settles facing front; then
  * the name rises.
  */
-export const MARK_ENTER = 0.35;
+export const MARK_ENTER = 0;
 /** Travel in from the left. */
 const TRAVEL = 2.2;
 /** Spin, from entry until it stops (outlasts the travel: it winds down in place). */

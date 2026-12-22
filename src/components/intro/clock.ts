@@ -11,9 +11,10 @@ type Timeline = ReturnType<typeof gsap.timeline>;
  */
 
 const MAX_STEP = 1 / 20;
-const SMOOTH_FRAMES = 6;
+// Start the logo right away: one smooth frame is enough, and never hold the black screen.
+const SMOOTH_FRAMES = 1;
 const SMOOTH_DT = 0.05;
-const MAX_WAIT = 2.2;
+const MAX_WAIT = 0.25;
 
 const timelines = new Set<Timeline>();
 const startListeners = new Set<() => void>();
