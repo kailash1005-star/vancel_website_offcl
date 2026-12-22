@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PatternWaves from './PatternWaves';
-import { LogoMark3D, MARK_LOCK } from './intro/LogoMark3D';
+import { LogoMark3D, MARK_ARRIVE, MARK_LOCK } from './intro/LogoMark3D';
 import { Wordmark } from './intro/Wordmark';
-import { playOnIntroClock, whenIntroClockStarted } from './intro/clock';
+import { playOnIntroClock } from './intro/clock';
+
+/** The world around the mark (silk, marquee, crosshairs) appears as the mark nears the centre. */
+const ENV_REVEAL = MARK_ARRIVE - 0.4;
+/** Tells the rest of the page (Skip button, progress line) that the scene is now showing. */
+export const INTRO_ENV_EVENT = 'vancel:intro-env';
 
 /**
  * Brand opening on the interactive PatternWaves silk backdrop:
@@ -23,16 +28,8 @@ export function VancelLogoIntro() {
   const slotRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
-  // The very first frames are plain black; the scene fades in once frames run smoothly
-  // (the moment the intro clock starts), so nothing half-drawn or stuttering is ever shown.
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    if (reducedMotion) {
-      setShown(true);
-      return;
-    }
-    return whenIntroClockStarted(() => setShown(true));
-  }, [reducedMotion]);
+  const silkRef = useRef<HTMLDivElement>(null);
+  const tickerWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reducedMotion || !rootRef.current) return;
@@ -41,13 +38,28 @@ export function VancelLogoIntro() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true });
 
-      // 1. (0.0 -> 0.9s) Architectural datum hairlines slice across
+      // 1. Black stage: only the spinning mark travels in. As it nears the centre, the world
+      //    around it fades up: silk waves, vignette, marquee, then the crosshairs slice across.
+      if (silkRef.current) {
+        tl.fromTo(silkRef.current, { opacity: 0 }, { opacity: 1, duration: 1.4, ease: 'power2.out' }, ENV_REVEAL);
+      }
+      if (haloRef.current) {
+        tl.fromTo(haloRef.current, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'power2.out' }, ENV_REVEAL);
+      }
+      if (tickerWrapRef.current) {
+        tl.fromTo(
+          tickerWrapRef.current,
+          { opacity: 0 },
+          { opacity: 0.055, duration: 1.6, ease: 'power2.out' },
+          ENV_REVEAL + 0.15
+        );
+      }
       if (datumHRef.current) {
         tl.fromTo(
           datumHRef.current,
           { scaleX: 0, opacity: 0 },
           { scaleX: 1, opacity: 1, duration: 0.9, ease: 'power3.inOut' },
-          0
+          ENV_REVEAL + 0.1
         );
       }
       if (datumVRef.current) {
@@ -55,19 +67,10 @@ export function VancelLogoIntro() {
           datumVRef.current,
           { scaleY: 0, opacity: 0 },
           { scaleY: 1, opacity: 1, duration: 0.9, ease: 'power3.inOut' },
-          0.06
+          ENV_REVEAL + 0.16
         );
       }
-
-      // 2. Ambient background vignette wakes up
-      if (haloRef.current) {
-        tl.fromTo(
-          haloRef.current,
-          { opacity: 0 },
-          { opacity: 1, duration: 1.2, ease: 'power2.out' },
-          0.1
-        );
-      }
+      tl.call(() => window.dispatchEvent(new Event(INTRO_ENV_EVENT)), [], ENV_REVEAL);
 
       // 3. The mark locks in (LogoMark3D); the name rises letter by letter.
       const letters = wordRef.current?.querySelectorAll('[data-wm-letter]');
@@ -139,13 +142,15 @@ export function VancelLogoIntro() {
   return (
     <div
       ref={rootRef}
-      className={`relative w-full h-full bg-[#06070A] flex flex-col items-center justify-center px-6 select-none overflow-hidden transition-opacity duration-[1000ms] ease-out ${
-        shown ? 'opacity-100' : 'opacity-0'
-      }`}
+      className="relative w-full h-full bg-[#06070A] flex flex-col items-center justify-center px-6 select-none overflow-hidden"
       aria-label="Vancel — Governed by frontier design"
     >
       {/* React Bits PatternWaves interactive silk background */}
-      <div className="pointer-events-auto absolute inset-0 z-0">
+      <div
+        ref={silkRef}
+        style={reducedMotion ? undefined : { opacity: 0 }}
+        className="pointer-events-auto absolute inset-0 z-0"
+      >
         <PatternWaves
           preset="silk"
           color="#3B82F6"
@@ -168,6 +173,7 @@ export function VancelLogoIntro() {
       <div
         ref={haloRef}
         aria-hidden="true"
+        style={reducedMotion ? undefined : { opacity: 0 }}
         className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_54%_48%_at_50%_42%,rgba(6,7,10,0.68)_0%,rgba(6,7,10,0.32)_46%,rgba(6,7,10,0.12)_76%)]"
       />
 
@@ -175,18 +181,22 @@ export function VancelLogoIntro() {
       <div
         ref={datumHRef}
         aria-hidden="true"
+        style={reducedMotion ? undefined : { opacity: 0 }}
         className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent origin-center"
       />
       <div
         ref={datumVRef}
         aria-hidden="true"
+        style={reducedMotion ? undefined : { opacity: 0 }}
         className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-transparent via-white/10 to-transparent origin-center"
       />
 
       {/* Subtle oversized right-to-left ambient ticker echoing the 3D running marquee */}
       <div
+        ref={tickerWrapRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-[2] overflow-hidden opacity-[0.055]"
+        style={{ opacity: reducedMotion ? 0.055 : 0 }}
+        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-[2] overflow-hidden"
       >
         <div
           ref={bgTickerRef}

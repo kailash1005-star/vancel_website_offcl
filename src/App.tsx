@@ -17,7 +17,8 @@ import { SuccessSection } from './components/SuccessSection';
 // import { CaseStudyTeaserSection } from './components/CaseStudyTeaserSection';
 // ResearchTeaserSection is parked (not rendered) for now; restore the import and its block below to bring it back.
 // import { ResearchTeaserSection } from './components/ResearchTeaserSection';
-// TeamSection now lives on its own /team page (src/team/TeamPage.tsx).
+// The team also has its own /team page (src/team/TeamPage.tsx); on the homepage it follows Success.
+import { TeamSection } from './components/TeamSection';
 import { ClosingCtaSection } from './components/ClosingCtaSection';
 import { Footer } from './components/Footer';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -194,6 +195,7 @@ export function App() {
         <div className="seam-iris-entry">
           <SuccessSection />
         </div>
+        <TeamSection />
         </div>
         {/* <div className="seam-chamfer-entry">
           <CaseStudyTeaserSection />

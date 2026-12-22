@@ -220,7 +220,7 @@ ul.pf-pop-line { animation-delay: 0.32s; }
 }
 .light-zone.zone-light section::before { opacity: 0; }
 
-.light-zone :is(.text-\[\#0F172A\], .text-slate-500, .border-slate-300, .border-slate-300\/80,
+.light-zone :is(.text-\[\#0F172A\], .text-slate-500, .text-slate-600, .text-slate-700, .border-slate-300\/70, .zone-invert-btn, .border-slate-300, .border-slate-300\/80,
   .border-slate-400\/20, .bg-slate-200, .bg-slate-300, .bg-white, .bg-\[\#F1F5F9\], .ring-slate-900\/10) {
   transition-property: color, background-color, border-color, box-shadow, opacity, transform;
   transition-duration: 1s;
@@ -228,6 +228,10 @@ ul.pf-pop-line { animation-delay: 0.32s; }
 }
 .light-zone:not(.zone-light) .text-\[\#0F172A\] { color: #F1F5F9; }
 .light-zone:not(.zone-light) .text-slate-500 { color: #94A3B8; }
+.light-zone:not(.zone-light) :is(.text-slate-600, .text-slate-700) { color: #CBD5E1; }
+.light-zone:not(.zone-light) .border-slate-300\/70 { border-color: #0F172A; }
+.light-zone:not(.zone-light) .divide-slate-300 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255, 255, 255, 0.12); }
+.light-zone:not(.zone-light) .zone-invert-btn { background-color: #FFFFFF; color: #0F172A; }
 .light-zone:not(.zone-light) .border-slate-300 { border-color: rgba(255, 255, 255, 0.12); }
 /* Section edges (Pillars' top/bottom rule) disappear in the dark theme so navy meets navy cleanly. */
 /* Painted navy, not transparent: a transparent border lets the section's own light background show through. */
@@ -245,3 +249,8 @@ ul.pf-pop-line { animation-delay: 0.32s; }
 @keyframes routeIn { from { opacity: 0; } to { opacity: 1; } }
 .route-in { animation: routeIn 0.35s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }
+
+/* Small-screen team ID cards: a gentle sway from the strap */
+@keyframes teamSway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+.team-sway { transform-origin: 50% 0; animation: teamSway 4.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .team-sway { animation: none; } }

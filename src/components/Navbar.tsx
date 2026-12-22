@@ -43,14 +43,25 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
       if (!header) return;
       const y = Math.min(header.getBoundingClientRect().bottom, 80) - 8;
       const stack = document.elementsFromPoint(window.innerWidth / 2, Math.max(y, 8));
+      // Brightness (0-1) of the first solid colour in a CSS colour or gradient string.
+      const solidLuma = (value: string) => {
+        for (const c of value.match(/rgba?\([^)]+\)/g) ?? []) {
+          const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+          if (a >= 0.6) return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        }
+        return null;
+      };
       for (const el of stack) {
         if (header.contains(el)) continue;
-        const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
-        if (!m) continue;
-        const [r, g, b] = m.map(Number);
-        const a = m.length > 3 ? m[3] : 1;
-        if (Number(a) < 0.6) continue;
-        setOverLight((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55);
+        // Homepage light sections while they are in their navy phase count as dark.
+        if (el.closest('.light-zone:not(.zone-light)')) {
+          setOverLight(false);
+          return;
+        }
+        const cs = getComputedStyle(el);
+        const luma = solidLuma(cs.backgroundColor) ?? solidLuma(cs.backgroundImage);
+        if (luma === null) continue;
+        setOverLight(luma > 0.55);
         return;
       }
       setOverLight(false);
@@ -104,13 +115,30 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
   }, [isPage]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onWide = () => mq.matches && setMobileOpen(false);
+    window.addEventListener('keydown', onKey);
+    mq.addEventListener('change', onWide);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      mq.removeEventListener('change', onWide);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    // Lock the page behind the open menu (html too, for mobile Safari).
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    document.documentElement.style.overflow = mobileOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
     };
   }, [mobileOpen]);
 
   return (
+    <>
     <header
       ref={headerRef}
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-expo ${
@@ -127,7 +155,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
                 // Arbitrary opacity: Tailwind 3 has no /97 step.
                 overLight || isPage
                   ? 'bg-[#0B0F19]/[0.97] shadow-[0_16px_44px_-12px_rgba(15,23,42,0.55)]'
-                  : 'bg-[#0B0F19]/80 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)]'
+                  : 'bg-[#0B0F19]/90 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)]'
               }`
             : 'max-w-[1340px] px-6 md:px-10 py-4 bg-transparent border border-transparent'
         }`}
@@ -158,7 +186,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
                   className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
                     (isPage ? item.href === path : idx === 0)
                       ? 'font-semibold text-white'
-                      : 'font-medium text-slate-300 hover:text-white'
+                      : 'font-medium text-white/80 hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -167,7 +195,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
                 <span
                   key={item.label}
                   aria-disabled="true"
-                  className="relative cursor-default py-1 text-[13.5px] font-medium tracking-[-0.01em] text-slate-300"
+                  className="relative cursor-default py-1 text-[13.5px] font-medium tracking-[-0.01em] text-white/80"
                 >
                   {item.label}
                 </span>
@@ -193,6 +221,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
               onClick={() => setMobileOpen((prev) => !prev)}
               className="lg:hidden inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2 text-white hover:border-white/30 hover:bg-white/10 transition-colors"
               aria-expanded={mobileOpen}
+              aria-controls="mobile-menu"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -201,9 +230,13 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
         </div>
       </div>
 
-      {/* Mobile drawer */}
+    </header>
+      {/* Mobile drawer: outside the header, because the header's slide transform would
+          otherwise trap this fixed panel inside the header's own (tiny) box. */}
       <div
-        className={`lg:hidden fixed inset-x-0 top-[76px] bottom-0 bg-[#06070A]/98 backdrop-blur-xl border-t border-white/[0.08] transition-all duration-300 ease-expo ${
+        id="mobile-menu"
+        data-lenis-prevent
+        className={`lg:hidden fixed inset-x-0 top-0 bottom-0 z-[49] pt-[88px] bg-[#06070A]/97 backdrop-blur-xl transition-all duration-300 ease-expo ${
           mobileOpen
             ? 'opacity-100 pointer-events-auto translate-y-0'
             : 'opacity-0 pointer-events-none -translate-y-2'
@@ -242,6 +275,6 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
           </div>
         </nav>
       </div>
-    </header>
+    </>
   );
 }

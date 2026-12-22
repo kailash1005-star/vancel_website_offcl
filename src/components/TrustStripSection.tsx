@@ -23,21 +23,14 @@ export function TrustStripSection() {
   useEffect(() => {
     if (reducedMotion || !sectionRef.current || !headingRef.current) return;
     const ctx = gsap.context(() => {
-      // Kinetic horizontal scroll scrub for the oversized statement
-      gsap.fromTo(
-        headingRef.current,
-        { xPercent: -6 },
-        {
-          xPercent: 4,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        }
-      );
+      // The statement rises in (no sideways drift, so it is never clipped on small screens)
+      gsap.from(headingRef.current, {
+        y: 36,
+        opacity: 0,
+        duration: 1,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 80%', once: true },
+      });
 
       gsap.fromTo(
         '.trust-photo-panel',
@@ -65,14 +58,14 @@ export function TrustStripSection() {
       id="trust"
       ref={sectionRef}
       aria-label="Regulated industries"
-      className="relative py-24 md:py-32 bg-[linear-gradient(180deg,#E8EDF5_0%,#F1F5F9_100%)] text-[#0F172A] border-y border-slate-300/70 overflow-hidden"
+      className="relative py-20 md:py-28 bg-[#0F172A] text-white overflow-hidden"
     >
       <div className="relative z-10 max-w-site mx-auto px-6 md:px-10">
         {/* Kinetic scrolling display statement */}
-        <div className="mb-12 md:mb-14 overflow-hidden">
+        <div className="mb-10 md:mb-14">
           <p
             ref={headingRef}
-            className="font-display text-[clamp(2.2rem,4.4vw,3.75rem)] font-semibold tracking-[-0.035em] text-[#0F172A] leading-[1.06] max-w-[26ch]"
+            className="font-display text-[clamp(1.9rem,5.2vw,3.4rem)] font-semibold tracking-[-0.035em] text-white leading-[1.08] max-w-[24ch]"
           >
             {TRUST_STRIP_COPY.label}
           </p>
@@ -87,7 +80,7 @@ export function TrustStripSection() {
                 key={industry}
                 onMouseEnter={() => setActiveSector(idx)}
                 onClick={() => setActiveSector(idx)}
-                className={`trust-photo-panel group relative rounded-2xl overflow-hidden border border-slate-300/80 bg-[#0F172A] min-h-[220px] lg:min-h-0 transition-all duration-700 ease-expo cursor-pointer ${
+                className={`trust-photo-panel group relative rounded-2xl overflow-hidden border border-white/15 bg-[#0B1120] min-h-[220px] lg:min-h-0 transition-all duration-700 ease-expo cursor-pointer ${
                   isExpanded ? 'lg:flex-[2.2]' : 'lg:flex-[0.85]'
                 }`}
               >

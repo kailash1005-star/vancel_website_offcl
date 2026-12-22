@@ -63,7 +63,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     };
   }, [wide, art]);
 
-  // Mount the three WebGL lanyards only when the section is close to the viewport.
+  // Is the section close? The 3D cards mount only then (on the homepage, well ahead of arrival).
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -74,21 +74,37 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
           io.disconnect();
         }
       },
-      { rootMargin: '600px 0px' }
+      { rootMargin: standalone ? '600px 0px' : '150% 0px' }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [standalone]);
 
-  // Build the card art while the browser is idle, after the text has played.
+  // Prepare early and quietly: fetch the 3D card code and draw the card artwork during idle time,
+  // so nothing heavy happens while the visitor scrolls. On the homepage this starts once the
+  // intro has handed over to the hero; on the team page, once the heading has played.
+  const [prepare, setPrepare] = useState(false);
   useEffect(() => {
-    if (!near || !textDone) return;
+    if (standalone) {
+      if (textDone) setPrepare(true);
+      return;
+    }
+    const go = () => setPrepare(true);
+    window.addEventListener('vancel:intro-done', go, { once: true });
+    if (near) go(); // safety net: never wait if the visitor is already close
+    return () => window.removeEventListener('vancel:intro-done', go);
+  }, [standalone, textDone, near]);
+
+  useEffect(() => {
+    if (!prepare) return;
     let alive = true;
     const idle = (cb: () => void) => {
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 600 });
-      else setTimeout(cb, 60);
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 2000 });
+      else setTimeout(cb, 200);
     };
     idle(() => {
+      // Only large screens use the 3D lanyards; smaller screens show the art as 2D cards.
+      if (window.matchMedia('(min-width: 1024px)').matches) import('./reactbits/Lanyard').catch(() => undefined);
       Promise.all(TEAM_COPY.members.map((m) => buildCardArt(m))).then((r) => {
         if (alive) setArt(r);
       });
@@ -96,14 +112,20 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     return () => {
       alive = false;
     };
-  }, [near, textDone]);
+  }, [prepare]);
 
-  // Mount the lanyards one by one.
+  // Mount the lanyards one at a time, each in an idle moment, once the section is near.
   useEffect(() => {
-    if (!art || mounted >= art.length) return;
-    const t = window.setTimeout(() => setMounted((n) => n + 1), mounted === 0 ? 0 : 260);
-    return () => window.clearTimeout(t);
-  }, [art, mounted]);
+    if (!art || !near || mounted >= art.length) return;
+    let handle = 0;
+    const next = () => setMounted((n) => n + 1);
+    if (typeof window.requestIdleCallback === 'function') {
+      handle = window.requestIdleCallback(next, { timeout: 500 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    handle = window.setTimeout(next, mounted === 0 ? 0 : 200);
+    return () => window.clearTimeout(handle);
+  }, [art, near, mounted]);
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current || !headingRef.current) {
@@ -221,38 +243,24 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
               </div>
             </>
           ) : (
-            <ul className="mx-auto mt-6 grid max-w-[1100px] grid-cols-1 gap-2 sm:grid-cols-2">
+            /* Phones and tablets: the same ID-card art as light 2D cards that sway on their
+               straps and flip on tap (no 3D engine, so it stays smooth on any device). */
+            <ul className="mx-auto mt-10 flex max-w-[1100px] snap-x snap-mandatory gap-5 overflow-x-auto px-[max(1.5rem,calc(50%-130px))] pb-6 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
               {TEAM_COPY.members.map((m, idx) => (
-                <li key={m.name} className="relative h-[460px] sm:h-[520px]">
-                  <span className="sr-only">
-                    {m.name}, {m.role}
-                  </span>
-                  {art && idx < mounted && (
-                    <div className="team-lanyard-in absolute inset-0">
-                    <Suspense fallback={null}>
-                    <Lanyard
-                      frontImage={art[idx].front}
-                      backImage={art[idx].back}
-                      strapImage={art[idx].strap}
-                      cornerRadius={0.15}
-                      gravity={0.6}
-                      size={0.7}
-                      strapLength={0.2}
-                      strapWidth={0.7}
-                      metal="silver"
-                      finish="glossy"
-                      breeze={0.35}
-                    />
-                    </Suspense>
-                    </div>
-                  )}
+                <li key={m.name} className="flex shrink-0 snap-center justify-center sm:w-full">
+                  <FlipCard
+                    label={`${m.name}, ${m.role}`}
+                    front={art?.[idx].front}
+                    back={art?.[idx].back}
+                    delay={idx * 0.35}
+                  />
                 </li>
               ))}
             </ul>
           )}
         </div>
         <p className="team-fade -mt-2 text-center text-xs font-medium uppercase tracking-[0.2em] text-slate-400">
-          Drag, swing or click a card to flip it
+          {wide ? 'Drag, swing or click a card to flip it' : 'Tap a card to flip it'}
         </p>
 
         {/* Values strip */}
@@ -274,7 +282,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
           <p className="text-lg text-slate-700">{TEAM_COPY.careers}</p>
           <a
             href={'/contact'}
-            className="group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-cobalt hover:shadow-[0_12px_30px_-8px_rgba(37,99,235,0.6)]"
+            className="zone-invert-btn group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-cobalt hover:shadow-[0_12px_30px_-8px_rgba(37,99,235,0.6)]"
           >
             <span>{TEAM_COPY.careersLink}</span>
             <ArrowRight
@@ -285,5 +293,36 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A hanging ID card for small screens: sways gently and flips on tap. */
+function FlipCard({ label, front, back, delay }: { label: string; front?: string; back?: string; delay: number }) {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <div className="team-sway flex flex-col items-center sm:w-full" style={{ animationDelay: `${-delay}s` }}>
+      {/* strap */}
+      <span aria-hidden="true" className="h-14 w-6 rounded-b-sm bg-gradient-to-b from-[#1E3A8A] to-[#2563EB] shadow-inner" />
+      <span aria-hidden="true" className="-mt-1 h-3 w-8 rounded-sm bg-gradient-to-b from-slate-300 to-slate-400 shadow" />
+      <button
+        type="button"
+        onClick={() => setFlipped((f) => !f)}
+        aria-label={`${label}. Tap to flip the card.`}
+        aria-pressed={flipped}
+        className="relative mt-1 aspect-[1024/1440] w-[230px] [perspective:1000px] focus-visible:outline-none sm:w-[min(100%,240px)]"
+      >
+        <span
+          className="absolute inset-0 transition-transform duration-700 ease-expo [transform-style:preserve-3d]"
+          style={{ transform: flipped ? 'rotateY(180deg)' : 'none' }}
+        >
+          <span className="absolute inset-0 overflow-hidden rounded-[18px] bg-[#0F172A] shadow-[0_24px_50px_-20px_rgba(15,23,42,0.55)] [backface-visibility:hidden]">
+            {front ? <img src={front} alt="" className="h-full w-full object-cover" /> : <span className="block h-full w-full animate-pulse bg-slate-200" />}
+          </span>
+          <span className="absolute inset-0 overflow-hidden rounded-[18px] bg-[#0F172A] shadow-[0_24px_50px_-20px_rgba(15,23,42,0.55)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
+            {back && <img src={back} alt="" className="h-full w-full object-cover" />}
+          </span>
+        </span>
+      </button>
+    </div>
   );
 }

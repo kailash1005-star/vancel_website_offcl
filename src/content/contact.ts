@@ -11,8 +11,11 @@ export const CONTACT_COPY = {
   ],
   consent: 'I agree that Vancel may use these details to respond to my enquiry.',
   success: {
-    heading: 'Thank you. Your message is on its way.',
-    body: 'We will reply within one working day. Keep an eye on your inbox.',
+    heading: 'Message sent',
+    // {email} is replaced with the address the visitor entered.
+    body: 'It is in our secure mailbox. We will reply to {email} within one working day.',
+    again: 'Write another',
   },
+  toast: { title: 'Vancel received your message', body: 'Expect a reply within one working day.' },
   error: 'Something went wrong sending your message. Please try again in a moment.',
 } as const;

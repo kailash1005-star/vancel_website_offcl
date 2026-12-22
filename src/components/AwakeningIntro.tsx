@@ -8,7 +8,7 @@ import { createChromiumHumanoid, preloadRobotModel } from './intro/ChromiumHuman
 import { createCinematicCamera, type CameraRigState } from './intro/CinematicCamera';
 import { createParticleSimulation } from './intro/ParticleSimulation';
 import { createNeuralAndMarqueeScene } from './intro/NeuralNetworkScene';
-import { VancelLogoIntro } from './VancelLogoIntro';
+import { INTRO_ENV_EVENT, VancelLogoIntro } from './VancelLogoIntro';
 import { CHAPTER_STOPS, INTRO_SCREENS, warpProgress } from './intro/timing';
 import { takeHomeLanding } from '../lib/router';
 import { whenIntroClockDone, whenIntroClockStarted } from './intro/clock';
@@ -59,9 +59,18 @@ export function AwakeningIntro() {
   const [activeBeat, setActiveBeat] = useState(0);
   // True once the walkthrough is handing over to the hero (captions and overlays step aside).
   const [exiting, setExiting] = useState(false);
-  // Hidden until the brand intro starts, so the first frame is plain black.
+  // Hidden on the black opening; shown when the brand scene appears around the mark.
   const [introShown, setIntroShown] = useState(false);
-  useEffect(() => whenIntroClockStarted(() => setIntroShown(true)), []);
+  useEffect(() => {
+    // Shown together with the brand scene, once the spinning mark nears the centre.
+    const show = () => setIntroShown(true);
+    window.addEventListener(INTRO_ENV_EVENT, show);
+    const stop = whenIntroClockDone(show); // safety net
+    return () => {
+      window.removeEventListener(INTRO_ENV_EVENT, show);
+      stop();
+    };
+  }, []);
 
   const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -108,6 +117,12 @@ export function AwakeningIntro() {
     };
     let world: World | null = null;
     let disposed = false;
+    // Where the walkthrough ends (set once the scroll trigger exists).
+    let introEndY = Infinity;
+    // Background builds are skipped when the visitor is already past the walkthrough.
+    const buildIfInIntro = () => {
+      if (window.scrollY < introEndY - 2) build3D();
+    };
     const build3D = () => {
       if (world || disposed) return;
       try {
@@ -209,14 +224,23 @@ export function AwakeningIntro() {
         onEnterBack: () => emitNavHidden(true),
         onLeaveBack: () => emitNavHidden(false),
         onUpdate: (self) => {
-          if (self.progress > 0.003) build3D();
+          // Build the 3D world only while the visitor is actually inside the walkthrough.
+          if (self.progress > 0.003 && self.progress < 0.98) build3D();
           const target = warpProgress(self.progress);
-          progressTween = gsap.to(tl, {
-            progress: target,
-            duration: 0.9,
-            ease: 'power3.out',
-            overwrite: true,
-          });
+          if (Math.abs(target - tl.progress()) > 0.4) {
+            // A big jump (refresh that restores the scroll position, a link): land directly
+            // instead of animating through the whole walkthrough.
+            progressTween?.kill();
+            tl.progress(target);
+            if (target >= 1) window.dispatchEvent(new Event('vancel:intro-done'));
+          } else {
+            progressTween = gsap.to(tl, {
+              progress: target,
+              duration: 0.9,
+              ease: 'power3.out',
+              overwrite: true,
+            });
+          }
           motionTarget = Math.min(1, Math.abs(self.getVelocity()) / 2600);
 
           if (self.progress > 0.96) emitNavHidden(false);
@@ -231,6 +255,13 @@ export function AwakeningIntro() {
         if (!detail.handled) window.scrollTo({ top, behavior: 'smooth' });
       };
       jumpToChapterRef.current = (idx) => scrollToProgress(CHAPTER_STOPS[idx] ?? 0);
+      introEndY = st.end;
+      // Page opened (or refreshed) already past the walkthrough: show the finished state now.
+      if (st.progress >= 1) {
+        tl.progress(1);
+        emitNavHidden(false);
+        window.setTimeout(() => window.dispatchEvent(new Event('vancel:intro-done')), 0);
+      }
 
       // Gentle settle: if the visitor stops close to a chapter, ease onto it.
       const onScrollEnd = () => {
@@ -499,12 +530,12 @@ export function AwakeningIntro() {
     let idleHandle = 0;
     const stopWaiting = whenIntroClockDone(() => {
       if (typeof window.requestIdleCallback === 'function') {
-        idleHandle = window.requestIdleCallback(build3D, { timeout: 900 });
+        idleHandle = window.requestIdleCallback(buildIfInIntro, { timeout: 900 });
       } else {
-        idleHandle = window.setTimeout(build3D, 120);
+        idleHandle = window.setTimeout(buildIfInIntro, 120);
       }
     });
-    const fallbackBuild = window.setTimeout(build3D, 6000);
+    const fallbackBuild = window.setTimeout(buildIfInIntro, 6000);
 
     let refreshTimer = 0;
     const applyResize = () => {

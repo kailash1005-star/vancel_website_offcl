@@ -4,7 +4,6 @@ export const NAV_LINKS = [
   // No dedicated page yet: shown in the nav, but not a link.
   { label: 'What we do', href: '' },
   { label: 'Research', href: '/research' },
-  { label: 'Team', href: '/team' },
   { label: 'Portfolio', href: '/portfolio' },
   { label: 'Contact', href: '/contact' },
 ] as const;

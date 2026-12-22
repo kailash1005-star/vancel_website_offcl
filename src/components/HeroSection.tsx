@@ -76,12 +76,45 @@ export function HeroSection() {
   const [activeSector, setActiveSector] = useState<number>(0);
   const reducedMotion = useReducedMotion();
   const [activeBackdrop, setActiveBackdrop] = useState(0);
+  // Each backdrop shows only once fully downloaded and decoded, so it fades in, never pops.
+  const [readyBackdrops, setReadyBackdrops] = useState<boolean[]>(() => HERO_BACKDROPS.map(() => false));
+  const readyRef = useRef<boolean[]>(HERO_BACKDROPS.map(() => false));
+  const markReady = (idx: number) => (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    const done = () => {
+      readyRef.current[idx] = true;
+      setReadyBackdrops((r) => (r[idx] ? r : r.map((v, i) => (i === idx ? true : v))));
+    };
+    (img.decode ? img.decode() : Promise.resolve()).then(done, done);
+  };
+  // Decorative extras (particles behind the deck) wait until the hero has fully arrived.
+  const [extrasReady, setExtrasReady] = useState(false);
+  useEffect(() => {
+    if (reducedMotion) return;
+    let idle = 0;
+    const go = () => {
+      const run = () => setExtrasReady(true);
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(run, { timeout: 1500 });
+      else idle = window.setTimeout(run, 300);
+    };
+    window.addEventListener('vancel:intro-done', go, { once: true });
+    return () => {
+      window.removeEventListener('vancel:intro-done', go);
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+      window.clearTimeout(idle);
+    };
+  }, [reducedMotion]);
 
   // The hero background images change on their own (paused for reduced motion and hidden tabs).
   useEffect(() => {
     if (reducedMotion) return;
     const id = window.setInterval(() => {
-      if (!document.hidden) setActiveBackdrop((i) => (i + 1) % HERO_BACKDROPS.length);
+      if (document.hidden) return;
+      // Move on only to an image that is ready; otherwise keep the current one.
+      setActiveBackdrop((i) => {
+        const next = (i + 1) % HERO_BACKDROPS.length;
+        return readyRef.current[next] ? next : i;
+      });
     }, BACKDROP_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [reducedMotion]);
@@ -355,7 +388,7 @@ export function HeroSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_78%_68%_at_50%_46%,rgba(59,130,246,0.06)_0%,rgba(148,163,184,0.02)_38%,transparent_70%)]"
       />
-      {!reducedMotion && (
+      {!reducedMotion && extrasReady && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
           <Particles
             particleColors={['#93C5FD', '#ffffff']}
@@ -473,7 +506,7 @@ export function HeroSection() {
           >
             {/* Background carousel: two images cross-fade on their own every 7 s, each with a slow drift */}
             {HERO_BACKDROPS.map((src, idx) => {
-              const isActive = idx === activeBackdrop;
+              const isActive = idx === activeBackdrop && readyBackdrops[idx];
               return (
                 <div
                   key={src}
@@ -484,6 +517,9 @@ export function HeroSection() {
                   <img
                     src={src}
                     alt=""
+                    decoding="async"
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
+                    onLoad={markReady(idx)}
                     className={`h-full w-full object-cover object-center ${
                       isActive && !reducedMotion ? 'animate-[heroDrift_9s_ease-out_forwards]' : ''
                     }`}

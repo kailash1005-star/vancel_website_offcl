@@ -38,6 +38,8 @@ const GHOSTS = 7;
  * traced outline put them ~120deg apart around it), in mark units.
  */
 const HUB_Y = 0.183;
+/** When the travelling mark reaches the centre (it keeps spinning there). */
+export const MARK_ARRIVE = MARK_ENTER + TRAVEL;
 /** When the mark has settled: the name starts here. */
 export const MARK_LOCK = MARK_ENTER + SPIN + SWIVEL * 0.7;
 
