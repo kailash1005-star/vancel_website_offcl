@@ -171,16 +171,38 @@ export const CLOSING_CTA_COPY = {
 } as const;
 
 
+export type TeamMember = { name: string; role: string; photo?: string; linkedin?: string };
+
+// The team page lists people by group, in this order.
+const TEAM_GROUPS: ReadonlyArray<{ title: string; members: ReadonlyArray<TeamMember> }> = [
+  {
+    title: 'Leadership',
+    members: [
+      { name: 'Kailash', role: 'Founder and CEO', photo: '/assets/team/kailash.jpg' },
+      { name: 'Vetri Murugan', role: 'Co-founder and CTO', photo: '/assets/team/vetri.jpg' },
+      { name: 'Shan', role: 'Head of Operations', photo: '/assets/team/shan.jpg' },
+    ],
+  },
+  {
+    title: 'Engineering',
+    members: [
+      { name: 'Gowtham B', role: 'Forward Deployed Engineer', photo: '/assets/team/gowtham.jpg' },
+      { name: 'John Rohith Midhun J', role: 'AI Full Stack Engineer', photo: '/assets/team/john.jpg' },
+    ],
+  },
+  {
+    title: 'Sales',
+    members: [{ name: 'Yakash Nagaraj', role: 'Senior Client Partner', photo: '/assets/team/yakash.jpg' }],
+  },
+];
+
 export const TEAM_COPY = {
   heading: 'The people behind the work.',
   intro:
     'Vancel brings together AI researchers, data engineers, full-stack developers and Zoho specialists. The people you meet in the first conversation are the people who build your system.',
   // Add `photo` (e.g. '/assets/team/name.jpg') and `linkedin` per member when available.
-  members: [
-    { name: 'Kailash', role: 'Founder and CEO' },
-    { name: 'Gowtham B', role: 'Forward Deployed Engineer' },
-    { name: 'John Rohith Midhun J', role: 'AI Full Stack Engineer' },
-  ] as ReadonlyArray<{ name: string; role: string; photo?: string; linkedin?: string }>,
+  groups: TEAM_GROUPS,
+  members: TEAM_GROUPS.flatMap((g) => g.members) as ReadonlyArray<TeamMember>,
   values: [
     { title: 'Own it.', body: 'Your data and your models belong to you.' },
     { title: 'Safe first.', body: 'Speed that costs trust is not speed.' },

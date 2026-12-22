@@ -9,7 +9,7 @@ import './Lanyard.css';
 type Orientation = 'portrait' | 'landscape';
 type Finish = 'glossy' | 'matte' | 'holographic' | 'metallic';
 type Metal = 'graphite' | 'silver' | 'gold';
-type Anchor = 'left' | 'center' | 'right';
+type Anchor = 'left' | 'center' | 'right' | number; // number = horizontal position as a 0..1 fraction of the canvas
 type ImageFit = 'cover' | 'contain';
 type Rgb = [number, number, number];
 type Point = { clientX: number; clientY: number };
@@ -41,6 +41,8 @@ export interface LanyardProps {
   breeze?: number;
   interactive?: boolean;
   intro?: boolean;
+  /** Cap on the render pixel ratio (default 2). Lower it where many canvases share one GPU. */
+  maxPixelRatio?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -66,6 +68,7 @@ interface Settings {
   breeze: number;
   interactive: boolean;
   intro: boolean;
+  maxPixelRatio: number;
 }
 
 interface Images {
@@ -890,6 +893,7 @@ const Lanyard = ({
   breeze = 0.5,
   interactive = true,
   intro = true,
+  maxPixelRatio = 2,
   className = '',
   style
 }: LanyardProps) => {
@@ -917,7 +921,8 @@ const Lanyard = ({
     elasticity,
     breeze,
     interactive,
-    intro
+    intro,
+    maxPixelRatio
   };
 
   useEffect(() => {
@@ -1094,7 +1099,7 @@ const Lanyard = ({
       foilUniforms.foilKey.value.set(-2.5, 4, 6).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
-      const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;
+      const anchorX = (((typeof s.anchor === 'number' ? s.anchor : ANCHORS[s.anchor]) ?? 0.5) - 0.5) * viewWidth;
       const anchorY = viewHeight / 2 + 0.2;
       const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
@@ -1414,8 +1419,7 @@ const Lanyard = ({
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      // Capped at 1.5: three of these run at once; the difference is not visible on a card.
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, settingsRef.current?.maxPixelRatio ?? 2));
       renderer.setSize(view.width, view.height, false);
       apply();
       render();
