@@ -167,3 +167,14 @@
     animation: none !important;
   }
 }
+
+@keyframes heroDrift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.09) translate3d(-1.2%, -0.8%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-[heroDrift'] {
+    animation: none !important;
+  }
+}

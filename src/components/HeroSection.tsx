@@ -159,7 +159,7 @@ export function HeroSection() {
       tl.fromTo(
         '.hero-line-inner',
         { yPercent: 115, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 1.05, stagger: 0.12 }
+        { yPercent: 0, opacity: 1, duration: 1.05, stagger: 0.07 }
       )
         .fromTo(
           '.hero-sub',
@@ -507,7 +507,9 @@ export function HeroSection() {
                     <img
                       src={slide.image}
                       alt={slide.alt}
-                      className="w-full h-full object-cover object-center opacity-95"
+                      className={`w-full h-full object-cover object-center opacity-60 blur-[2px] ${
+                        isActive ? 'animate-[heroDrift_16s_ease-out_forwards]' : ''
+                      }`}
                     />
                   </div>
                 );
@@ -515,63 +517,79 @@ export function HeroSection() {
             )}
 
             {/* Dark editorial legibility gradient veil */}
-            <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#05070B]/92 via-[#05070B]/62 to-transparent" />
-            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/85 via-transparent to-[#05070B]/55" />
+            <div className="absolute inset-0 z-20 bg-[radial-gradient(ellipse_62%_58%_at_50%_48%,rgba(5,7,11,0.82)_0%,rgba(5,7,11,0.55)_55%,rgba(5,7,11,0.86)_100%)]" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/80 via-transparent to-[#05070B]/50" />
           </div>
-
-          {/* LAYER 1: Midground Floating Architectural Frame */}
-          <div
-            ref={midgroundRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-6 md:inset-12 z-[15] border border-white/15 rounded-2xl will-change-transform hidden sm:block"
-          />
 
           {/* LAYER 2: Foreground Editorial Typography & Actions */}
           <div
             ref={contentRef}
             className="relative z-30 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
           >
-            <div className="max-w-[780px]">
-              <h1 className="font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.9rem,6.4vw,5.75rem)] leading-[0.98]">
-                <span className="reveal-mask block">
-                  <span className="hero-line-inner block">Adopt AI without</span>
-                </span>
-                <span className="reveal-mask block mt-1">
-                  <span className="hero-line-inner block">
-                    handing over{' '}
-                    <span className="font-normal text-cobalt-soft tracking-[-0.01em]">
-                      your data.
+            <div className="mx-auto flex max-w-[980px] flex-col items-center text-center">
+              <h1 className="font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.6rem,5.8vw,5.2rem)] leading-[1.02]">
+                {HERO_COPY.h1.split(' ').map((word, i, all) => {
+                  const accent = i >= all.length - 2; // "your data."
+                  return (
+                    <span key={`${word}-${i}`} aria-hidden="true">
+                      <span className="reveal-mask inline-block pb-[0.14em] -mb-[0.14em]">
+                        <span
+                          className={`hero-line-inner inline-block ${
+                            accent ? 'font-normal text-cobalt-soft tracking-[-0.01em]' : ''
+                          }`}
+                        >
+                          {word}
+                        </span>
+                      </span>
+                      {i < all.length - 1 ? ' ' : ''}
                     </span>
-                  </span>
-                </span>
+                  );
+                })}
               </h1>
               <span className="sr-only">{HERO_COPY.h1}</span>
 
-              <p className="hero-sub mt-7 text-base sm:text-lg md:text-[1.22rem] leading-[1.6] text-slate-300 max-w-[52ch]">
+              <p className="hero-sub mt-7 max-w-[56ch] text-base leading-[1.65] text-slate-300 sm:text-lg md:text-[1.2rem]">
                 {HERO_COPY.subhead}
               </p>
 
-              <div className="hero-actions mt-9 flex flex-wrap items-center gap-5">
+              <div className="hero-actions mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
                 <MagneticButton>
                   <a
                     href="#cta"
-                    className="inline-flex items-center gap-2.5 rounded-md bg-cobalt px-7 py-4 text-sm md:text-base font-medium text-white transition-all duration-300 hover:bg-[#1D4ED8] shadow-[0_12px_32px_-8px_rgba(37,99,235,0.55)]"
+                    className="inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#05070B] transition-colors duration-300 hover:bg-cobalt-soft md:text-base"
                   >
                     <span>{HERO_COPY.primaryCta}</span>
-                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </MagneticButton>
 
                 <a
                   href="#pillars"
-                  className="group inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/5 backdrop-blur-sm px-5 py-4 text-sm md:text-base font-medium text-white hover:border-white/40 hover:bg-white/10 transition-all"
+                  className="group inline-flex items-center gap-2 px-2 py-3 text-sm font-medium text-white/85 transition-colors hover:text-white md:text-base"
                 >
                   <span>{HERO_COPY.secondaryLink}</span>
                   <ArrowRight
-                    className="w-4 h-4 text-slate-300 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-cobalt-soft"
+                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </a>
+              </div>
+
+              {/* Who it is for, answered at a glance */}
+              <div className="hero-actions mt-14 flex flex-col items-center gap-4">
+                <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
+                  {TRUST_STRIP_COPY.label}
+                </p>
+                <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                  {TRUST_STRIP_COPY.industries.map((ind) => (
+                    <li
+                      key={ind}
+                      className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-sm"
+                    >
+                      {ind}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </div>
@@ -579,7 +597,7 @@ export function HeroSection() {
           {/* Bottom Scroll Cue */}
           <div
             ref={scrollCueRef}
-            className="absolute bottom-7 inset-x-0 z-30 max-w-site mx-auto px-6 md:px-14 flex items-center justify-end"
+            className="absolute bottom-7 inset-x-0 z-30 max-w-site mx-auto px-6 md:px-14 flex items-center justify-center"
           >
             <a
               href="#trust"
