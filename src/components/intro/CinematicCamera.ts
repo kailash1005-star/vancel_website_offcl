@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RUN_DISTANCE, RUN_START_X } from './timing';
 
 export interface CameraRigState {
   flight: number;
@@ -63,7 +64,7 @@ export function createCinematicCamera(aspect: number) {
       );
       lookTarget.set(0, runnerY + 0.15, runnerZ - 4.0);
     } else if (ms > 0.001) {
-      const runnerX = -3.4 + ms * 6.0;
+      const runnerX = RUN_START_X + ms * RUN_DISTANCE;
       const runnerY = -0.35;
       const runnerZ = -31.8;
       camera.position.set(

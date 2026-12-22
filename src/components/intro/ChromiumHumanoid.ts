@@ -7,7 +7,8 @@ export interface ChromiumHumanoidRig {
     timeMs: number,
     u: number,
     ms: number,
-    disintegrate: number
+    portalRun?: number,
+    motion?: number
   ) => void;
   dispose: () => void;
 }
@@ -116,22 +117,35 @@ export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig 
     () => {}
   );
 
+  // Stride phase advances with time, at a pace set by how fast the visitor is scrolling, so the
+  // legs never spin out on a fast flick and never freeze mid-stride when scrolling stops.
+  let gaitPhase = 0;
+  let lastTime = 0;
+
   const updatePose = (
     timeMs: number,
     u: number,
     ms: number,
-    portalRun = 0
+    portalRun = 0,
+    motion = 0
   ) => {
+    const dt = lastTime ? Math.min(0.05, (timeMs - lastTime) / 1000) : 0;
+    lastTime = timeMs;
     const runBlend = Math.min(1, u / 0.12);
+    const sprinting = ms > 0.001 || portalRun > 0.001;
+    const pace = sprinting ? 0.9 + motion * 1.1 : 0.45 + motion * 1.15; // stride cycles per second
+    gaitPhase = (gaitPhase + dt * pace) % 1;
+    // When the visitor pauses, settle into a softer, breathing stance instead of a frozen stride.
+    const settle = sprinting ? 0 : (1 - motion) * 0.45;
+    const runWeight = runBlend * (1 - settle);
     if (mixer) {
       if (idleAction) {
-        idleAction.setEffectiveWeight(1 - runBlend);
+        idleAction.setEffectiveWeight(1 - runWeight);
         idleAction.time = (timeMs * 0.0004) % idleDuration;
       }
       if (runAction) {
-        runAction.setEffectiveWeight(runBlend);
-        const cycle = (u * 7.5 + ms * 3.2 + portalRun * 2.4) % 1;
-        runAction.time = (cycle < 0 ? cycle + 1 : cycle) * runDuration;
+        runAction.setEffectiveWeight(runWeight);
+        runAction.time = gaitPhase * runDuration;
       }
       mixer.update(0);
     }

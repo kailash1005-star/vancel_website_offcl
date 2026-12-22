@@ -1,34 +1,91 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react';
 import App from './App.tsx';
+import { normalizePath, requestHomeLanding, routableUrl } from './lib/router';
 
-// Tiny path switch instead of a router. Each extra page loads as its own
-// chunk so the homepage bundle is unchanged.
-const PlatformPage = lazy(() =>
-  import('./platform/PlatformPage.tsx').then((m) => ({ default: m.PlatformPage })),
-);
-const ResearchPage = lazy(() =>
-  import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
-);
-
-const TeamPage = lazy(() =>
-  import('./team/TeamPage.tsx').then((m) => ({ default: m.TeamPage })),
-);
-
-const PAGES: Record<string, typeof PlatformPage> = {
-  '/platform': PlatformPage,
-  '/research': ResearchPage,
-  '/team': TeamPage,
+// Each extra page is its own chunk, so the homepage bundle is unchanged. Links are handled
+// client-side (no reload), and a page's chunk is fetched as soon as its link is hovered.
+const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  '/platform': () => import('./platform/PlatformPage.tsx').then((m) => ({ default: m.PlatformPage })),
+  '/research': () => import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
+  '/team': () => import('./team/TeamPage.tsx').then((m) => ({ default: m.TeamPage })),
+  '/portfolio': () => import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
+};
+const PAGES = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
+const prefetched = new Set<string>();
+const prefetch = (path: string) => {
+  if (!LOADERS[path] || prefetched.has(path)) return;
+  prefetched.add(path);
+  LOADERS[path]().catch(() => prefetched.delete(path));
 };
 
+/** After landing on the homepage with a hash (e.g. /#cta), scroll to that section. */
+function scrollToHash(hash: string) {
+  if (!hash || hash === '#home') return;
+  window.setTimeout(() => {
+    const el = document.querySelector(hash);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const detail = { top, immediate: true, handled: false };
+    window.dispatchEvent(new CustomEvent('vancel:scroll-to', { detail }));
+    if (!detail.handled) window.scrollTo(0, top);
+  }, 350);
+}
+
 export function Root() {
-  const path = window.location.pathname.replace(/\/+$/, '');
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+
+  useEffect(() => {
+    const go = (url: URL) => {
+      const next = normalizePath(url.pathname);
+      window.history.pushState({}, '', next + url.hash);
+      if (next === '/' && url.hash === '#home') requestHomeLanding();
+      window.scrollTo(0, 0);
+      setPath(next);
+      if (next === '/') scrollToHash(url.hash);
+    };
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a');
+      if (!a) return;
+      const url = routableUrl(a, e);
+      if (!url) return;
+      e.preventDefault();
+      go(url);
+    };
+    const onHover = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.('a');
+      if (!a) return;
+      const url = routableUrl(a);
+      if (url) prefetch(normalizePath(url.pathname));
+    };
+    const onPop = () => {
+      window.scrollTo(0, 0);
+      setPath(normalizePath(window.location.pathname));
+    };
+    document.addEventListener('click', onClick);
+    document.addEventListener('pointerover', onHover, { passive: true });
+    document.addEventListener('focusin', onHover);
+    window.addEventListener('popstate', onPop);
+    // Warm the other pages once the current one is idle.
+    const idle = window.setTimeout(() => Object.keys(LOADERS).forEach(prefetch), 4000);
+    return () => {
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('pointerover', onHover);
+      document.removeEventListener('focusin', onHover);
+      window.removeEventListener('popstate', onPop);
+      window.clearTimeout(idle);
+    };
+  }, []);
+
   const Page = PAGES[path];
-  if (Page) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#F6F6F3]" />}>
-        <Page />
-      </Suspense>
-    );
-  }
-  return <App />;
+  return (
+    <div key={path} className="route-in">
+      {Page ? (
+        <Suspense fallback={<div className="min-h-screen bg-[#05070B]" />}>
+          <Page />
+        </Suspense>
+      ) : (
+        <App />
+      )}
+    </div>
+  );
 }

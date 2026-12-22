@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { ArrowRight } from 'lucide-react';
 import { TEAM_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import Lanyard from './reactbits/Lanyard';
+// three.js + physics load in their own chunk, so the page text paints before they arrive.
+const Lanyard = lazy(() => import('./reactbits/Lanyard'));
 import { buildCardArt } from './teamCardArt';
 import { navHref } from '../lib/nav';
 
@@ -20,6 +21,11 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
   const reducedMotion = useReducedMotion();
   const [near, setNear] = useState(false);
   const [art, setArt] = useState<CardArt[] | null>(null);
+  // The text animates first; the heavy WebGL lanyards start only once it has finished.
+  const [textDone, setTextDone] = useState(false);
+  // How many lanyards are mounted. They come in one at a time so their start-up work
+  // (three.js scene, shader compile, physics) never lands in the same frame.
+  const [mounted, setMounted] = useState(0);
   const [wide, setWide] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
   );
@@ -75,59 +81,82 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     return () => io.disconnect();
   }, []);
 
+  // Build the card art while the browser is idle, after the text has played.
   useEffect(() => {
-    if (!near) return;
+    if (!near || !textDone) return;
     let alive = true;
-    Promise.all(TEAM_COPY.members.map((m) => buildCardArt(m))).then((r) => {
-      if (alive) setArt(r);
+    const idle = (cb: () => void) => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 600 });
+      else setTimeout(cb, 60);
+    };
+    idle(() => {
+      Promise.all(TEAM_COPY.members.map((m) => buildCardArt(m))).then((r) => {
+        if (alive) setArt(r);
+      });
     });
     return () => {
       alive = false;
     };
-  }, [near]);
+  }, [near, textDone]);
+
+  // Mount the lanyards one by one.
+  useEffect(() => {
+    if (!art || mounted >= art.length) return;
+    const t = window.setTimeout(() => setMounted((n) => n + 1), mounted === 0 ? 0 : 260);
+    return () => window.clearTimeout(t);
+  }, [art, mounted]);
 
   useEffect(() => {
-    if (reducedMotion || !sectionRef.current || !headingRef.current) return;
+    if (reducedMotion || !sectionRef.current || !headingRef.current) {
+      setTextDone(true);
+      return;
+    }
+    const section = sectionRef.current;
+    let ctx: gsap.Context | null = null;
+    let cancelled = false;
 
-    const ctx = gsap.context(() => {
-      const split = SplitText.create(headingRef.current!, { type: 'words', mask: 'words' });
-      gsap.from(split.words, {
-        yPercent: 110,
-        duration: 0.9,
-        stagger: 0.07,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 72%', once: true },
-      });
+    // Split only once the web font is in, so the words don't re-wrap mid-animation.
+    const start = () => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        const split = SplitText.create(headingRef.current!, { type: 'words', mask: 'words' });
+        gsap.set(headingRef.current, { autoAlpha: 1 });
+        // On its own page the intro plays straight away; on the homepage it waits for scroll.
+        const trigger = standalone
+          ? undefined
+          : { trigger: section, start: 'top 72%', once: true };
 
-      gsap.from('.team-fade', {
-        y: 26,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.1,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 62%', once: true },
-      });
+        const tl = gsap.timeline({
+          defaults: { ease: 'expo.out', force3D: true },
+          delay: standalone ? 0.12 : 0,
+          scrollTrigger: trigger,
+          onComplete: () => setTextDone(true),
+        });
+        tl.from(split.words, { yPercent: 110, duration: 1.1, stagger: 0.06 })
+          .from('.team-fade', { y: 22, autoAlpha: 0, duration: 1, stagger: 0.08, ease: 'power3.out' }, 0.35)
+          .from('.team-value', { y: 22, autoAlpha: 0, duration: 0.9, stagger: 0.09, ease: 'power3.out' }, 0.5);
 
-      gsap.from('.team-value', {
-        y: 24,
-        opacity: 0,
-        duration: 0.8,
-        stagger: 0.12,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: '.team-values', start: 'top 90%', once: true },
-      });
+        return () => split.revert();
+      }, section);
+    };
 
-      return () => split.revert();
-    }, sectionRef);
+    const fonts = document.fonts?.ready ?? Promise.resolve();
+    Promise.race([fonts, new Promise((r) => setTimeout(r, 500))]).then(start);
 
-    return () => ctx.revert();
-  }, [reducedMotion]);
+    // Safety net: never leave the cards waiting if something stops the timeline.
+    const fallback = window.setTimeout(() => setTextDone(true), 2500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+      ctx?.revert();
+    };
+  }, [reducedMotion, standalone]);
 
   return (
     <section
       id="team"
       ref={sectionRef}
-      className={`relative overflow-hidden border-t border-slate-300/70 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(37,99,235,0.1),transparent_70%),linear-gradient(180deg,#F8FAFC_0%,#E8EEF6_100%)] pb-24 text-[#0F172A] md:pb-32 ${standalone ? 'min-h-screen pt-40 md:pt-48' : 'pt-24 md:pt-32'}`}
+      className={`${reducedMotion ? '' : 'team-anim '}relative overflow-hidden border-t border-slate-300/70 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(37,99,235,0.1),transparent_70%),linear-gradient(180deg,#F8FAFC_0%,#E8EEF6_100%)] pb-24 text-[#0F172A] md:pb-32 ${standalone ? 'min-h-screen pt-40 md:pt-48' : 'pt-24 md:pt-32'}`}
     >
       {/* Faint architectural grid for depth */}
       <div
@@ -139,6 +168,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
         <div className="mx-auto max-w-[760px] text-center">
           <Heading
             ref={headingRef}
+            style={reducedMotion ? undefined : { visibility: 'hidden' }}
             className="font-display text-[clamp(2.25rem,4.4vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.035em]"
           >
             {TEAM_COPY.heading}
@@ -169,8 +199,9 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                 className="pointer-events-none absolute left-1/2 top-6 z-20 h-[900px] w-screen -translate-x-1/2 [&_canvas]:pointer-events-none"
               >
                 {art &&
-                  (['left', 'center', 'right'] as const).map((anchor, idx) => (
-                    <div key={anchor} className="absolute inset-0">
+                  (['left', 'center', 'right'] as const).slice(0, mounted).map((anchor, idx) => (
+                    <div key={anchor} className="team-lanyard-in absolute inset-0">
+                      <Suspense fallback={null}>
                       <Lanyard
                         frontImage={art[idx].front}
                         backImage={art[idx].back}
@@ -185,6 +216,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                         finish="glossy"
                         breeze={0.2}
                       />
+                      </Suspense>
                     </div>
                   ))}
               </div>
@@ -196,7 +228,9 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                   <span className="sr-only">
                     {m.name}, {m.role}
                   </span>
-                  {art && (
+                  {art && idx < mounted && (
+                    <div className="team-lanyard-in absolute inset-0">
+                    <Suspense fallback={null}>
                     <Lanyard
                       frontImage={art[idx].front}
                       backImage={art[idx].back}
@@ -210,6 +244,8 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                       finish="glossy"
                       breeze={0.35}
                     />
+                    </Suspense>
+                    </div>
                   )}
                 </li>
               ))}

@@ -9,6 +9,9 @@ import { createCinematicCamera, type CameraRigState } from './intro/CinematicCam
 import { createParticleSimulation } from './intro/ParticleSimulation';
 import { createNeuralAndMarqueeScene } from './intro/NeuralNetworkScene';
 import { VancelLogoIntro } from './VancelLogoIntro';
+import { CHAPTER_STOPS, INTRO_SCREENS, warpProgress } from './intro/timing';
+import { takeHomeLanding } from '../lib/router';
+import { RUN_DISTANCE, RUN_START_X } from './intro/timing';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -69,6 +72,13 @@ export function AwakeningIntro() {
   const curvePathRef = useRef<SVGPathElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const uiLayerRef = useRef<HTMLDivElement>(null);
+  const curveSvgRef = useRef<SVGSVGElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const railFillRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const skipRef = useRef<HTMLButtonElement>(null);
+  // Set inside the effect; used by the chapter rail and the skip button.
+  const jumpToChapterRef = useRef<(idx: number) => void>(() => {});
+  const skipIntroRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current || !canvasHostRef.current) return;
@@ -134,34 +144,79 @@ export function AwakeningIntro() {
     };
     emitNavHidden(true);
 
+    // How fast the visitor is scrolling (0 = still, 1 = brisk). Drives stride pace and lean.
+    let motionTarget = 0;
+    let motion = 0;
+
     // Jumps straight to the end of the intro (the home / hero section) without replaying it.
     let goHome: (() => void) | null = null;
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top top',
-          end: '+=900%',
-          pin: true,
-          pinSpacing: false,
-          scrub: 1.4,
-          anticipatePin: 1,
-          onEnter: () => emitNavHidden(true),
-          onLeave: () => emitNavHidden(false),
-          onEnterBack: () => emitNavHidden(true),
-          onLeaveBack: () => emitNavHidden(false),
-          onUpdate: (self) => {
-            const p = self.progress;
-            const beat = p < 0.24 ? 0 : p < 0.46 ? 1 : p < 0.68 ? 2 : 3;
-            setActiveBeat(beat);
-            setInMarqueeScene(p >= 0.76);
+      // The walkthrough timeline is driven by a warped scroll position (with a hold at every
+      // chapter) and eased toward it, so the motion follows the wheel evenly instead of in bursts.
+      const tl = gsap.timeline({ paused: true });
+      const BEAT_RANGES = [0.24, 0.46, 0.68];
+      tl.eventCallback('onUpdate', () => {
+        const p = tl.progress();
+        const beat = p < BEAT_RANGES[0] ? 0 : p < BEAT_RANGES[1] ? 1 : p < BEAT_RANGES[2] ? 2 : 3;
+        setActiveBeat(beat);
+        setInMarqueeScene(p >= 0.76);
+        // Chapter rail: how far through each chapter we are
+        const bounds = [0.12, ...BEAT_RANGES, 0.76];
+        railFillRefs.current.forEach((el, i) => {
+          if (!el) return;
+          const f = Math.min(1, Math.max(0, (p - bounds[i]) / (bounds[i + 1] - bounds[i])));
+          el.style.transform = `scaleX(${f})`;
+        });
+      });
 
-            if (p > 0.95) emitNavHidden(false);
-            else if (self.isActive) emitNavHidden(true);
-          },
+      let progressTween: gsap.core.Tween | null = null;
+      const st = ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top top',
+        end: `+=${INTRO_SCREENS * 100}%`,
+        pin: true,
+        pinSpacing: false,
+        anticipatePin: 1,
+        onEnter: () => emitNavHidden(true),
+        onLeave: () => {
+          emitNavHidden(false);
+          window.dispatchEvent(new Event('vancel:intro-done'));
+        },
+        onEnterBack: () => emitNavHidden(true),
+        onLeaveBack: () => emitNavHidden(false),
+        onUpdate: (self) => {
+          const target = warpProgress(self.progress);
+          progressTween = gsap.to(tl, {
+            progress: target,
+            duration: 0.9,
+            ease: 'power3.out',
+            overwrite: true,
+          });
+          motionTarget = Math.min(1, Math.abs(self.getVelocity()) / 2600);
+
+          if (self.progress > 0.96) emitNavHidden(false);
+          else if (self.isActive) emitNavHidden(true);
         },
       });
+
+      const scrollToProgress = (s: number, duration = 1.6) => {
+        const top = st.start + s * (st.end - st.start);
+        const detail = { top, duration, handled: false };
+        window.dispatchEvent(new CustomEvent('vancel:scroll-to', { detail }));
+        if (!detail.handled) window.scrollTo({ top, behavior: 'smooth' });
+      };
+      jumpToChapterRef.current = (idx) => scrollToProgress(CHAPTER_STOPS[idx] ?? 0);
+
+      // Gentle settle: if the visitor stops close to a chapter, ease onto it.
+      const onScrollEnd = () => {
+        if (!st.isActive) return;
+        const s = st.progress;
+        const nearest = CHAPTER_STOPS.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a));
+        const gap = Math.abs(nearest - s);
+        if (gap > 0.004 && gap < 0.03) scrollToProgress(nearest, 0.9);
+      };
+      ScrollTrigger.addEventListener('scrollEnd', onScrollEnd);
 
       // Push-through + diagonal cobalt light wipe:
       // the logo scale-pushes toward the camera (flying into the "V"), while a slanted band of
@@ -275,6 +330,11 @@ export function AwakeningIntro() {
         );
       }
 
+      // The verification curve and the 00-03 beat rail must be gone before the hero shows.
+      [curveSvgRef.current, railRef.current, skipRef.current].forEach((el) => {
+        if (el) tl.to(el, { opacity: 0, duration: 0.04, ease: 'power1.in' }, 0.84);
+      });
+
       if (sectionRef.current) {
         tl.to(
           sectionRef.current,
@@ -283,12 +343,18 @@ export function AwakeningIntro() {
         );
       }
       goHome = () => {
-        const st = tl.scrollTrigger;
-        if (!st) return;
-        window.scrollTo(0, st.end + 2);
+        progressTween?.kill();
+        // Through Lenis (immediate) when it is running, so its own smoothing can't pull us back.
+        const detail = { top: st.end + 2, immediate: true, handled: false };
+        window.dispatchEvent(new CustomEvent('vancel:scroll-to', { detail }));
+        if (!detail.handled) window.scrollTo(0, st.end + 2);
         tl.progress(1);
         ScrollTrigger.update();
+        window.dispatchEvent(new Event('vancel:intro-done'));
       };
+      skipIntroRef.current = () => goHome?.();
+
+      return () => ScrollTrigger.removeEventListener('scrollEnd', onScrollEnd);
     }, sectionRef);
 
     let inView = true;
@@ -299,6 +365,10 @@ export function AwakeningIntro() {
         raf = 0;
         return;
       }
+
+      // The trigger only reports velocity while scrolling, so let it decay between reports.
+      motionTarget *= 0.92;
+      motion += (motionTarget - motion) * 0.08;
 
       pointer.smoothX += (pointer.nx - pointer.smoothX) * 0.06;
       pointer.smoothY += (pointer.ny - pointer.smoothY) * 0.06;
@@ -318,7 +388,7 @@ export function AwakeningIntro() {
         humanoid.root.position.set(runnerX, runnerY - 1.25, runnerZ);
         humanoid.root.lookAt(runnerX + 2.0, runnerY - 1.25, runnerZ);
       } else if (inSprintFinale) {
-        const runnerX = -3.4 + ms * 6.0;
+        const runnerX = RUN_START_X + ms * RUN_DISTANCE;
         const runnerY = -0.35;
         const runnerZ = -31.8;
         humanoid.root.position.set(runnerX, runnerY - 1.25, runnerZ);
@@ -328,7 +398,10 @@ export function AwakeningIntro() {
         humanoid.root.lookAt(subjAhead.x, subjAhead.y - 1.35, subjAhead.z);
       }
 
-      humanoid.updatePose(t, u, ms, pr);
+      // Lean into the run a little more the faster the visitor scrolls.
+      humanoid.root.rotateX(Math.min(1, u / 0.12) * (0.03 + motion * 0.11));
+
+      humanoid.updatePose(t, u, ms, pr, motion);
       studioEnv.updateLighting(
         wake,
         rigState.transition,
@@ -343,7 +416,7 @@ export function AwakeningIntro() {
         wake
       );
       neuralAndMarquee.updateNeuralField(t, u, inSprintFinale, subjPos);
-      neuralAndMarquee.updateMarquee(ms, inSprintFinale, pr, cameraRig.camera.position);
+      neuralAndMarquee.updateMarquee(ms, inSprintFinale, pr, cameraRig.camera);
 
       // Flat full-screen Beat 2 LLM Weight Matrix drawn behind the 3D robot canvas
       const wCanvas = weightCanvasRef.current;
@@ -426,16 +499,25 @@ export function AwakeningIntro() {
       (e as CustomEvent<{ handled: boolean }>).detail.handled = true;
     };
     window.addEventListener('vancel:go-home', onGoHome);
+    // Arriving via "Home" (or /#home): land on the hero straight away, never showing the intro.
     let hashTimer = 0;
-    if (window.location.hash === '#home') {
-      hashTimer = window.setTimeout(() => goHome?.(), 700);
+    if (takeHomeLanding()) {
+      if (sectionRef.current) sectionRef.current.style.opacity = '0';
+      hashTimer = window.requestAnimationFrame(() => {
+        hashTimer = window.requestAnimationFrame(() => {
+          // Un-hide in the same frame the timeline jumps to its end: the timeline then records
+          // "visible" as the intro's starting state, so scrolling back up replays the walkthrough.
+          if (sectionRef.current) sectionRef.current.style.opacity = '';
+          goHome?.();
+        });
+      });
     }
 
     return () => {
       emitNavHidden(false);
       observer.disconnect();
       window.clearTimeout(refreshTimer);
-      window.clearTimeout(hashTimer);
+      window.cancelAnimationFrame(hashTimer);
       window.removeEventListener('vancel:go-home', onGoHome);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
@@ -608,24 +690,33 @@ export function AwakeningIntro() {
                     </span>
                   </div>
 
-                  <div className="mt-3 overflow-hidden pb-2">
-                    <h2
-                      style={{ transitionDelay: isActive ? '70ms' : '0ms' }}
-                      className={`font-display font-semibold tracking-[-0.035em] leading-[1.1] text-white text-[clamp(1.85rem,3.6vw,3.35rem)] transition-all duration-600 ease-expo ${
-                        isActive
-                          ? 'opacity-100 translate-y-0'
-                          : isPast
-                            ? 'opacity-0 -translate-y-full'
-                            : 'opacity-0 translate-y-full'
-                      }`}
-                    >
-                      {beat.headline}
-                    </h2>
-                  </div>
+                  <h2
+                    aria-label={beat.headline}
+                    className="mt-3 pb-2 font-display font-semibold tracking-[-0.035em] leading-[1.1] text-white text-[clamp(1.85rem,3.6vw,3.35rem)]"
+                  >
+                    {/* Word-by-word reveal, each word rising out of its own mask */}
+                    {beat.headline.split(' ').map((word, wi) => (
+                      <span key={wi} aria-hidden="true" className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-bottom">
+                        <span
+                          style={{ transitionDelay: isActive ? `${80 + wi * 55}ms` : '0ms' }}
+                          className={`inline-block transition-all duration-700 ease-expo ${
+                            isActive
+                              ? 'opacity-100 translate-y-0'
+                              : isPast
+                                ? 'opacity-0 -translate-y-full'
+                                : 'opacity-0 translate-y-full'
+                          }`}
+                        >
+                          {word}
+                          {'\u00A0'}
+                        </span>
+                      </span>
+                    ))}
+                  </h2>
 
                   <div className="mt-3 overflow-hidden pb-1.5">
                     <p
-                      style={{ transitionDelay: isActive ? '140ms' : '0ms' }}
+                      style={{ transitionDelay: isActive ? `${160 + beat.headline.split(' ').length * 55}ms` : '0ms' }}
                       className={`text-sm sm:text-base md:text-lg leading-[1.6] text-slate-200 max-w-[44ch] transition-all duration-500 ease-expo ${
                         isActive
                           ? 'opacity-100 translate-y-0'
@@ -645,6 +736,7 @@ export function AwakeningIntro() {
 
         {/* AR-style glowing verification curve */}
         <svg
+          ref={curveSvgRef}
           viewBox="0 0 1200 600"
           preserveAspectRatio="xMidYMid slice"
           aria-hidden="true"
@@ -667,31 +759,64 @@ export function AwakeningIntro() {
           </defs>
         </svg>
 
-        {/* Right-side vertical scroll tick rail (hidden beneath pure white logo intro) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden sm:flex flex-col items-end gap-3 absolute right-6 md:right-10 top-1/2 -translate-y-1/2 z-[22] font-mono text-[10px]"
+        {/* Chapter rail: click a chapter to glide to it; the bar fills as the chapter plays */}
+        <nav
+          ref={railRef}
+          aria-label="Walkthrough chapters"
+          className="pointer-events-auto hidden sm:flex flex-col items-end gap-1 absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-[22] font-mono text-[10px]"
         >
           {WALKTHROUGH_BEATS.map((beat, idx) => {
-            const isActive = idx === activeBeat;
+            const isActive = idx === activeBeat && !inMarqueeScene;
             return (
-              <div key={beat.id} className="flex items-center gap-2.5">
+              <button
+                key={beat.id}
+                type="button"
+                onClick={() => jumpToChapterRef.current(idx)}
+                aria-label={`Go to chapter ${idx}: ${beat.headline}`}
+                aria-current={isActive ? 'step' : undefined}
+                className="group flex items-center gap-3 rounded-full py-1.5 pl-3 pr-1"
+              >
+                <span
+                  className={`max-w-0 overflow-hidden whitespace-nowrap uppercase tracking-[0.2em] text-slate-300 opacity-0 transition-all duration-500 ease-expo group-hover:max-w-[16rem] group-hover:opacity-100 ${
+                    isActive ? 'max-w-[16rem] opacity-100' : ''
+                  }`}
+                >
+                  {beat.id === 'entry' ? 'Intro' : beat.eyebrow.split('// ')[1]}
+                </span>
                 <span
                   className={`transition-colors duration-300 ${
-                    isActive ? 'text-white' : 'text-slate-600'
+                    isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-200'
                   }`}
                 >
                   0{idx}
                 </span>
                 <span
-                  className={`h-[2px] rounded-full transition-all duration-300 ${
-                    isActive ? 'w-6 bg-cobalt-soft' : 'w-2.5 bg-white/25'
+                  className={`relative h-[2px] overflow-hidden rounded-full bg-white/20 transition-all duration-500 ease-expo ${
+                    isActive ? 'w-10' : 'w-4 group-hover:w-6'
                   }`}
-                />
-              </div>
+                >
+                  <span
+                    ref={(el) => {
+                      railFillRefs.current[idx] = el;
+                    }}
+                    className="absolute inset-0 origin-left scale-x-0 bg-cobalt-soft"
+                  />
+                </span>
+              </button>
             );
           })}
-        </div>
+        </nav>
+
+        {/* Skip, for returning visitors */}
+        <button
+          ref={skipRef}
+          type="button"
+          onClick={() => skipIntroRef.current()}
+          className="pointer-events-auto absolute bottom-6 right-6 md:bottom-8 md:right-10 z-[40] inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-medium tracking-wide text-slate-200 backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
+        >
+          Skip intro
+          <span aria-hidden="true">→</span>
+        </button>
 
       </div>
     </section>

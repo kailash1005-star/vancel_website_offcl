@@ -28,6 +28,8 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [overLight, setOverLight] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  // Hide while scrolling down, come back on the first scroll up.
+  const [hiddenByScroll, setHiddenByScroll] = useState(false);
   const [hiddenByDeck, setHiddenByDeck] = useState(() => {
     if (typeof window === 'undefined' || isPage) return false;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -53,13 +55,42 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
       }
       setOverLight(false);
     };
+    let lastY = window.scrollY;
+    let travel = 0; // distance scrolled in the current direction
     const onScroll = () => {
-      setScrolled(window.scrollY > 36);
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      setScrolled(y > 36);
       detectLight();
+
+      if (y < 80) {
+        setHiddenByScroll(false);
+        travel = 0;
+        return;
+      }
+      // A big jump is a programmatic scroll (Home, Skip intro, anchors): don't hide for it.
+      if (Math.abs(dy) > 600) return;
+      // Reset the tally when direction flips, then act after a small, deliberate movement.
+      travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
+      if (travel > 12 && y > graceUntil) setHiddenByScroll(true);
+      else if (travel < -8) setHiddenByScroll(false);
     };
+    // When the homepage intro hands over to the hero, show the bar with the hero and keep it
+    // there for a while before scroll-down hiding resumes.
+    let graceUntil = 0;
+    const onIntroDone = () => {
+      travel = 0;
+      graceUntil = window.scrollY + window.innerHeight * 0.8;
+      setHiddenByScroll(false);
+    };
+    window.addEventListener('vancel:intro-done', onIntroDone);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('vancel:intro-done', onIntroDone);
+    };
   }, []);
 
   useEffect(() => {
@@ -83,22 +114,22 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
     <header
       ref={headerRef}
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-expo ${
-        hiddenByDeck && !mobileOpen
-          ? '-translate-y-full opacity-0 pointer-events-none'
+        (hiddenByDeck || hiddenByScroll) && !mobileOpen
+          ? '-translate-y-[120%] opacity-0 pointer-events-none'
           : 'translate-y-0 opacity-100'
       }`}
     >
       <div
         className={`mx-auto transition-all duration-500 ease-expo ${
           scrolled || overLight
-            ? `max-w-[1320px] mt-2.5 mx-4 sm:mx-6 md:mx-auto rounded-2xl backdrop-blur-xl border border-white/10 px-5 md:px-7 py-2.5 ${
+            ? `max-w-[1340px] w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] mt-3 mx-auto rounded-2xl backdrop-blur-xl border border-white/10 px-5 md:px-8 py-2.5 ${
                 // Solid over light backgrounds and on the light standalone pages.
                 // Arbitrary opacity: Tailwind 3 has no /97 step.
                 overLight || isPage
                   ? 'bg-[#0B0F19]/[0.97] shadow-[0_16px_44px_-12px_rgba(15,23,42,0.55)]'
                   : 'bg-[#0B0F19]/80 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.65)]'
               }`
-            : 'max-w-site px-6 md:px-10 py-5 bg-transparent border border-transparent'
+            : 'max-w-[1340px] px-6 md:px-10 py-4 bg-transparent border border-transparent'
         }`}
       >
         <div className="flex items-center justify-between gap-6">
@@ -117,27 +148,37 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
 
           {/* Centered minimal navigation links */}
           <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7">
-            {NAV_LINKS.map((item, idx) => (
-              <a
-                key={item.label}
-                href={navHref(item.href)}
-                onClick={(e) => goHome(e, item.href, isPage)}
-                aria-current={(isPage ? item.href === path : idx === 0) ? 'page' : undefined}
-                className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
-                  (isPage ? item.href === path : idx === 0)
-                    ? 'font-semibold text-white'
-                    : 'font-medium text-slate-300 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((item, idx) =>
+              item.href ? (
+                <a
+                  key={item.label}
+                  href={navHref(item.href)}
+                  onClick={(e) => goHome(e, item.href, isPage)}
+                  aria-current={(isPage ? item.href === path : idx === 0) ? 'page' : undefined}
+                  className={`relative text-[13.5px] tracking-[-0.01em] transition-colors py-1 ${
+                    (isPage ? item.href === path : idx === 0)
+                      ? 'font-semibold text-white'
+                      : 'font-medium text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <span
+                  key={item.label}
+                  aria-disabled="true"
+                  className="relative cursor-default py-1 text-[13.5px] font-medium tracking-[-0.01em] text-slate-300"
+                >
+                  {item.label}
+                </span>
+              )
+            )}
           </nav>
 
           {/* Upscaled rounded-xl high-contrast light CTA button on dark theme */}
           <div className="flex items-center gap-3">
             <a
-              href="#cta"
+              href={navHref('#cta')}
               className="group hidden sm:inline-flex items-center gap-2.5 rounded-xl bg-white px-5 py-2.5 text-[13.5px] font-medium text-[#05070B] transition-all duration-300 hover:bg-cobalt hover:text-white shadow-sm"
             >
               <span>{PRIMARY_CTA}</span>
@@ -150,7 +191,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2.5 text-white hover:border-white/30 hover:bg-white/10 transition-colors"
+              className="lg:hidden inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2 text-white hover:border-white/30 hover:bg-white/10 transition-colors"
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >
@@ -173,7 +214,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
           className="flex flex-col justify-between h-full px-6 py-8 overflow-y-auto"
         >
           <div className="flex flex-col divide-y divide-white/[0.08]">
-            {NAV_LINKS.map((item) => (
+            {NAV_LINKS.filter((item) => item.href).map((item) => (
               <a
                 key={item.label}
                 href={navHref(item.href)}
@@ -191,7 +232,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
 
           <div className="pt-8">
             <a
-              href="#cta"
+              href={navHref('#cta')}
               onClick={() => setMobileOpen(false)}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cobalt px-5 py-3.5 text-sm font-medium text-white hover:bg-cobalt-light transition-colors"
             >

@@ -15,10 +15,16 @@ export function Footer() {
         </div>
 
         <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-6">
-          {NAV_LINKS.map((item) => (
+          {NAV_LINKS.filter((item) => item.href).map((item) => (
             <a
               key={item.label}
               href={navHref(item.href)}
+              onClick={(e) => {
+                // On the homepage, Home lands on the hero (skipping the intro), like the navbar.
+                if (item.href !== '#home' || window.location.pathname !== '/') return;
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('vancel:go-home', { detail: { handled: false } }));
+              }}
               className="text-sm text-slate-300 hover:text-white transition-colors"
             >
               {item.label}

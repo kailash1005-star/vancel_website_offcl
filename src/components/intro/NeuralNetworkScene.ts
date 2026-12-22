@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RUN_DISTANCE, RUN_START_X } from './timing';
 
 export interface NeuralAndMarqueeRig {
   updateNeuralField: (
@@ -11,7 +12,7 @@ export interface NeuralAndMarqueeRig {
     ms: number,
     inSprintFinale: boolean,
     portalRun: number,
-    cameraPos: THREE.Vector3
+    camera: THREE.PerspectiveCamera
   ) => void;
   dispose: () => void;
 }
@@ -106,21 +107,36 @@ export function createNeuralAndMarqueeScene(
   marqueePlane.visible = false;
   scene.add(marqueePlane);
 
+  const CANVAS_W = 2048;
+  const PLANE_W = 28;
+  const PX_PER_UNIT = CANVAS_W / PLANE_W;
+  const PHRASE = 'OWN YOUR INTELLIGENCE   \u2022   PRIVATE AI   \u2022   DAY-ONE SAFETY   ';
+  const LEAD = 'OWN YOUR INTELLIGENCE';
+  const FONT = '800 196px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  // Visible slice of the banner (canvas px), refreshed from the camera every frame.
+  let visLeft = 584;
+  let visRight = 1464;
+
+  /**
+   * The banner slides right-to-left so that, over the whole sprint, "OWN YOUR INTELLIGENCE"
+   * passes through the visible slice in full: it starts with "OWN" at the left edge and ends with
+   * "INTELLIGENCE" at the right edge. The slide is linear in sprint progress, the same progress
+   * that moves the robot, so the two stay locked together at a steady pace.
+   */
   const drawMarqueeBanner = (sprintProgress: number) => {
     if (!marqueeCtx) return;
-    marqueeCtx.clearRect(0, 0, 2048, 512);
-
-    marqueeCtx.font =
-      '800 230px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    marqueeCtx.clearRect(0, 0, CANVAS_W, 512);
+    marqueeCtx.font = FONT;
     marqueeCtx.fillStyle = '#FFFFFF';
     marqueeCtx.textBaseline = 'middle';
-    const phrase =
-      'OWN YOUR INTELLIGENCE   •   PRIVATE AI   •   DAY-ONE SAFETY   ';
-    const textWidth = marqueeCtx.measureText(phrase).width;
-    const travel = Math.min(2200, textWidth * 0.34);
-    const offsetX = 760 - sprintProgress * travel;
-    marqueeCtx.fillText(phrase, offsetX, 260);
-    marqueeCtx.fillText(phrase, offsetX + textWidth, 260);
+    const textWidth = marqueeCtx.measureText(PHRASE).width;
+    const leadWidth = marqueeCtx.measureText(LEAD).width;
+    const margin = 56;
+    const start = visLeft + margin;
+    const travel = Math.max(0, leadWidth - (visRight - visLeft) + margin * 2);
+    const offsetX = start - Math.min(1, Math.max(0, sprintProgress)) * travel;
+    marqueeCtx.fillText(PHRASE, offsetX, 260);
+    marqueeCtx.fillText(PHRASE, offsetX + textWidth, 260);
     marqueeTex.needsUpdate = true;
   };
   drawMarqueeBanner(0);
@@ -158,14 +174,14 @@ export function createNeuralAndMarqueeScene(
     ms: number,
     inSprintFinale: boolean,
     portalRun: number,
-    _cameraPos: THREE.Vector3
+    camera: THREE.PerspectiveCamera
   ) => {
     if (!inSprintFinale || portalRun > 0.48) {
       marqueePlane.visible = false;
       return;
     }
     const sprintBlend = ms < 0.08 ? ms / 0.08 : Math.max(0, 1 - portalRun * 2.1);
-    const runnerX = -3.4 + ms * 6.0;
+    const runnerX = RUN_START_X + ms * RUN_DISTANCE;
     const runnerY = -0.35;
     const runnerZ = -31.8;
 
@@ -173,6 +189,16 @@ export function createNeuralAndMarqueeScene(
     marqueePlaneMat.opacity = sprintBlend;
     marqueePlane.rotation.set(0, 0, 0);
     marqueePlane.position.set(runnerX * 0.18, runnerY + 0.1 + portalRun * 0.4, runnerZ - 2.8 - portalRun * 3.5);
+
+    // How much of the banner the camera actually sees (depends on screen shape and lens).
+    const depth = Math.max(1, camera.position.z - marqueePlane.position.z);
+    const halfW = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const centre = CANVAS_W / 2 + (camera.position.x - marqueePlane.position.x) * PX_PER_UNIT;
+    // 0.86: the plane sits slightly off-axis and the lens trims a little at the edges.
+    const halfPx = Math.min(CANVAS_W / 2, halfW * PX_PER_UNIT * 0.86);
+    visLeft = Math.max(0, centre - halfPx);
+    visRight = Math.min(CANVAS_W, centre + halfPx);
+
     drawMarqueeBanner(ms);
   };
 

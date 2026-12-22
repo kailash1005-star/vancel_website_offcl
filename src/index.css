@@ -178,3 +178,70 @@
     animation: none !important;
   }
 }
+
+@keyframes heroCue { 0% { transform: translateY(-100%); } 100% { transform: translateY(300%); } }
+@media (prefers-reduced-motion: reduce) { .animate-\[heroCue_1\.8s_ease-in-out_infinite\] { animation: none; } }
+
+/* Portfolio project overview pop-in */
+@keyframes pfPopCard { from { opacity: 0; transform: translateX(-36px) scale(0.86) rotate(-4deg); } to { opacity: 1; transform: none; } }
+@keyframes pfPopLine { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.pf-pop-card { animation: pfPopCard 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pf-pop-line { animation: pfPopLine 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pf-pop-line:nth-child(1) { animation-delay: 0.08s; }
+.pf-pop-line:nth-child(2) { animation-delay: 0.14s; }
+dl .pf-pop-line:nth-child(1) { animation-delay: 0.2s; }
+dl .pf-pop-line:nth-child(2) { animation-delay: 0.26s; }
+ul.pf-pop-line { animation-delay: 0.32s; }
+.pf-pop-line:nth-last-child(2) { animation-delay: 0.38s; }
+.pf-pop-line:last-child { animation-delay: 0.44s; }
+@media (prefers-reduced-motion: reduce) { .pf-pop-card, .pf-pop-line { animation: none; } }
+
+/* Team lanyards fade in as each one mounts */
+@keyframes teamLanyardIn { from { opacity: 0; } to { opacity: 1; } }
+.team-lanyard-in { animation: teamLanyardIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .team-lanyard-in { animation: none; } }
+.team-anim .team-fade, .team-anim .team-value { visibility: hidden; }
+
+/* ---------------------------------------------------------------------------------------------
+   Home light zone (Pillars, Plan, Success): dark navy theme while arriving/leaving, light design
+   once settled. Default markup is light (.zone-light); App.tsx removes the class outside the
+   settled range. A navy layer sits between each section's own background and its content.
+   --------------------------------------------------------------------------------------------- */
+.light-zone section { isolation: isolate; }
+.light-zone section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #0F172A;
+  opacity: 1;
+  transition: opacity 1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.light-zone.zone-light section::before { opacity: 0; }
+
+.light-zone :is(.text-\[\#0F172A\], .text-slate-500, .border-slate-300, .border-slate-300\/80,
+  .border-slate-400\/20, .bg-slate-200, .bg-slate-300, .bg-white, .bg-\[\#F1F5F9\], .ring-slate-900\/10) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 1s;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+.light-zone:not(.zone-light) .text-\[\#0F172A\] { color: #F1F5F9; }
+.light-zone:not(.zone-light) .text-slate-500 { color: #94A3B8; }
+.light-zone:not(.zone-light) .border-slate-300 { border-color: rgba(255, 255, 255, 0.12); }
+/* Section edges (Pillars' top/bottom rule) disappear in the dark theme so navy meets navy cleanly. */
+/* Painted navy, not transparent: a transparent border lets the section's own light background show through. */
+.light-zone:not(.zone-light) .border-slate-300\/80 { border-color: #0F172A; }
+.light-zone:not(.zone-light) .border-slate-400\/20 { border-color: rgba(255, 255, 255, 0.1); }
+.light-zone:not(.zone-light) :is(.bg-slate-200, .bg-slate-300) { background-color: rgba(255, 255, 255, 0.14); }
+.light-zone:not(.zone-light) .bg-white { background-color: rgba(255, 255, 255, 0.08); }
+.light-zone:not(.zone-light) .bg-\[\#F1F5F9\] { background-color: #1E293B; }
+.light-zone:not(.zone-light) .ring-slate-900\/10 { --tw-ring-color: rgba(255, 255, 255, 0.1); }
+@media (prefers-reduced-motion: reduce) {
+  .light-zone section::before, .light-zone :is(.text-\[\#0F172A\], .text-slate-500) { transition: none; }
+}
+
+/* Client-side page swap: a short, soft fade-in */
+@keyframes routeIn { from { opacity: 0; } to { opacity: 1; } }
+.route-in { animation: routeIn 0.35s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }

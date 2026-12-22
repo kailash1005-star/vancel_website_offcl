@@ -26,6 +26,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function App() {
   const mainRef = useRef<HTMLElement>(null);
+  const lightZoneRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -35,9 +36,21 @@ export function App() {
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      // A touch calmer than the default, so long scroll scenes don't race past.
+      wheelMultiplier: 0.85,
     });
 
     lenis.on('scroll', ScrollTrigger.update);
+
+    // Smooth programmatic scrolling (intro chapter rail, chapter settle) goes through Lenis.
+    const onScrollTo = (e: Event) => {
+      const d = (
+        e as CustomEvent<{ top: number; duration?: number; immediate?: boolean; handled: boolean }>
+      ).detail;
+      lenis.scrollTo(d.top, d.immediate ? { immediate: true, force: true } : { duration: d.duration ?? 1.4, force: true });
+      d.handled = true;
+    };
+    window.addEventListener('vancel:scroll-to', onScrollTo);
 
     const tick = (time: number) => {
       lenis.raf(time * 1000);
@@ -45,6 +58,24 @@ export function App() {
 
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
+
+    // Dark <-> light melt (like constantindan.com). The light sections arrive in a dark navy theme
+    // that matches the section above them, melt to their light design once they settle in, and
+    // melt back to dark as the dark closing section arrives. The colours live in CSS
+    // (.light-zone / .zone-light in index.css); this only flips the class. Reverses on scroll up.
+    const zone = lightZoneRef.current;
+    const closing = document.getElementById('cta');
+    let zoneTrigger: ScrollTrigger | null = null;
+    if (zone && closing) {
+      zone.classList.remove('zone-light');
+      zoneTrigger = ScrollTrigger.create({
+        trigger: zone,
+        start: 'top 60%',
+        endTrigger: closing,
+        end: 'top 80%',
+        toggleClass: { targets: zone, className: 'zone-light' },
+      });
+    }
 
     const mm = gsap.matchMedia();
 
@@ -127,7 +158,10 @@ export function App() {
 
     return () => {
       mm.revert();
+      zoneTrigger?.kill();
+      zone?.classList.add('zone-light');
       gsap.ticker.remove(tick);
+      window.removeEventListener('vancel:scroll-to', onScrollTo);
       lenis.destroy();
     };
   }, [reducedMotion]);
@@ -152,12 +186,14 @@ export function App() {
         </div>
         {/* <ProblemSection /> */}
         {/* <GuideSection /> */}
+        <div ref={lightZoneRef} className="light-zone zone-light relative">
         <PillarsSection />
         <div className="seam-chamfer-entry">
           <PlanSection />
         </div>
         <div className="seam-iris-entry">
           <SuccessSection />
+        </div>
         </div>
         {/* <div className="seam-chamfer-entry">
           <CaseStudyTeaserSection />

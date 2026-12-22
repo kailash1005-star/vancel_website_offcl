@@ -1,43 +1,20 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
-import { SPLINE_SCENES } from '../config/spline';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MagneticButton } from './MagneticButton';
-import LightRays from './reactbits/LightRays';
-import StarBorder from './reactbits/StarBorder';
-
-const SplineScene = lazy(() =>
-  import('./SplineScene').then((m) => ({ default: m.SplineScene }))
-);
+import Aurora from './reactbits/Aurora';
+import Particles from './reactbits/Particles';
+import { INTRO_BASE_SCREENS, INTRO_SCREENS } from './intro/timing';
+import ShinyText from './reactbits/ShinyText';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const HERO_SLIDES = [
-  {
-    id: 'private-ai',
-    index: '01',
-    label: 'Private AI',
-    image: '/assets/hero-sovereign-vault.jpg',
-    alt: 'On-premise sovereign AI compute monolith in dark brushed titanium and cobalt light',
-  },
-  {
-    id: 'data-engineering',
-    index: '02',
-    label: 'Data engineering',
-    image: '/assets/hero-data-layers.jpg',
-    alt: 'Precision-stacked dark architectural glass layers representing structured enterprise data',
-  },
-  {
-    id: 'ai-safety',
-    index: '03',
-    label: 'AI safety',
-    image: '/assets/hero-safety-prism.jpg',
-    alt: 'Optical prism splitting light into aligned cobalt and emerald planes for causal explainability',
-  },
-] as const;
+const INTRO_EXTRA = INTRO_SCREENS - INTRO_BASE_SCREENS;
+/** Screens of scroll the hero holds still after the intro before the cards start to tilt. */
+const HERO_REST = 0.9;
 
 const SECTOR_IMAGES = [
   '/assets/sector-banking.jpg',
@@ -50,7 +27,8 @@ const DECK_BEHIND_CARDS = [
   {
     index: '02',
     title: 'Built for organisations where data cannot leave.',
-    bg: 'bg-[#0F172A] text-white border-white/20',
+    // No visible border: this card ends flat and full-screen, flush with the section below.
+    bg: 'bg-[#0F172A] text-white border-transparent',
     zOffset: -70,
     xOffset: 36,
     yOffset: -10,
@@ -93,18 +71,8 @@ export function HeroSection() {
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
 
-  const [activeSlide, setActiveSlide] = useState(0);
   const [activeSector, setActiveSector] = useState<number>(0);
   const reducedMotion = useReducedMotion();
-
-  // Auto-advance artistic parallax slides every few seconds
-  useEffect(() => {
-    if (reducedMotion) return;
-    const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [reducedMotion, activeSlide]);
 
   // Multi-layer pointer parallax
   useEffect(() => {
@@ -188,14 +156,18 @@ export function HeroSection() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: 'top top',
-            end: '+=1100%',
+            end: `+=${(11 + INTRO_EXTRA + HERO_REST) * 100}%`,
             pin: true,
             pinSpacing: true,
             scrub: 0.8,
             anticipatePin: 1,
             onUpdate: (self) => {
-              const inDeck = self.progress > 0.83 && self.progress < 0.97;
-              if (self.progress > 0.81) setDeckNavHidden(inDeck);
+              // Thresholds authored against an 11-screen pin, shifted by the longer intro.
+              const screens = self.progress * (11 + INTRO_EXTRA + HERO_REST) - INTRO_EXTRA - HERO_REST;
+              // Hidden while the cards fan out, but only once the tilt is well under way, so the
+              // navbar is seen together with the hero right after the intro.
+              const inDeck = screens > 9.6 && screens < 10.67;
+              if (screens > 8.91) setDeckNavHidden(inDeck);
             },
             onLeave: () => setDeckNavHidden(false),
             onLeaveBack: () => setDeckNavHidden(false),
@@ -226,7 +198,7 @@ export function HeroSection() {
           .to(
             sectionRef.current,
             {
-              backgroundColor: '#1E293B',
+              backgroundColor: '#131D30',
               duration: 0.72,
               ease: 'power2.inOut',
             },
@@ -337,13 +309,19 @@ export function HeroSection() {
             { x: 0, duration: 0.76, ease: 'power2.out' },
             10.24
           );
+
+        // The deck was choreographed for a 9-screen intro; start it later to match the longer one.
+        deckTl.shiftChildren(INTRO_EXTRA);
+        // Then a resting beat: everything from the tilt onward starts HERO_REST screens later,
+        // so the hero settles with the navbar before the cards move.
+        deckTl.shiftChildren(HERO_REST, false, 9.0 + INTRO_EXTRA);
       });
 
       mm.add('(max-width: 1023px)', () => {
         ScrollTrigger.create({
           trigger: sectionRef.current,
           start: 'top top',
-          end: '+=900%',
+          end: `+=${INTRO_SCREENS * 100}%`,
           pin: true,
           pinSpacing: true,
         });
@@ -352,13 +330,6 @@ export function HeroSection() {
 
     return () => ctx.revert();
   }, [reducedMotion]);
-
-  const nextSlide = () => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-
-  const handleHeroClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('a, button')) return;
-    nextSlide();
-  };
 
   return (
     <section
@@ -369,8 +340,28 @@ export function HeroSection() {
       {/* Ambient Studio Spotlight + Ground Shadow behind the 3D Deck for crisp card separation */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_78%_68%_at_50%_46%,rgba(59,130,246,0.14)_0%,rgba(148,163,184,0.06)_38%,transparent_72%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_78%_68%_at_50%_46%,rgba(59,130,246,0.06)_0%,rgba(148,163,184,0.02)_38%,transparent_70%)]"
       />
+      {!reducedMotion && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
+          <Particles
+            particleColors={['#93C5FD', '#ffffff']}
+            particleCount={110}
+            particleSpread={10}
+            speed={0.08}
+            particleBaseSize={70}
+            glow={0.35}
+            twinkle={0.4}
+            drift="up"
+            driftSpeed={0.5}
+            hoverEffect="parallax"
+            particleHoverFactor={0.6}
+            clickBurst={false}
+            opacity={0.45}
+            pixelRatio={1.5}
+          />
+        </div>
+      )}
       <div
         ref={deckShadowRef}
         aria-hidden="true"
@@ -459,8 +450,7 @@ export function HeroSection() {
         {/* Front Card: Full Hero Experience */}
         <div
           ref={frontCardRef}
-          onClick={handleHeroClick}
-          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-transparent shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)] cursor-pointer"
+          className="relative w-full h-full flex flex-col justify-center pt-28 pb-24 overflow-hidden bg-transparent shadow-[0_35px_90px_-20px_rgba(15,23,42,0.22)]"
         >
           {/* LAYER 0: Spline 3D Scene (when configured) + Artistic Parallax Slide Stack */}
           <div
@@ -468,79 +458,23 @@ export function HeroSection() {
             aria-hidden="true"
             className="pointer-events-none absolute -inset-8 z-10 bg-[linear-gradient(180deg,#05070B_0%,#0B1120_100%)] will-change-transform"
           >
-            {SPLINE_SCENES.hero ? (
-              <Suspense fallback={null}>
-                <SplineScene
-                  sceneUrl={SPLINE_SCENES.hero}
-                  className="pointer-events-auto"
-                  fallback={
-                    <>
-                      {HERO_SLIDES.map((slide, idx) => {
-                        const isActive = idx === activeSlide;
-                        return (
-                          <div
-                            key={slide.id}
-                            className={`absolute inset-0 transition-all duration-[1100ms] ease-expo ${
-                              isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0'
-                            }`}
-                          >
-                            <img
-                              src={slide.image}
-                              alt={slide.alt}
-                              className="w-full h-full object-cover object-center opacity-95"
-                            />
-                          </div>
-                        );
-                      })}
-                    </>
-                  }
-                />
-              </Suspense>
-            ) : (
-              HERO_SLIDES.map((slide, idx) => {
-                const isActive = idx === activeSlide;
-                return (
-                  <div
-                    key={slide.id}
-                    className={`absolute inset-0 transition-all duration-[1100ms] ease-expo ${
-                      isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0'
-                    }`}
-                  >
-                    <img
-                      src={slide.image}
-                      alt={slide.alt}
-                      className={`w-full h-full object-cover object-center opacity-60 blur-[2px] ${
-                        isActive ? 'animate-[heroDrift_16s_ease-out_forwards]' : ''
-                      }`}
-                    />
-                  </div>
-                );
-              })
-            )}
-
             {/* Dark editorial legibility gradient veil */}
-            <div className="absolute inset-0 z-20 bg-[radial-gradient(ellipse_62%_58%_at_50%_48%,rgba(5,7,11,0.82)_0%,rgba(5,7,11,0.55)_55%,rgba(5,7,11,0.86)_100%)]" />
-            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/80 via-transparent to-[#05070B]/50" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/70 via-transparent to-transparent" />
           </div>
 
-          {/* Volumetric light from above (React Bits Light Rays); steers gently with the cursor */}
+          {/* React Bits Aurora: slow cobalt ribbons rising from the top edge */}
           {!reducedMotion && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[25] mix-blend-screen">
-              <LightRays
-                raysOrigin="top-center"
-                raysColor="#60A5FA"
-                raysSpeed={0.6}
-                lightSpread={0.55}
-                rayLength={2.4}
-                glow={0.5}
-                haze={0.3}
-                intensity={0.85}
-                followMouse
-                mouseInfluence={0.08}
-                cursorShadow={false}
-                clickPulse={false}
-                opacity={0.75}
-                maxDevicePixelRatio={1.5}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[25]">
+              <Aurora
+                colorStops={['#1D4ED8', '#38BDF8', '#312E81']}
+                amplitude={1.1}
+                blend={0.55}
+                speed={0.5}
+                brightness={0.9}
+                glow={0.4}
+                opacity={0.85}
+                mouseInteraction={false}
+                dpr={1.5}
               />
             </div>
           )}
@@ -550,19 +484,25 @@ export function HeroSection() {
             ref={contentRef}
             className="relative z-30 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
           >
-            <div className="mx-auto flex max-w-[980px] flex-col items-center text-center">
-              <h1 className="font-display font-semibold tracking-[-0.04em] text-white text-[clamp(2.6rem,5.8vw,5.2rem)] leading-[1.02]">
+            <div className="mx-auto flex max-w-[920px] flex-col items-center text-center">
+              <h1 className="font-display text-balance font-semibold tracking-[-0.035em] text-white text-[clamp(2.4rem,5.2vw,4.5rem)] leading-[1.05]">
                 {HERO_COPY.h1.split(' ').map((word, i, all) => {
                   const accent = i >= all.length - 2; // "your data."
                   return (
                     <span key={`${word}-${i}`} aria-hidden="true">
                       <span className="reveal-mask inline-block pb-[0.14em] -mb-[0.14em]">
-                        <span
-                          className={`hero-line-inner inline-block ${
-                            accent ? 'font-normal text-cobalt-soft tracking-[-0.01em]' : ''
-                          }`}
-                        >
-                          {word}
+                        <span className="hero-line-inner inline-block">
+                          {accent ? (
+                            <ShinyText
+                              text={word}
+                              color="#60A5FA"
+                              shineColor="#EAF2FF"
+                              speed={3.2}
+                              delay={1.2}
+                            />
+                          ) : (
+                            word
+                          )}
                         </span>
                       </span>
                       {i < all.length - 1 ? ' ' : ''}
@@ -572,56 +512,44 @@ export function HeroSection() {
               </h1>
               <span className="sr-only">{HERO_COPY.h1}</span>
 
-              <p className="hero-sub mt-7 max-w-[56ch] text-base leading-[1.65] text-slate-300 sm:text-lg md:text-[1.2rem]">
+              <p className="hero-sub mt-7 max-w-[54ch] text-base leading-[1.7] text-slate-300 md:text-lg">
                 {HERO_COPY.subhead}
               </p>
 
-              <div className="hero-actions mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+              <div className="hero-actions mt-10 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
+                {/* Primary: solid, with an icon chip that turns on hover and a light sweep */}
                 <MagneticButton>
-                  <StarBorder
-                    as="a"
+                  <a
                     href="#cta"
-                    theme="light"
-                    color="#2563EB"
-                    radius={999}
-                    duration={5}
-                    hover="brighten"
-                    clickPulse={false}
-                    className="text-sm md:text-base"
+                    className="group relative inline-flex h-[52px] w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold tracking-[-0.01em] text-[#0B1020] shadow-[0_10px_40px_-12px_rgba(96,165,250,0.65)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_16px_50px_-12px_rgba(96,165,250,0.85)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070B] sm:w-auto"
                   >
-                    <span>{HERO_COPY.primaryCta}</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </StarBorder>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#BFDBFE]/70 to-transparent opacity-0 transition-none group-hover:left-[110%] group-hover:opacity-100 group-hover:transition-[left,opacity] group-hover:duration-700 group-hover:ease-out"
+                    />
+                    <span className="relative">{HERO_COPY.primaryCta}</span>
+                    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0B1020] text-white transition-colors duration-300 group-hover:bg-cobalt">
+                      <ArrowUpRight
+                        className="h-4 w-4 transition-transform duration-300 ease-out group-hover:rotate-45"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </a>
                 </MagneticButton>
 
+                {/* Secondary: glass outline, same height */}
                 <a
                   href="#pillars"
-                  className="group inline-flex items-center gap-2 px-2 py-3 text-sm font-medium text-white/85 transition-colors hover:text-white md:text-base"
+                  className="group inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/[0.06] px-7 text-[15px] font-medium text-white backdrop-blur-md transition-[background-color,border-color,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[0.12] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070B]"
                 >
                   <span>{HERO_COPY.secondaryLink}</span>
                   <ArrowRight
-                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                    className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </a>
               </div>
 
-              {/* Who it is for, answered at a glance */}
-              <div className="hero-actions mt-14 flex flex-col items-center gap-4">
-                <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
-                  {TRUST_STRIP_COPY.label}
-                </p>
-                <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-                  {TRUST_STRIP_COPY.industries.map((ind) => (
-                    <li
-                      key={ind}
-                      className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-sm"
-                    >
-                      {ind}
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </div>
           </div>
 
@@ -633,9 +561,12 @@ export function HeroSection() {
             <a
               href="#trust"
               aria-label="Scroll to explore"
-              className="inline-flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+              className="group flex flex-col items-center gap-2 text-[10px] font-medium uppercase tracking-[0.3em] text-slate-400 transition-colors hover:text-white"
             >
-              <ChevronDown className="w-4 h-4 animate-bounce" aria-hidden="true" />
+              <span>Scroll</span>
+              <span className="relative block h-8 w-px overflow-hidden bg-white/15">
+                <span className="absolute inset-x-0 top-0 h-3 animate-[heroCue_1.8s_ease-in-out_infinite] bg-cobalt-soft" />
+              </span>
             </a>
           </div>
         </div>
