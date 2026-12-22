@@ -4,13 +4,14 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createStudioEnvironment } from './intro/StudioEnvironment';
-import { createChromiumHumanoid } from './intro/ChromiumHumanoid';
+import { createChromiumHumanoid, preloadRobotModel } from './intro/ChromiumHumanoid';
 import { createCinematicCamera, type CameraRigState } from './intro/CinematicCamera';
 import { createParticleSimulation } from './intro/ParticleSimulation';
 import { createNeuralAndMarqueeScene } from './intro/NeuralNetworkScene';
 import { VancelLogoIntro } from './VancelLogoIntro';
 import { CHAPTER_STOPS, INTRO_SCREENS, warpProgress } from './intro/timing';
 import { takeHomeLanding } from '../lib/router';
+import { whenIntroClockDone, whenIntroClockStarted } from './intro/clock';
 import { RUN_DISTANCE, RUN_START_X } from './intro/timing';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -56,7 +57,11 @@ const WALKTHROUGH_BEATS = [
 export function AwakeningIntro() {
   const reducedMotion = useReducedMotion();
   const [activeBeat, setActiveBeat] = useState(0);
-  const [inMarqueeScene, setInMarqueeScene] = useState(false);
+  // True once the walkthrough is handing over to the hero (captions and overlays step aside).
+  const [exiting, setExiting] = useState(false);
+  // Hidden until the brand intro starts, so the first frame is plain black.
+  const [introShown, setIntroShown] = useState(false);
+  useEffect(() => whenIntroClockStarted(() => setIntroShown(true)), []);
 
   const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -89,33 +94,51 @@ export function AwakeningIntro() {
     const isMobile = width < 768;
     const pixelRatio = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
 
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isMobile,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
-    }
-
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(width, height, false);
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    renderer.domElement.style.display = 'block';
-    renderer.setClearColor(0x000000, 0);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.95;
-    host.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const studioEnv = createStudioEnvironment(renderer, scene);
-    const humanoid = createChromiumHumanoid(scene);
+    // The heavy 3D world (WebGL renderer, studio, robot, particles) is built only after the logo
+    // spin has finished and the browser has a quiet moment, so nothing competes with the logo.
+    // The scroll timeline below runs without it; if someone scrolls early, it is built at once.
     const cameraRig = createCinematicCamera(width / height);
-    const particles = createParticleSimulation(scene, isMobile, pixelRatio);
-    const neuralAndMarquee = createNeuralAndMarqueeScene(scene);
+    let renderer: THREE.WebGLRenderer | null = null;
+    type World = {
+      scene: THREE.Scene;
+      studioEnv: ReturnType<typeof createStudioEnvironment>;
+      humanoid: ReturnType<typeof createChromiumHumanoid>;
+      particles: ReturnType<typeof createParticleSimulation>;
+      neuralAndMarquee: ReturnType<typeof createNeuralAndMarqueeScene>;
+    };
+    let world: World | null = null;
+    let disposed = false;
+    const build3D = () => {
+      if (world || disposed) return;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: !isMobile,
+          alpha: true,
+          powerPreference: 'high-performance',
+        });
+      } catch {
+        return;
+      }
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(window.innerWidth || width, window.innerHeight || height, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
+      renderer.domElement.style.display = 'block';
+      renderer.setClearColor(0x000000, 0);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.95;
+      host.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      world = {
+        scene,
+        studioEnv: createStudioEnvironment(renderer, scene),
+        humanoid: createChromiumHumanoid(scene),
+        particles: createParticleSimulation(scene, isMobile, pixelRatio),
+        neuralAndMarquee: createNeuralAndMarqueeScene(scene),
+      };
+      if (inView && !raf) raf = window.requestAnimationFrame(renderLoop);
+    };
 
     const rigState: CameraRigState & {
       disintegrate: number;
@@ -160,9 +183,9 @@ export function AwakeningIntro() {
         const p = tl.progress();
         const beat = p < BEAT_RANGES[0] ? 0 : p < BEAT_RANGES[1] ? 1 : p < BEAT_RANGES[2] ? 2 : 3;
         setActiveBeat(beat);
-        setInMarqueeScene(p >= 0.76);
+        setExiting(p >= 0.78);
         // Chapter rail: how far through each chapter we are
-        const bounds = [0.12, ...BEAT_RANGES, 0.76];
+        const bounds = [0.12, ...BEAT_RANGES, 0.78];
         railFillRefs.current.forEach((el, i) => {
           if (!el) return;
           const f = Math.min(1, Math.max(0, (p - bounds[i]) / (bounds[i + 1] - bounds[i])));
@@ -186,6 +209,7 @@ export function AwakeningIntro() {
         onEnterBack: () => emitNavHidden(true),
         onLeaveBack: () => emitNavHidden(false),
         onUpdate: (self) => {
+          if (self.progress > 0.003) build3D();
           const target = warpProgress(self.progress);
           progressTween = gsap.to(tl, {
             progress: target,
@@ -272,9 +296,11 @@ export function AwakeningIntro() {
         .to(rigState, { flight: 0.34, roll: 0.08, fov: 48, duration: 0.22, ease: 'power1.inOut' }, 0.14)
         .to(rigState, { flight: 0.60, roll: -0.08, fov: 47, duration: 0.22, ease: 'power1.inOut' }, 0.36)
         .to(rigState, { flight: 0.84, roll: 0.03, fov: 46, duration: 0.20, ease: 'power1.inOut' }, 0.58)
-        .to(rigState, { marqueeSprint: 1.0, roll: 0, fov: 45, duration: 0.08, ease: 'none' }, 0.78)
-        .to(rigState, { portalRun: 1.0, disintegrate: 1.0, fov: 50, duration: 0.13, ease: 'power1.inOut' }, 0.86)
-        .to(rigState, { transition: 1.0, duration: 0.09, ease: 'power1.inOut' }, 0.86)
+        // Hand-over to the hero (0.78 -> 1): no sprint. The camera eases back (the robot shrinks
+        // away) while it dissolves into light; the layers then part to reveal the hero.
+        .to(rigState, { flight: 0.9, roll: 0, fov: 54, duration: 0.14, ease: 'power2.inOut' }, 0.78)
+        .to(rigState, { disintegrate: 1.0, duration: 0.14, ease: 'power1.inOut' }, 0.82)
+        .to(rigState, { transition: 1.0, duration: 0.12, ease: 'power1.inOut' }, 0.84)
         .to(rigState, { spotlight: 0.72, duration: 0.14, ease: 'power2.out' }, 0.04)
         .to(rigState, { spotlight: 1.0, duration: 0.08, ease: 'power2.out' }, 0.76);
 
@@ -306,34 +332,28 @@ export function AwakeningIntro() {
         tl.to(curvePathRef.current, { strokeDashoffset: 0, duration: 0.18, ease: 'power1.inOut' }, 0.60);
       }
 
-      // Continuous Z-Axis World Morph (0.86 -> 1.00):
-      // Dark 3D studio dissolves straight into the dark Hero (#05070B) with zero bright flash.
-      if (darkBackdropRef.current) {
-        tl.to(
-          darkBackdropRef.current,
-          { opacity: 0, duration: 0.08, ease: 'power1.inOut' },
-          0.90
-        );
-      }
+      // Push-through into the hero: captions step aside, the scene zooms past the viewer and
+      // softens, the dark studio thins out, and the hero (which zooms in to meet it) shows through.
       if (uiLayerRef.current) {
-        tl.to(
-          uiLayerRef.current,
-          { opacity: 0, duration: 0.05, ease: 'power1.in' },
-          0.86
-        );
+        tl.to(uiLayerRef.current, { opacity: 0, y: -24, duration: 0.05, ease: 'power2.in' }, 0.78);
       }
+      [curveSvgRef.current, railRef.current, skipRef.current].forEach((el) => {
+        if (el) tl.to(el, { opacity: 0, duration: 0.04, ease: 'power1.in' }, 0.8);
+      });
+      // Layered parallax hand-over. Each layer leaves at its own speed, nearest first:
+      //  1. the robot layer rises and recedes fast as it dissolves (gone before the hero shows),
+      //  2. the dark studio lifts like a curtain, slower, with a feathered lower edge,
+      //  3. the hero rises in from below underneath it (HeroSection).
       if (canvasHostRef.current) {
         tl.to(
           canvasHostRef.current,
-          { opacity: 0, duration: 0.045, ease: 'power1.out' },
-          0.945
+          { yPercent: -45, scale: 0.82, opacity: 0, duration: 0.085, ease: 'power2.in' },
+          0.79
         );
       }
-
-      // The verification curve and the 00-03 beat rail must be gone before the hero shows.
-      [curveSvgRef.current, railRef.current, skipRef.current].forEach((el) => {
-        if (el) tl.to(el, { opacity: 0, duration: 0.04, ease: 'power1.in' }, 0.84);
-      });
+      if (darkBackdropRef.current) {
+        tl.to(darkBackdropRef.current, { yPercent: -100, duration: 0.14, ease: 'power3.inOut' }, 0.85);
+      }
 
       if (sectionRef.current) {
         tl.to(
@@ -361,10 +381,11 @@ export function AwakeningIntro() {
     let raf = 0;
 
     const renderLoop = (t: number) => {
-      if (!inView || !renderer) {
+      if (!inView || !renderer || !world) {
         raf = 0;
         return;
       }
+      const { scene, studioEnv, humanoid, particles, neuralAndMarquee } = world;
 
       // The trigger only reports velocity while scrolling, so let it decay between reports.
       motionTarget *= 0.92;
@@ -470,6 +491,21 @@ export function AwakeningIntro() {
     observer.observe(sectionRef.current);
     raf = window.requestAnimationFrame(renderLoop);
 
+    // Download the robot model quietly once the logo is playing; build the 3D world once the
+    // logo has finished and the browser is idle (with a safety net in case either never fires).
+    const stopPreload = whenIntroClockStarted(() => {
+      preloadRobotModel().catch(() => undefined);
+    });
+    let idleHandle = 0;
+    const stopWaiting = whenIntroClockDone(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(build3D, { timeout: 900 });
+      } else {
+        idleHandle = window.setTimeout(build3D, 120);
+      }
+    });
+    const fallbackBuild = window.setTimeout(build3D, 6000);
+
     let refreshTimer = 0;
     const applyResize = () => {
       if (!renderer || !host) return;
@@ -524,10 +560,16 @@ export function AwakeningIntro() {
       document.removeEventListener('fullscreenchange', onResize);
       window.cancelAnimationFrame(raf);
       ctx.revert();
-      studioEnv.dispose();
-      humanoid.dispose();
-      particles.dispose();
-      neuralAndMarquee.dispose();
+      disposed = true;
+      stopPreload();
+      stopWaiting();
+      window.clearTimeout(fallbackBuild);
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleHandle);
+      window.clearTimeout(idleHandle);
+      world?.studioEnv.dispose();
+      world?.humanoid.dispose();
+      world?.particles.dispose();
+      world?.neuralAndMarquee.dispose();
       renderer?.dispose();
       if (renderer?.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
@@ -551,7 +593,7 @@ export function AwakeningIntro() {
         <div
           ref={darkBackdropRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 bg-[#05070B]"
+          className="pointer-events-none absolute inset-0 z-0 bg-[#05070B] will-change-transform after:absolute after:inset-x-0 after:top-full after:h-[40vh] after:bg-gradient-to-b after:from-[#05070B] after:to-transparent after:content-['']"
         />
         {/* Fine studio film grain */}
         <div
@@ -568,7 +610,7 @@ export function AwakeningIntro() {
           ref={codeLayerFarRef}
           aria-hidden="true"
           className={`pointer-events-none absolute right-0 left-[46%] -top-12 z-[4] mix-blend-screen hidden md:grid grid-cols-2 gap-6 p-8 font-mono text-[9px] leading-5 text-slate-400/20 transition-opacity duration-500 ${
-            activeBeat === 1 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
+            activeBeat === 1 && !exiting ? 'opacity-100' : 'opacity-0'
           }`}
         >
           {Array.from({ length: 2 }).map((_, colIdx) => (
@@ -585,7 +627,7 @@ export function AwakeningIntro() {
           ref={codeLayerNearRef}
           aria-hidden="true"
           className={`pointer-events-none absolute right-0 left-[50%] -top-16 z-[4] mix-blend-screen hidden md:grid grid-cols-2 gap-4 p-6 font-mono text-[10px] leading-5 text-slate-300/25 transition-opacity duration-500 ${
-            activeBeat === 1 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
+            activeBeat === 1 && !exiting ? 'opacity-100' : 'opacity-0'
           }`}
         >
           {Array.from({ length: 2 }).map((_, colIdx) => (
@@ -604,7 +646,7 @@ export function AwakeningIntro() {
           ref={weightCanvasRef}
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 z-[5] h-full w-full object-cover transition-opacity duration-500 ${
-            activeBeat === 2 && !inMarqueeScene ? 'opacity-100' : 'opacity-0'
+            activeBeat === 2 && !exiting ? 'opacity-100' : 'opacity-0'
           }`}
         />
 
@@ -646,15 +688,18 @@ export function AwakeningIntro() {
         />
 
         {/* Top minimal timeline hairline */}
-        <div className="pointer-events-none absolute top-0 inset-x-0 z-30 h-[2px] bg-white/10">
-          <div ref={progressBarRef} className="h-full w-full bg-cobalt origin-left" />
+        <div
+          style={{ opacity: introShown ? 1 : 0, transition: 'opacity 1s ease-out' }}
+          className="pointer-events-none absolute top-0 inset-x-0 z-30 h-[2px] bg-white/10"
+        >
+          <div ref={progressBarRef} className="h-full w-full scale-x-0 bg-cobalt origin-left" />
         </div>
 
         {/* Soft left-side editorial gradient so text owns the foreground while the 3D scene supports */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 z-[18] transition-opacity duration-500 bg-[linear-gradient(180deg,transparent_38%,rgba(5,7,11,0.90)_100%)] md:bg-[linear-gradient(90deg,rgba(5,7,11,0.92)_0%,rgba(5,7,11,0.72)_42%,rgba(5,7,11,0.18)_74%,transparent_100%)] ${
-            inMarqueeScene ? 'opacity-0' : 'opacity-100'
+            exiting ? 'opacity-0' : 'opacity-100'
           }`}
         />
 
@@ -662,11 +707,11 @@ export function AwakeningIntro() {
         <div
           ref={uiLayerRef}
           className={`pointer-events-none absolute inset-0 z-20 w-full h-full max-w-site mx-auto px-6 md:px-14 flex items-end pb-14 md:items-center md:pb-0 justify-start text-left transition-opacity duration-500 ease-expo will-change-transform ${
-            inMarqueeScene ? 'opacity-0' : 'opacity-100'
+            exiting ? 'opacity-0' : 'opacity-100'
           }`}
         >
           <div className="relative w-full max-w-[620px] min-h-[260px] md:min-h-[340px]">
-            {!inMarqueeScene && WALKTHROUGH_BEATS.map((beat, idx) => {
+            {!exiting && WALKTHROUGH_BEATS.map((beat, idx) => {
               const isActive = idx === activeBeat;
               const isPast = idx < activeBeat;
               return (
@@ -766,7 +811,7 @@ export function AwakeningIntro() {
           className="pointer-events-auto hidden sm:flex flex-col items-end gap-1 absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-[22] font-mono text-[10px]"
         >
           {WALKTHROUGH_BEATS.map((beat, idx) => {
-            const isActive = idx === activeBeat && !inMarqueeScene;
+            const isActive = idx === activeBeat && !exiting;
             return (
               <button
                 key={beat.id}
@@ -812,6 +857,7 @@ export function AwakeningIntro() {
           ref={skipRef}
           type="button"
           onClick={() => skipIntroRef.current()}
+          style={{ opacity: introShown ? undefined : 0, transition: 'opacity 1s ease-out' }}
           className="pointer-events-auto absolute bottom-6 right-6 md:bottom-8 md:right-10 z-[40] inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-medium tracking-wide text-slate-200 backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
         >
           Skip intro

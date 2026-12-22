@@ -51,7 +51,7 @@ export const GUIDE_COPY = {
 } as const;
 
 export const PILLARS_COPY = {
-  heading: 'Three things, done properly.',
+  heading: '3 key pillars for enterprise AI adoption',
   items: [
     {
       id: 'private-ai',

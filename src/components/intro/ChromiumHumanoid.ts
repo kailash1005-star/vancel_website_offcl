@@ -18,6 +18,26 @@ export interface ChromiumHumanoidRig {
  * and dark brushed-titanium PBR materials, and scrubs idle/run skeletal clips
  * with progressive disintegration fade.
  */
+const ROBOT_URL = '/models/xbot-chrome.glb';
+let robotBytes: Promise<ArrayBuffer> | null = null;
+
+/**
+ * Start downloading the robot model (about 2.9 MB) in the background, at low priority, so it
+ * never competes with the logo intro. Safe to call more than once.
+ */
+export function preloadRobotModel() {
+  if (!robotBytes) {
+    robotBytes = fetch(ROBOT_URL, { priority: 'low' } as RequestInit).then((r) => {
+      if (!r.ok) throw new Error(`robot model ${r.status}`);
+      return r.arrayBuffer();
+    });
+    robotBytes.catch(() => {
+      robotBytes = null;
+    });
+  }
+  return robotBytes;
+}
+
 export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig {
   const root = new THREE.Group();
   scene.add(root);
@@ -53,9 +73,10 @@ export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig 
   let runDuration = 1;
 
   const loader = new GLTFLoader();
-  loader.load(
-    '/models/xbot-chrome.glb',
-    (gltf) => {
+  let disposed = false;
+  const onLoad = (gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }) => {
+      if (disposed) return;
+      {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const size = new THREE.Vector3();
@@ -112,10 +133,12 @@ export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig 
         runAction = mixer.clipAction(runClip);
         runAction.play();
       }
-    },
-    undefined,
-    () => {}
-  );
+      }
+  };
+  // Use the bytes already fetched in the background; fall back to a normal load.
+  preloadRobotModel()
+    .then((buf) => loader.parse(buf, '/models/', onLoad, () => {}))
+    .catch(() => loader.load(ROBOT_URL, onLoad, undefined, () => {}));
 
   // Stride phase advances with time, at a pace set by how fast the visitor is scrolling, so the
   // legs never spin out on a fast flick and never freeze mid-stride when scrolling stops.
@@ -156,6 +179,7 @@ export function createChromiumHumanoid(scene: THREE.Scene): ChromiumHumanoidRig 
   };
 
   const dispose = () => {
+    disposed = true;
     mixer?.stopAllAction();
     geos.forEach((g) => g.dispose());
     mats.forEach((m) => m.dispose());

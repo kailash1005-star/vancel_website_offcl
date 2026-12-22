@@ -5,7 +5,6 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { HERO_COPY, TRUST_STRIP_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MagneticButton } from './MagneticButton';
-import Aurora from './reactbits/Aurora';
 import Particles from './reactbits/Particles';
 import { INTRO_BASE_SCREENS, INTRO_SCREENS } from './intro/timing';
 import ShinyText from './reactbits/ShinyText';
@@ -15,6 +14,9 @@ gsap.registerPlugin(ScrollTrigger);
 const INTRO_EXTRA = INTRO_SCREENS - INTRO_BASE_SCREENS;
 /** Screens of scroll the hero holds still after the intro before the cards start to tilt. */
 const HERO_REST = 0.9;
+
+const HERO_BACKDROPS = ['/assets/hero-data-layers.jpg', '/assets/hero-safety-prism.jpg'] as const;
+const BACKDROP_INTERVAL_MS = 7000;
 
 const SECTOR_IMAGES = [
   '/assets/sector-banking.jpg',
@@ -51,7 +53,7 @@ const DECK_BEHIND_CARDS = [
   },
   {
     index: '05',
-    title: 'Three things, done properly.',
+    title: '3 key pillars for enterprise AI adoption',
     bg: 'bg-[#283548] text-white border-white/25',
     zOffset: -280,
     xOffset: 144,
@@ -73,6 +75,16 @@ export function HeroSection() {
 
   const [activeSector, setActiveSector] = useState<number>(0);
   const reducedMotion = useReducedMotion();
+  const [activeBackdrop, setActiveBackdrop] = useState(0);
+
+  // The hero background images change on their own (paused for reduced motion and hidden tabs).
+  useEffect(() => {
+    if (reducedMotion) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) setActiveBackdrop((i) => (i + 1) % HERO_BACKDROPS.length);
+    }, BACKDROP_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [reducedMotion]);
 
   // Multi-layer pointer parallax
   useEffect(() => {
@@ -176,11 +188,12 @@ export function HeroSection() {
 
         // Crystallize Hero forward along the Z-axis out of the bright platinum space (8.35 -> 8.95)
         deckTl
+          // Rises in from below as the intro's studio curtain lifts (layered parallax hand-over).
           .fromTo(
             deckBundleRef.current,
-            { scale: 0.94, opacity: 0.85, y: 0 },
-            { scale: 1, opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
-            8.35
+            { scale: 0.92, opacity: 0.6, y: 140 },
+            { scale: 1, opacity: 1, y: 0, duration: 1.25, ease: 'power3.out' },
+            7.65
           )
           .set(sectionRef.current, { perspective: 1800, backgroundColor: '#05070B' }, 8.95)
           .set(deckBundleRef.current, { transformStyle: 'preserve-3d' }, 8.95)
@@ -458,26 +471,32 @@ export function HeroSection() {
             aria-hidden="true"
             className="pointer-events-none absolute -inset-8 z-10 bg-[linear-gradient(180deg,#05070B_0%,#0B1120_100%)] will-change-transform"
           >
-            {/* Dark editorial legibility gradient veil */}
-            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/70 via-transparent to-transparent" />
-          </div>
+            {/* Background carousel: two images cross-fade on their own every 7 s, each with a slow drift */}
+            {HERO_BACKDROPS.map((src, idx) => {
+              const isActive = idx === activeBackdrop;
+              return (
+                <div
+                  key={src}
+                  className={`absolute inset-0 transition-opacity duration-[1600ms] ease-in-out ${
+                    isActive ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    className={`h-full w-full object-cover object-center ${
+                      isActive && !reducedMotion ? 'animate-[heroDrift_9s_ease-out_forwards]' : ''
+                    }`}
+                  />
+                </div>
+              );
+            })}
 
-          {/* React Bits Aurora: slow cobalt ribbons rising from the top edge */}
-          {!reducedMotion && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[25]">
-              <Aurora
-                colorStops={['#1D4ED8', '#38BDF8', '#312E81']}
-                amplitude={1.1}
-                blend={0.55}
-                speed={0.5}
-                brightness={0.9}
-                glow={0.4}
-                opacity={0.85}
-                mouseInteraction={false}
-                dpr={1.5}
-              />
-            </div>
-          )}
+            {/* Dimming veil: keeps the headline and buttons crisp over the photography */}
+            <div className="absolute inset-0 z-20 bg-[#05070B]/62" />
+            <div className="absolute inset-0 z-20 bg-[radial-gradient(ellipse_60%_55%_at_50%_48%,rgba(5,7,11,0.55)_0%,transparent_75%)]" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#05070B]/85 via-transparent to-[#05070B]/50" />
+          </div>
 
           {/* LAYER 2: Foreground Editorial Typography & Actions */}
           <div
@@ -485,7 +504,7 @@ export function HeroSection() {
             className="relative z-30 max-w-site mx-auto w-full px-6 md:px-14 will-change-transform"
           >
             <div className="mx-auto flex max-w-[920px] flex-col items-center text-center">
-              <h1 className="font-display text-balance font-semibold tracking-[-0.035em] text-white text-[clamp(2.4rem,5.2vw,4.5rem)] leading-[1.05]">
+              <h1 className="font-display text-balance font-semibold tracking-[-0.035em] text-white text-[clamp(2.1rem,4.4vw,3.85rem)] leading-[1.06]">
                 {HERO_COPY.h1.split(' ').map((word, i, all) => {
                   const accent = i >= all.length - 2; // "your data."
                   return (

@@ -6,12 +6,7 @@ import { TeamSection } from '@/components/TeamSection';
 /* /team: the team as its own page (ID cards on lanyards, values, careers hook). */
 export function TeamPage() {
   useEffect(() => {
-    const previous = document.title;
-    document.title = 'Our team | Vancel';
     window.scrollTo(0, 0);
-    return () => {
-      document.title = previous;
-    };
   }, []);
 
   return (

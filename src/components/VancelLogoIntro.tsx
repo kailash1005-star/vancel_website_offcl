@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PatternWaves from './PatternWaves';
 import { LogoMark3D, MARK_LOCK } from './intro/LogoMark3D';
 import { Wordmark } from './intro/Wordmark';
-import { playOnIntroClock } from './intro/clock';
+import { playOnIntroClock, whenIntroClockStarted } from './intro/clock';
 
 /**
  * Brand opening on the interactive PatternWaves silk backdrop:
@@ -23,6 +23,16 @@ export function VancelLogoIntro() {
   const slotRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
+  // The very first frames are plain black; the scene fades in once frames run smoothly
+  // (the moment the intro clock starts), so nothing half-drawn or stuttering is ever shown.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (reducedMotion) {
+      setShown(true);
+      return;
+    }
+    return whenIntroClockStarted(() => setShown(true));
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion || !rootRef.current) return;
@@ -129,7 +139,9 @@ export function VancelLogoIntro() {
   return (
     <div
       ref={rootRef}
-      className="relative w-full h-full bg-[#06070A] flex flex-col items-center justify-center px-6 select-none overflow-hidden"
+      className={`relative w-full h-full bg-[#06070A] flex flex-col items-center justify-center px-6 select-none overflow-hidden transition-opacity duration-[1000ms] ease-out ${
+        shown ? 'opacity-100' : 'opacity-0'
+      }`}
       aria-label="Vancel — Governed by frontier design"
     >
       {/* React Bits PatternWaves interactive silk background */}

@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
 import App from './App.tsx';
 import { normalizePath, requestHomeLanding, routableUrl } from './lib/router';
+import { applySeo } from './lib/seo';
 
 // Each extra page is its own chunk, so the homepage bundle is unchanged. Links are handled
 // client-side (no reload), and a page's chunk is fetched as soon as its link is hovered.
@@ -30,6 +31,18 @@ function scrollToHash(hash: string) {
     window.dispatchEvent(new CustomEvent('vancel:scroll-to', { detail }));
     if (!detail.handled) window.scrollTo(0, top);
   }, 350);
+}
+
+/** Pages switch without a reload, so tell Google Tag Manager about each new page view. */
+function trackPageView() {
+  const w = window as unknown as { dataLayer?: unknown[] };
+  w.dataLayer = w.dataLayer || [];
+  w.dataLayer.push({
+    event: 'virtual_page_view',
+    page_path: window.location.pathname + window.location.search + window.location.hash,
+    page_location: window.location.href,
+    page_title: document.title,
+  });
 }
 
 export function Root() {
@@ -76,6 +89,19 @@ export function Root() {
       window.clearTimeout(idle);
     };
   }, []);
+
+  // Skip the first render: GTM records the initial page load itself. Wait a beat so the new
+  // page has set its document.title.
+  const firstView = useRef(true);
+  useEffect(() => {
+    applySeo(path);
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+    const t = window.setTimeout(trackPageView, 300);
+    return () => window.clearTimeout(t);
+  }, [path]);
 
   const Page = PAGES[path];
   return (

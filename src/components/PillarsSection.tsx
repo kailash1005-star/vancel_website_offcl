@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { ArrowRight, Check, Server, Database, ShieldCheck } from 'lucide-react';
 import { PILLARS_COPY } from '../content/homepage';
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const PILLAR_ICONS = [Server, Database, ShieldCheck];
 const PILLAR_IMAGES = [
@@ -18,15 +24,41 @@ export function PillarsSection() {
   const current = active === null ? null : PILLARS_COPY.items[active];
   const ActiveIcon = active === null ? Server : (PILLAR_ICONS[active] ?? Server);
   const open = active !== null;
+  const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+
+  // Heading reveal: letters flip up out of a mask, word by word, with a soft blur that clears.
+  useLayoutEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>('.pillars-heading').forEach((el) => {
+        const split = SplitText.create(el, { type: 'words,chars', mask: 'words' });
+        gsap.from(split.chars, {
+          yPercent: 115,
+          rotateX: -75,
+          opacity: 0,
+          filter: 'blur(8px)',
+          transformPerspective: 600,
+          transformOrigin: '50% 100%',
+          duration: 1.1,
+          ease: 'expo.out',
+          stagger: { each: 0.022, from: 'start' },
+          scrollTrigger: { trigger: el, start: 'top 82%', once: true },
+        });
+      });
+    }, sectionRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
 
   return (
     <section
       id="pillars"
+      ref={sectionRef}
       className="bg-[linear-gradient(180deg,#F1F5F9_0%,#E2E8F0_100%)] text-[#0F172A] border-y border-slate-300/80 relative overflow-hidden"
     >
       {/* Desktop: glass pyramid is the navigation; its content opens in a panel beside it */}
       <div className="hidden lg:block max-w-site mx-auto px-10 py-28">
-        <h2 className="font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08] mb-14 text-center">
+        <h2 className="pillars-heading font-display font-semibold tracking-[-0.035em] text-[#0F172A] text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.08] mb-14 text-center">
           {PILLARS_COPY.heading}
         </h2>
 
@@ -214,7 +246,7 @@ export function PillarsSection() {
 
       {/* Mobile / tablet: stacked cards */}
       <div className="lg:hidden py-20 px-6 max-w-site mx-auto">
-        <h2 className="font-display font-semibold tracking-[-0.03em] text-[#0F172A] text-[clamp(2rem,4vw,3rem)] leading-[1.08] mb-10">
+        <h2 className="pillars-heading font-display font-semibold tracking-[-0.03em] text-[#0F172A] text-[clamp(2rem,4vw,3rem)] leading-[1.08] mb-10">
           {PILLARS_COPY.heading}
         </h2>
 

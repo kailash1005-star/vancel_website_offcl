@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { CTA, PLATFORM_SEO_TITLE, PRIMARY_CTA } from '@/content/platform';
+import { CTA, PRIMARY_CTA } from '@/content/platform';
 import { HeroChapter } from './chapters/HeroChapter';
 import { WorkflowsChapter } from './chapters/WorkflowsChapter';
 import { DataChapter } from './chapters/DataChapter';
@@ -18,14 +17,6 @@ import './platform.css';
  * smoothing, and two smoothers stacked would feel sluggish.
  */
 export function PlatformPage() {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = PLATFORM_SEO_TITLE;
-    return () => {
-      document.title = previous;
-    };
-  }, []);
-
   return (
     <div className="pf-page bg-[#F6F6F3] text-ink">
       <Navbar variant="page" />

@@ -40,12 +40,7 @@ export function PortfolioPage() {
   const [focus, setFocus] = useState<PortfolioProject | null>(null);
 
   useEffect(() => {
-    const previous = document.title;
-    document.title = 'Portfolio | Vancel';
     window.scrollTo(0, 0);
-    return () => {
-      document.title = previous;
-    };
   }, []);
 
   // Place the cards on the arc and blend the background colours for a (fractional) position.

@@ -13,16 +13,15 @@ const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY as string | undefined;
 const ENDPOINT = 'https://api.web3forms.com/submit';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
-type Fields = { name: string; email: string; company: string; role: string; interest: string; message: string };
+type Fields = { company: string; email: string; role: string; interest: string; message: string };
 type Errors = Partial<Record<keyof Fields | 'consent', string>>;
 
-const EMPTY: Fields = { name: '', email: '', company: '', role: '', interest: '', message: '' };
+const EMPTY: Fields = { company: '', email: '', role: '', interest: '', message: '' };
 
 function validate(f: Fields, consent: boolean): Errors {
   const e: Errors = {};
-  if (f.name.trim().length < 2) e.name = 'Please tell us your name.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Please enter a valid work email.';
   if (f.company.trim().length < 2) e.company = 'Which organisation are you with?';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Please enter a valid work email.';
   if (f.message.trim().length < 10) e.message = 'A sentence or two helps us prepare.';
   if (!consent) e.consent = 'Please confirm so we can reply.';
   return e;
@@ -40,12 +39,7 @@ export function ContactPage() {
   const [status, setStatus] = useState<Status>('idle');
 
   useEffect(() => {
-    const previous = document.title;
-    document.title = 'Contact | Vancel';
     window.scrollTo(0, 0);
-    return () => {
-      document.title = previous;
-    };
   }, []);
 
   useLayoutEffect(() => {
@@ -92,11 +86,10 @@ export function ContactPage() {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           access_key: ACCESS_KEY,
-          subject: `New Vancel enquiry from ${fields.name.trim()}`,
+          subject: `New Vancel enquiry from ${fields.company.trim()}`,
           from_name: 'Vancel website',
-          name: fields.name.trim(),
-          email: fields.email.trim(),
           company: fields.company.trim(),
+          email: fields.email.trim(),
           role: fields.role.trim() || '—',
           interest: fields.interest || 'Not specified',
           message: fields.message.trim(),
@@ -175,11 +168,10 @@ export function ContactPage() {
                 <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field id="ct-name" label="Name" value={fields.name} onChange={set('name')} error={errors.name} autoComplete="name" />
-                  <Field id="ct-email" label="Work email" type="email" value={fields.email} onChange={set('email')} error={errors.email} autoComplete="email" />
                   <Field id="ct-company" label="Company" value={fields.company} onChange={set('company')} error={errors.company} autoComplete="organization" />
-                  <Field id="ct-role" label="Role" optional value={fields.role} onChange={set('role')} autoComplete="organization-title" />
+                  <Field id="ct-email" label="Work email" type="email" value={fields.email} onChange={set('email')} error={errors.email} autoComplete="email" />
                 </div>
+                <Field id="ct-role" label="Role" optional value={fields.role} onChange={set('role')} autoComplete="organization-title" />
 
                 <fieldset>
                   <legend className="mb-2.5 text-sm font-medium text-slate-200">What do you need?</legend>

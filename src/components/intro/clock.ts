@@ -16,6 +16,15 @@ const SMOOTH_DT = 0.05;
 const MAX_WAIT = 2.2;
 
 const timelines = new Set<Timeline>();
+const startListeners = new Set<() => void>();
+const doneListeners = new Set<() => void>();
+let finished = false;
+
+const flush = (set: Set<() => void>) => {
+  const list = [...set];
+  set.clear();
+  list.forEach((cb) => cb());
+};
 let raf = 0;
 let last = 0;
 let started = false;
@@ -28,7 +37,10 @@ function frame(now: number) {
   if (!started) {
     waited += dt;
     smooth = dt > 0 && dt < SMOOTH_DT ? smooth + 1 : 0;
-    if (smooth >= SMOOTH_FRAMES || waited > MAX_WAIT) started = true;
+    if (smooth >= SMOOTH_FRAMES || waited > MAX_WAIT) {
+      started = true;
+      flush(startListeners);
+    }
   }
   if (started) {
     const step = Math.min(dt, MAX_STEP);
@@ -36,6 +48,10 @@ function frame(now: number) {
   }
   const busy = !started || [...timelines].some((tl) => tl.time() < tl.duration());
   raf = busy && timelines.size ? requestAnimationFrame(frame) : 0;
+  if (started && !busy && timelines.size && !finished) {
+    finished = true;
+    flush(doneListeners);
+  }
   if (!raf) last = 0;
 }
 
@@ -52,4 +68,24 @@ export function playOnIntroClock(tl: Timeline) {
       last = 0;
     }
   };
+}
+
+/** Run `cb` once the brand intro has started playing (immediately if it already has). */
+export function whenIntroClockStarted(cb: () => void) {
+  if (started) {
+    cb();
+    return () => {};
+  }
+  startListeners.add(cb);
+  return () => startListeners.delete(cb);
+}
+
+/** Run `cb` once the brand intro has played to its end (immediately if it already has). */
+export function whenIntroClockDone(cb: () => void) {
+  if (finished) {
+    cb();
+    return () => {};
+  }
+  doneListeners.add(cb);
+  return () => doneListeners.delete(cb);
 }

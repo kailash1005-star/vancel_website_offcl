@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { FOCUS, FEATURED, RESEARCH_CTA, RESEARCH_HERO, RESEARCH_SEO_TITLE } from '@/content/research';
+import { FOCUS, FEATURED, RESEARCH_CTA, RESEARCH_HERO } from '@/content/research';
 import { OpeningChapter } from './OpeningChapter';
 import { PaperChapter } from './PaperChapter';
 import { FocusChapter } from './FocusChapter';
@@ -25,14 +24,6 @@ const CHAPTERS = [
 ];
 
 export function ResearchPage() {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = RESEARCH_SEO_TITLE;
-    return () => {
-      document.title = previous;
-    };
-  }, []);
-
   return (
     <div className="pf-page bg-[#F6F6F3] text-ink">
       <Navbar variant="page" />
