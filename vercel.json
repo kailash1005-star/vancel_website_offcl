@@ -6,6 +6,7 @@
     { "source": "/portfolio/", "destination": "/", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/favicon.ico", "destination": "/favicon.jpg" },
     { "source": "/services", "destination": "/services/index.html" },
     { "source": "/research", "destination": "/research/index.html" },
     { "source": "/team", "destination": "/team/index.html" },
