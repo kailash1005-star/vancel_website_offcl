@@ -115,6 +115,15 @@
   overflow: hidden;
 }
 
+/* Touch screens only: a bigger, invisible tap area around small controls (looks the same) */
+@media (pointer: coarse) {
+  .touch-target::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
 /* Reduced motion overrides */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -893,7 +893,7 @@ export function AwakeningIntro() {
           type="button"
           onClick={() => skipIntroRef.current()}
           style={{ opacity: introShown ? undefined : 0, transition: 'opacity 1s ease-out' }}
-          className="pointer-events-auto absolute bottom-6 right-6 md:bottom-8 md:right-10 z-[40] inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-medium tracking-wide text-slate-200 backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
+          className="touch-target pointer-events-auto absolute bottom-6 right-6 md:bottom-8 md:right-10 z-[40] inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-medium tracking-wide text-slate-200 backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
         >
           Skip intro
           <span aria-hidden="true">→</span>

@@ -452,6 +452,7 @@ export function HeroSection() {
                         <div
                           key={ind}
                           onMouseEnter={() => setActiveSector(i)}
+                          onClick={() => setActiveSector(i)}
                           className={`group relative rounded-2xl overflow-hidden border border-slate-300/80 bg-[#0F172A] transition-all duration-700 ease-expo cursor-pointer ${
                             isExpanded ? 'flex-[2.2]' : 'flex-[0.85]'
                           }`}

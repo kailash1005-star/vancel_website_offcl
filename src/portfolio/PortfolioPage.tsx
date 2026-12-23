@@ -33,6 +33,7 @@ export function PortfolioPage() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const glowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const openTimer = useRef(0);
   const reducedMotion = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -84,7 +85,8 @@ export function PortfolioPage() {
           end: `+=${(N - 1) * 70}%`,
           pin: true,
           scrub: 0.9,
-          snap: { snapTo: 1 / (N - 1), duration: { min: 0.3, max: 0.8 }, ease: 'power2.inOut', delay: 0.08 },
+          // On touch, wait for a flick's glide to die out before snapping, so the two don't fight.
+          snap: { snapTo: 1 / (N - 1), duration: { min: 0.3, max: 0.8 }, ease: 'power2.inOut', delay: ScrollTrigger.isTouch === 1 ? 0.25 : 0.08 },
         },
       });
 
@@ -115,17 +117,22 @@ export function PortfolioPage() {
   };
 
   // Close on Escape, and as soon as the visitor scrolls on (the wheel keeps turning underneath).
+  // On touch, a swipe on the panel itself is reading (it scrolls the panel), not leaving.
   useEffect(() => {
     if (!focus) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeFocus();
     const onScroll = () => closeFocus();
+    const onTouchMove = (e: TouchEvent) => {
+      if (dialogRef.current?.contains(e.target as Node)) return;
+      closeFocus();
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('wheel', onScroll, { passive: true });
-    window.addEventListener('touchmove', onScroll, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('wheel', onScroll);
-      window.removeEventListener('touchmove', onScroll);
+      window.removeEventListener('touchmove', onTouchMove);
     };
   }, [focus]);
 
@@ -216,7 +223,7 @@ export function PortfolioPage() {
           {/* Project overview: hovered card expands on the left, overview on the right, the rest blurs */}
           <div
             aria-hidden={!focus}
-            className={`absolute inset-0 z-30 flex items-center justify-center px-6 pt-24 pb-10 transition-[opacity,backdrop-filter] duration-500 ease-out ${
+            className={`absolute inset-0 z-30 flex justify-center overflow-y-auto overscroll-contain px-6 pt-24 pb-10 transition-[opacity,backdrop-filter] duration-500 ease-out ${
               focus ? 'pointer-events-auto opacity-100 backdrop-blur-xl' : 'pointer-events-none opacity-0 backdrop-blur-0'
             } bg-[#05070B]/55`}
             onClick={(e) => e.target === e.currentTarget && closeFocus()}
@@ -224,11 +231,12 @@ export function PortfolioPage() {
             {focus && (
               <div
                 key={focus.id}
+                ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label={focus.title}
                 onPointerLeave={(e) => e.pointerType === 'mouse' && closeFocus()}
-                className="grid w-full max-w-[1080px] items-center gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14"
+                className="my-auto grid w-full max-w-[1080px] items-center gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14"
               >
                 {/* Expanded card */}
                 <div className="pf-pop-card relative mx-auto aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-[32px] border border-white/15 shadow-[0_50px_120px_-30px_rgba(0,0,0,0.8)]">
@@ -275,7 +283,7 @@ export function PortfolioPage() {
                     >
                       Discuss a similar project <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </a>
-                    <button type="button" onClick={closeFocus} className="text-sm font-medium text-white/70 hover:text-white">
+                    <button type="button" onClick={closeFocus} className="touch-target relative text-sm font-medium text-white/70 hover:text-white">
                       Close
                     </button>
                   </div>

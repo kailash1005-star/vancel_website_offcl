@@ -68,6 +68,11 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
     };
     let lastY = window.scrollY;
     let travel = 0; // distance scrolled in the current direction
+    // A thumb wobbles a lot more than a mouse wheel ticks: on touch screens, wait for a longer,
+    // deliberate swipe before hiding or showing the bar so it doesn't flicker while reading.
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const hideAfter = coarse ? 48 : 12;
+    const showAfter = coarse ? 40 : 8;
     const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastY;
@@ -84,8 +89,8 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
       if (Math.abs(dy) > 600) return;
       // Reset the tally when direction flips, then act after a small, deliberate movement.
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
-      if (travel > 12 && y > graceUntil) setHiddenByScroll(true);
-      else if (travel < -8) setHiddenByScroll(false);
+      if (travel > hideAfter && y > graceUntil) setHiddenByScroll(true);
+      else if (travel < -showAfter) setHiddenByScroll(false);
     };
     // When the homepage intro hands over to the hero, show the bar with the hero and keep it
     // there for a while before scroll-down hiding resumes.
@@ -219,7 +224,7 @@ export function Navbar({ variant = 'deck' }: NavbarProps) {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2 text-white hover:border-white/30 hover:bg-white/10 transition-colors"
+              className="touch-target relative lg:hidden inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2 text-white hover:border-white/30 hover:bg-white/10 transition-colors"
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}

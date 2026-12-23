@@ -317,7 +317,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                   /* Phones and tablets: the same ID-card art as light 2D cards that sway on their
                      straps and flip on tap (no 3D engine, so it stays smooth on any device). */
                   <ul
-                    className={`mx-auto mt-8 flex max-w-[1100px] snap-x snap-mandatory gap-5 overflow-x-auto pb-6 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:gap-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden ${
+                    className={`mx-auto mt-8 flex max-w-[1100px] snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain pb-6 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:gap-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden ${
                       count === 1 ? 'justify-center sm:grid-cols-1' : count === 2 ? 'px-[max(1.5rem,calc(50%-130px))] sm:grid-cols-2' : 'px-[max(1.5rem,calc(50%-130px))] sm:grid-cols-3'
                     }`}
                   >

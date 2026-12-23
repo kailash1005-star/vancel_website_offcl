@@ -53,6 +53,8 @@ export function MagneticButton({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      // Touch has no cursor to follow: a tap would only make the button jump.
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       const rect = wrap.getBoundingClientRect();
       const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
       const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
