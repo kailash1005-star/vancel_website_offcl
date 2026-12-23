@@ -112,7 +112,7 @@ export function createNeuralAndMarqueeScene(
   const PX_PER_UNIT = CANVAS_W / PLANE_W;
   const PHRASE = 'OWN YOUR INTELLIGENCE   \u2022   PRIVATE AI   \u2022   DAY-ONE SAFETY   ';
   const LEAD = 'OWN YOUR INTELLIGENCE';
-  const FONT = '800 196px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  const FONT = '800 196px Figtree, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   // Visible slice of the banner (canvas px), refreshed from the camera every frame.
   let visLeft = 584;
   let visRight = 1464;

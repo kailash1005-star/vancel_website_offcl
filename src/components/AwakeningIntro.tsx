@@ -491,14 +491,14 @@ export function AwakeningIntro() {
           wCtx.fillRect(0, 0, targetW, targetH);
           const tick = t * 0.008 + u * 48;
           const layerNum = Math.max(1, 64 - (Math.floor(tick * 2.4) % 64));
-          wCtx.font = '600 14px monospace';
+          wCtx.font = '600 14px Figtree, system-ui, sans-serif';
           wCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
           wCtx.fillText(
             `LLM_WEIGHTS // FP16_TENSOR_MATRIX   LAYER_${String(layerNum).padStart(2, '0')} -> 01   PARAMS: 70.6B   ON_PREM`,
             48,
             46
           );
-          wCtx.font = '14px monospace';
+          wCtx.font = '14px Figtree, system-ui, sans-serif';
           const cols = Math.ceil((targetW - 48) / 134);
           const rows = Math.ceil((targetH - 88) / 35);
           for (let r = 0; r < rows; r++) {
@@ -621,7 +621,7 @@ export function AwakeningIntro() {
     <section
       ref={sectionRef}
       aria-label="Vancel 3D space walkthrough"
-      className="intro-fonts pointer-events-none absolute top-0 inset-x-0 z-40 h-[100dvh] w-full bg-transparent text-white overflow-hidden select-none"
+      className="pointer-events-none absolute top-0 inset-x-0 z-40 h-[100dvh] w-full bg-transparent text-white overflow-hidden select-none"
     >
       <div
         ref={frameRef}

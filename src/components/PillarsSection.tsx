@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
@@ -26,6 +26,52 @@ export function PillarsSection() {
   const open = active !== null;
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
+
+  /*
+   * Desktop hover, made calm:
+   * - A pillar opens only when the mouse really moves over it, never because the page scrolled
+   *   under a resting cursor (browsers report that as a hover too).
+   * - It opens after a short dwell and closes only after the pointer has really left the pyramid
+   *   and the panel for a moment. Opening reshapes the layout under the cursor, so closing at once
+   *   would reopen it again and again.
+   */
+  const openTimer = useRef(0);
+  const closeTimer = useRef(0);
+  const lastScrollAt = useRef(0);
+  const lastPointer = useRef({ x: -1, y: -1 });
+  useEffect(() => {
+    const onScroll = () => {
+      lastScrollAt.current = performance.now();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(openTimer.current);
+      window.clearTimeout(closeTimer.current);
+    };
+  }, []);
+  const hoverPillar = (idx: number, e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return; // touch and pen use tap (onClick)
+    const { clientX: x, clientY: y } = e;
+    const moved = (e.movementX !== 0 || e.movementY !== 0) && (x !== lastPointer.current.x || y !== lastPointer.current.y);
+    lastPointer.current = { x, y };
+    // A "move" with no movement, or right after a scroll, is the page moving, not the visitor.
+    if (!moved || performance.now() - lastScrollAt.current < 250) return;
+    window.clearTimeout(closeTimer.current);
+    if (idx === active) {
+      window.clearTimeout(openTimer.current);
+      return;
+    }
+    window.clearTimeout(openTimer.current);
+    openTimer.current = window.setTimeout(() => setActive(idx), 120);
+  };
+  const keepOpen = () => window.clearTimeout(closeTimer.current);
+  const leaveGroup = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    window.clearTimeout(openTimer.current);
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setActive(null), 300);
+  };
 
   // Heading reveal: letters flip up out of a mask, word by word, with a soft blur that clears.
   useLayoutEffect(() => {
@@ -62,9 +108,12 @@ export function PillarsSection() {
           {PILLARS_COPY.heading}
         </h2>
 
+        {/* min-h keeps the group's height steady while a pillar is open, so the page below and the
+            hover area don't jump; it matches the closed pyramid's own height. */}
         <div
-          className="mx-auto flex w-fit items-center"
-          onMouseLeave={() => setActive(null)}
+          className="mx-auto flex min-h-[589px] w-fit items-center"
+          onPointerEnter={keepOpen}
+          onPointerLeave={leaveGroup}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActive(null);
           }}
@@ -116,7 +165,8 @@ export function PillarsSection() {
                       role="tab"
                       aria-selected={isActive}
                       aria-controls="pillar-panel"
-                      onMouseEnter={() => setActive(idx)}
+                      onPointerMove={(e) => hoverPillar(idx, e)}
+                      onPointerLeave={() => window.clearTimeout(openTimer.current)}
                       onFocus={() => setActive(idx)}
                       onClick={() => setActive(idx)}
                       style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }}

@@ -220,7 +220,7 @@ export function VancelLogoIntro() {
       >
         <div
           ref={bgTickerRef}
-          style={{ fontFamily: "'Michroma', 'Space Grotesk', system-ui, sans-serif" }}
+          style={{ fontFamily: "Figtree, system-ui, sans-serif" }}
           className="flex w-max whitespace-nowrap text-[clamp(4.5rem,14vw,12rem)] tracking-[0.14em] text-white uppercase will-change-transform"
         >
           <span className="pr-16">OWN YOUR INTELLIGENCE &nbsp;•&nbsp;</span>

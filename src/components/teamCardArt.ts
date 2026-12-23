@@ -5,7 +5,7 @@ const W = 1024;
 const H = 1440; // matches the portrait card ratio (1.6 : 2.25)
 const NAVY = '#0B1220';
 const COBALT = '#2563EB';
-const FONT = "Figtree, 'Plus Jakarta Sans', system-ui, sans-serif";
+const FONT = "Figtree, system-ui, sans-serif";
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {

@@ -21,23 +21,12 @@
 }
 
 @layer base {
-  /* Site-wide typeface: Figtree only. The intro + 3D walkthrough opt out via .intro-fonts. */
+  /* Site-wide typeface: Figtree only, the intro and 3D walkthrough included. */
   :root {
     --font-sans: 'Figtree', system-ui, sans-serif;
     --font-display: 'Figtree', system-ui, sans-serif;
     --font-serif: 'Figtree', system-ui, sans-serif;
     --font-mono: 'Figtree', system-ui, sans-serif;
-  }
-
-  .intro-fonts {
-    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-display: 'Space Grotesk', 'Archivo', system-ui, sans-serif;
-    --font-serif: 'Instrument Serif', Georgia, serif;
-    --font-mono: 'JetBrains Mono', monospace;
-    font-family: var(--font-sans);
-  }
-  .intro-fonts h1, .intro-fonts h2, .intro-fonts h3, .intro-fonts h4 {
-    font-family: 'Archivo', system-ui, sans-serif;
   }
 
   html {
