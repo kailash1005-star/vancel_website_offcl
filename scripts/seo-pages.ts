@@ -16,6 +16,7 @@ import {
 import { COMPARE, CTA, DATA, HERO, ONPREM, SAFETY, WORKFLOWS } from '../src/content/platform';
 import { FEATURED, FOCUS, RESEARCH_CTA, RESEARCH_HERO, isPlaceholder } from '../src/content/research';
 import { PORTFOLIO_COPY, PORTFOLIO_PROJECTS } from '../src/content/portfolio';
+// (Portfolio is hidden for now: its page below is built but not published. Add it back to PAGES to restore.)
 import { CONTACT_COPY } from '../src/content/contact';
 import { PAGE_SEO, SHARE_IMAGE, SITE_URL } from '../src/content/seo';
 
@@ -39,10 +40,9 @@ const url = (path: string) => SITE_URL + (path === '/' ? '/' : path);
 
 const NAV = [
   ['/', 'Home'],
-  ['/platform', 'Platform'],
+  ['/services', 'Services'],
   ['/research', 'Research'],
-  ['/portfolio', 'Portfolio'],
-  ['/team', 'Team'],
+  ['/#team', 'Team'],
   ['/contact', 'Contact'],
 ] as const;
 const nav = `<nav aria-label="Site">${NAV.map(([href, label]) => `<a href="${href}">${label}</a>`).join(' ')}</nav>`;
@@ -131,10 +131,11 @@ const home: PrerenderPage = {
   jsonLd: [organization, website, webPage('/'), ...services],
 };
 
-const platform: PrerenderPage = {
-  path: '/platform',
-  ...PAGE_SEO['/platform'],
+const services_page: PrerenderPage = {
+  path: '/services',
+  ...PAGE_SEO['/services'],
   html: [
+    `<p><strong>${esc(HERO.tagline)}</strong></p>`,
     h(1, HERO.heading),
     p(HERO.body),
     h(2, WORKFLOWS.heading),
@@ -157,7 +158,21 @@ const platform: PrerenderPage = {
     p(CTA.body),
     `<p><a href="/contact">Request a private AI assessment</a></p>`,
   ].join(''),
-  jsonLd: [webPage('/platform'), breadcrumb('/platform', 'Platform'), ...services],
+  jsonLd: [
+    webPage('/services'),
+    breadcrumb('/services', 'Services'),
+    {
+      '@type': 'Service',
+      name: `Vancel ${HERO.tagline}`,
+      alternateName: HERO.tagline,
+      serviceType: 'Private enterprise AI',
+      description: `${HERO.heading} ${HERO.body}`,
+      provider: { '@id': ORG_ID },
+      url: url('/services'),
+      areaServed: 'Worldwide',
+    },
+    ...services,
+  ],
 };
 
 const research: PrerenderPage = {
@@ -240,7 +255,8 @@ const contact: PrerenderPage = {
   jsonLd: [webPage('/contact', 'ContactPage'), breadcrumb('/contact', 'Contact')],
 };
 
-export const PAGES: PrerenderPage[] = [home, platform, research, portfolio, team, contact].map((pg) => ({
+void portfolio; // hidden for now
+export const PAGES: PrerenderPage[] = [home, services_page, research, team, contact].map((pg) => ({
   ...pg,
   html: `${nav}<main>${pg.html}</main>`,
 }));

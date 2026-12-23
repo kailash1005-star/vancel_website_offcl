@@ -1,12 +1,15 @@
-export const NAV_LINKS = [
+/** Menu items. An empty href shows the label without a link. */
+export const NAV_LINKS: ReadonlyArray<{ label: string; href: string }> = [
   { label: 'Home', href: '#home' },
-  { label: 'Platform', href: '/platform' },
-  // No dedicated page yet: shown in the nav, but not a link.
-  { label: 'What we do', href: '' },
+  { label: 'Services', href: '/services' },
   { label: 'Research', href: '/research' },
-  { label: 'Portfolio', href: '/portfolio' },
+  // The team lives on the homepage: this jumps straight to it (skipping the intro).
+  { label: 'Team', href: '#team' },
+  // Portfolio is hidden while it is being finished. To bring it back, restore this line and
+  // see HIDDEN_ROUTES in src/lib/router.ts.
+  // { label: 'Portfolio', href: '/portfolio' },
   { label: 'Contact', href: '/contact' },
-] as const;
+];
 
 export const PRIMARY_CTA = 'Request a private AI assessment';
 

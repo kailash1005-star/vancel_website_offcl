@@ -96,7 +96,7 @@ export function HeroChapter() {
   });
 
   return (
-    <Stage ref={ref} id="top" label="Platform overview" len="300vh" w={980} h={600} example head={<Head {...HERO} as="h1" size="lg" />}>
+    <Stage ref={ref} id="top" label="Services overview" len="300vh" w={980} h={600} example head={<Head {...HERO} as="h1" size="lg" />}>
       {/* Laptop */}
       <div className="absolute left-[40px] top-0 w-[900px]" style={{ perspective: 2400 }}>
         <div data-lid className="relative origin-bottom rounded-t-[22px] bg-[#0d0f14] p-[10px] pb-[12px] shadow-[0_40px_80px_-40px_rgba(9,11,16,0.55)] will-change-transform">

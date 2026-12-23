@@ -1,5 +1,5 @@
 import { NAV_LINKS } from '../content/homepage';
-import { navHref } from '../lib/nav';
+import { jumpToSection, navHref } from '../lib/nav';
 
 export function Footer() {
   return (
@@ -20,8 +20,13 @@ export function Footer() {
               key={item.label}
               href={navHref(item.href)}
               onClick={(e) => {
-                // On the homepage, Home lands on the hero (skipping the intro), like the navbar.
-                if (item.href !== '#home' || window.location.pathname !== '/') return;
+                // On the homepage, Home lands on the hero (skipping the intro), like the navbar,
+                // and section links (Team) jump straight to their section.
+                if (!item.href.startsWith('#') || window.location.pathname !== '/') return;
+                if (item.href !== '#home') {
+                  if (jumpToSection(item.href)) e.preventDefault();
+                  return;
+                }
                 e.preventDefault();
                 window.dispatchEvent(new CustomEvent('vancel:go-home', { detail: { handled: false } }));
               }}

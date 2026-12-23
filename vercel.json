@@ -1,8 +1,13 @@
 {
+  "redirects": [
+    { "source": "/platform", "destination": "/services", "permanent": true },
+    { "source": "/platform/", "destination": "/services", "permanent": true },
+    { "source": "/portfolio", "destination": "/", "permanent": false },
+    { "source": "/portfolio/", "destination": "/", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/platform", "destination": "/platform/index.html" },
+    { "source": "/services", "destination": "/services/index.html" },
     { "source": "/research", "destination": "/research/index.html" },
-    { "source": "/portfolio", "destination": "/portfolio/index.html" },
     { "source": "/team", "destination": "/team/index.html" },
     { "source": "/contact", "destination": "/contact/index.html" },
     { "source": "/((?!assets/|models/|.*\\..*).*)", "destination": "/index.html" }

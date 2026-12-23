@@ -15,6 +15,39 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 
 type CardArt = { front: string; back: string; strap: string };
 
+/*
+ * The card artwork is drawn once per visit and kept here, so the section can show it (and start
+ * the 3D cards) straight away whenever it mounts: after a page switch, or a jump from the "Team"
+ * link, nothing has to be redrawn. warmTeamCards() starts this early, in idle time.
+ */
+const artCache: CardArt[] = [];
+const artListeners = new Set<() => void>();
+let artRun: Promise<void> | null = null;
+function buildAllArt() {
+  if (!artRun) {
+    artRun = (async () => {
+      while (artCache.length < TEAM_COPY.members.length) {
+        artCache.push(await buildCardArt(TEAM_COPY.members[artCache.length]));
+        artListeners.forEach((cb) => cb());
+      }
+    })().catch(() => {
+      artRun = null; // try again next time
+    });
+  }
+  return artRun;
+}
+const onIdle = (cb: () => void) => {
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 2000 });
+  else setTimeout(cb, 200);
+};
+/** Fetch the 3D card code (large screens) and draw the card artwork in idle time, ahead of need. */
+export function warmTeamCards() {
+  onIdle(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) import('./reactbits/Lanyard').catch(() => undefined);
+    buildAllArt();
+  });
+}
+
 // Horizontal lanyard positions (fraction of the canvas width) for a row of 1, 2 or 3 cards.
 const ANCHORS_BY_COUNT: Record<number, number[]> = { 1: [0.5], 2: [0.385, 0.615], 3: [0.27, 0.5, 0.73] };
 
@@ -24,7 +57,7 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reducedMotion = useReducedMotion();
   const [near, setNear] = useState(false);
-  const [art, setArt] = useState<CardArt[] | null>(null);
+  const [art, setArt] = useState<CardArt[] | null>(() => (artCache.length ? [...artCache] : null));
   // The text animates first; the heavy WebGL lanyards start only once it has finished.
   const [textDone, setTextDone] = useState(false);
   // How many lanyards are mounted. They come in one at a time so their start-up work
@@ -84,7 +117,31 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
       { rootMargin: standalone ? '600px 0px' : '150% 0px' }
     );
     io.observe(el);
-    return () => io.disconnect();
+    // Backup check: an instant jump straight to the section (the "Team" link) can slip past the
+    // observer, so also look on scroll, and shortly after mounting.
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const h = window.innerHeight;
+      const margin = standalone ? 600 : h * 1.5;
+      if (r.top < h + margin && r.bottom > -margin) {
+        setNear(true);
+        stop();
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    const timers = [300, 1000, 2500].map((t) => window.setTimeout(check, t));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    function stop() {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      timers.forEach((t) => window.clearTimeout(t));
+      if (raf) cancelAnimationFrame(raf);
+    }
+    return stop;
   }, [standalone]);
 
   // Prepare early and quietly: fetch the 3D card code and draw the card artwork during idle time,
@@ -108,25 +165,16 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
 
   useEffect(() => {
     if (!prepare) return;
-    let alive = true;
-    const idle = (cb: () => void) => {
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 2000 });
-      else setTimeout(cb, 200);
-    };
     // One card at a time, publishing each as it is ready, so six cards never block the page at once.
-    idle(async () => {
-      // Only large screens use the 3D lanyards; smaller screens show the art as 2D cards.
-      if (window.matchMedia('(min-width: 1024px)').matches) import('./reactbits/Lanyard').catch(() => undefined);
-      const done: CardArt[] = [];
-      for (const m of TEAM_COPY.members) {
-        const card = await buildCardArt(m);
-        if (!alive) return;
-        done.push(card);
-        setArt([...done]);
-      }
-    });
+    // Cards drawn earlier in the visit (see warmTeamCards) are shown at once.
+    const publish = () => setArt(artCache.length ? [...artCache] : null);
+    artListeners.add(publish);
+    publish();
+    // Only large screens use the 3D lanyards; smaller screens show the art as 2D cards.
+    if (window.matchMedia('(min-width: 1024px)').matches) import('./reactbits/Lanyard').catch(() => undefined);
+    buildAllArt();
     return () => {
-      alive = false;
+      artListeners.delete(publish);
     };
   }, [prepare]);
 

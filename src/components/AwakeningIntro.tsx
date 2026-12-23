@@ -11,6 +11,7 @@ import { createNeuralAndMarqueeScene } from './intro/NeuralNetworkScene';
 import { INTRO_ENV_EVENT, VancelLogoIntro } from './VancelLogoIntro';
 import { CHAPTER_STOPS, INTRO_SCREENS, warpProgress } from './intro/timing';
 import { takeHomeLanding } from '../lib/router';
+import { jumpToSection } from '../lib/nav';
 import { whenIntroClockDone, whenIntroClockStarted } from './intro/clock';
 import { RUN_DISTANCE, RUN_START_X } from './intro/timing';
 import { renderPixelRatio } from '../lib/renderQuality';
@@ -580,6 +581,8 @@ export function AwakeningIntro() {
           // "visible" as the intro's starting state, so scrolling back up replays the walkthrough.
           if (sectionRef.current) sectionRef.current.style.opacity = '';
           goHome?.();
+          const hash = window.location.hash;
+          if (hash !== '#home') jumpToSection(hash);
         });
       });
     }

@@ -27,10 +27,6 @@ export function Publications() {
 
   return (
     <section ref={ref} id="publications" aria-labelledby="rs-pubs" className="mx-auto max-w-[1120px] px-6 pb-10 pt-36">
-      <p className="mb-4 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-cobalt">
-        <span className="h-px w-6 bg-cobalt/60" aria-hidden="true" />
-        Research
-      </p>
       <h2 id="rs-pubs" className="text-[clamp(2rem,4vw,3.2rem)] font-semibold leading-[1.05] tracking-[-0.035em]">
         Publications
       </h2>

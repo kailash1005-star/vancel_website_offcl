@@ -1,6 +1,6 @@
 # Vancel
 
-> Vancel designs, builds and runs private AI inside an organisation's own infrastructure, on data that is ready for it, with safety built in from the first day. Built for organisations where data cannot leave: banking, healthcare, the public sector, and manufacturing and energy.
+> Vancel builds an enterprise second brain: it designs, builds and runs private AI inside an organisation's own infrastructure, on data that is ready for it, with safety built in from the first day. Built for organisations where data cannot leave: banking, healthcare, the public sector, and manufacturing and energy.
 
 Vancel helps regulated organisations adopt AI without handing over their data. Most AI projects do not fail because the model is weak; they fail because the data is not ready, the risk team cannot say yes, or the cost and control sit with someone else. Vancel fixes those three things together.
 
@@ -20,8 +20,7 @@ Vancel helps regulated organisations adopt AI without handing over their data. M
 ## Key pages
 
 - [Home](https://www.vanceltech.com/): overview of private, safe AI for regulated enterprises
-- [Platform](https://www.vanceltech.com/platform): private AI, data engineering and AI safety, and how private on-premise AI compares with public AI services
+- [Services](https://www.vanceltech.com/services): Vancel's enterprise second brain: private AI, data engineering and AI safety, and how private on-premise AI compares with public AI services
 - [Research](https://www.vanceltech.com/research): research on explainability, causality and safe AI deployment in regulated settings
-- [Portfolio](https://www.vanceltech.com/portfolio): examples of private AI delivered in banking, healthcare, the public sector and energy
-- [Team](https://www.vanceltech.com/team): the people behind Vancel
+- [Team](https://www.vanceltech.com/team): the people behind Vancel (also on the homepage: https://www.vanceltech.com/#team)
 - [Contact](https://www.vanceltech.com/contact): request a private AI assessment

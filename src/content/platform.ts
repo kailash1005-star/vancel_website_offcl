@@ -1,5 +1,5 @@
 /*
- * Copy for the /platform page.
+ * Copy for the Services page (/services; it was /platform, which now redirects here).
  *
  * Headlines and body copy are taken word for word from SourceofTruth.md
  * ("Page 2: What we do"), as its global rules require. Demo screens use
@@ -7,12 +7,14 @@
  * none of it is a client result or a measured figure.
  */
 
-export const PLATFORM_SEO_TITLE = 'Platform | Private AI, data engineering and AI safety | Vancel';
+export const PLATFORM_SEO_TITLE = 'Services | Enterprise second brain: private AI, data and safety | Vancel';
 
 export const PRIMARY_CTA = 'Request a private AI assessment';
 
 export const HERO = {
-  eyebrow: 'Platform',
+  eyebrow: 'Services',
+  /** The key line of the page: shown large between the label and the headline. */
+  tagline: 'Enterprise second brain',
   heading: 'Making enterprise AI adoption possible, safely.',
   body: 'Most AI projects do not fail because the model is weak. They fail because the data is not ready, the risk team cannot say yes, or the cost and control sit with someone else. Vancel fixes those three things together.',
 };

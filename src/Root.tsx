@@ -1,15 +1,18 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
 import App from './App.tsx';
+import { warmTeamCards } from './components/TeamSection';
 import { normalizePath, requestHomeLanding, routableUrl } from './lib/router';
 import { applySeo } from './lib/seo';
 
 // Each extra page is its own chunk, so the homepage bundle is unchanged. Links are handled
 // client-side (no reload), and a page's chunk is fetched as soon as its link is hovered.
 const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
-  '/platform': () => import('./platform/PlatformPage.tsx').then((m) => ({ default: m.PlatformPage })),
+  // The Services page (its code still lives in src/platform; the old /platform address redirects here).
+  '/services': () => import('./platform/PlatformPage.tsx').then((m) => ({ default: m.PlatformPage })),
   '/research': () => import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
   '/team': () => import('./team/TeamPage.tsx').then((m) => ({ default: m.TeamPage })),
-  '/portfolio': () => import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
+  // Portfolio is hidden for now (see HIDDEN_ROUTES in lib/router.ts). Restore this line to bring it back.
+  // '/portfolio': () => import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
   '/contact': () => import('./contact/ContactPage.tsx').then((m) => ({ default: m.ContactPage })),
 };
 const PAGES = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
@@ -48,6 +51,15 @@ function trackPageView() {
 export function Root() {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
 
+  // An old or hidden address (/platform, /portfolio) opened in the app: show the right one in the bar.
+  useEffect(() => {
+    const raw = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (path !== raw) {
+      window.history.replaceState(null, '', path + window.location.hash);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const go = (url: URL) => {
       const next = normalizePath(url.pathname);
@@ -70,6 +82,8 @@ export function Root() {
       if (!a) return;
       const url = routableUrl(a);
       if (url) prefetch(normalizePath(url.pathname));
+      // About to jump to the homepage team: get the ID cards ready now.
+      if (url?.hash === '#team') warmTeamCards();
     };
     const onPop = () => {
       window.scrollTo(0, 0);
@@ -80,7 +94,12 @@ export function Root() {
     document.addEventListener('focusin', onHover);
     window.addEventListener('popstate', onPop);
     // Warm the other pages once the current one is idle.
-    const idle = window.setTimeout(() => Object.keys(LOADERS).forEach(prefetch), 4000);
+    const idle = window.setTimeout(() => {
+      Object.keys(LOADERS).forEach(prefetch);
+      // On the other pages, draw the team ID cards in idle time so "Team" opens them ready to use.
+      // (The homepage prepares them itself, after the intro, so they never compete with it.)
+      if (window.location.pathname !== '/') warmTeamCards();
+    }, 4000);
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('pointerover', onHover);

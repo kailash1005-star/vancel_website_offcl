@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { NAV_LINKS, PRIMARY_CTA } from '../content/homepage';
-import { navHref } from '../lib/nav';
+import { jumpToSection, navHref } from '../lib/nav';
 
 interface NavbarProps {
   /**
@@ -11,9 +11,14 @@ interface NavbarProps {
   variant?: 'deck' | 'page';
 }
 
-/** "Home" on the homepage skips the intro and lands on the home section. */
+/** "Home" on the homepage skips the intro and lands on the home section; other section links
+ *  (e.g. "Team") jump straight to their section. From other pages the router handles them. */
 function goHome(e: React.MouseEvent<HTMLAnchorElement>, href: string, isPage: boolean) {
-  if (href !== '#home' || isPage) return;
+  if (!href.startsWith('#') || isPage) return;
+  if (href !== '#home') {
+    if (jumpToSection(href)) e.preventDefault();
+    return;
+  }
   e.preventDefault();
   const detail = { handled: false };
   window.dispatchEvent(new CustomEvent('vancel:go-home', { detail }));

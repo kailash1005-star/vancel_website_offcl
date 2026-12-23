@@ -8,14 +8,25 @@ let pendingHome = false;
 export const requestHomeLanding = () => {
   pendingHome = true;
 };
-/** Read-and-clear, for AwakeningIntro. Also honours a direct visit to /#home. */
+/** Read-and-clear, for AwakeningIntro. Also honours a direct visit to /#home or to a
+ *  homepage section such as /#team (those skip the intro too). */
 export const takeHomeLanding = () => {
-  const wanted = pendingHome || window.location.hash === '#home';
+  const h = window.location.hash;
+  const wanted = pendingHome || (h.length > 1 && h !== '#top');
   pendingHome = false;
   return wanted;
 };
 
-export const normalizePath = (p: string) => p.replace(/\/+$/, '') || '/';
+/** Old addresses that now live elsewhere (the server redirects these too, see vercel.json). */
+const MOVED_ROUTES: Record<string, string> = { '/platform': '/services' };
+/** Pages that exist in the code but are not shown yet: they open the homepage instead. */
+const HIDDEN_ROUTES = ['/portfolio'];
+
+export const normalizePath = (p: string) => {
+  const path = p.replace(/\/+$/, '') || '/';
+  if (HIDDEN_ROUTES.includes(path)) return '/';
+  return MOVED_ROUTES[path] ?? path;
+};
 
 /** Is this anchor a same-site page link the router should handle? */
 export function routableUrl(a: HTMLAnchorElement, e?: MouseEvent): URL | null {

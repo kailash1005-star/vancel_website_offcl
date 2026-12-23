@@ -61,15 +61,17 @@ export const Stage = forwardRef<HTMLElement, StageProps>(function Stage(
   );
 });
 
-/** Chapter headline block: mono eyebrow, line-split headline, short body. */
+/** Chapter headline block: optional tagline, line-split headline, short body. The eyebrow is no
+ *  longer shown (it still names the chapter in the page's chapter rail). */
 export function Head({
-  eyebrow,
+  tagline,
   heading,
   body,
   size = 'md',
   as = 'h2',
 }: {
   eyebrow: string;
+  tagline?: string;
   heading: string;
   body?: string;
   size?: 'md' | 'lg';
@@ -77,10 +79,11 @@ export function Head({
 }) {
   return (
     <div className="mx-auto max-w-[min(92vw,880px)]">
-      <p className="mb-4 flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-cobalt">
-        <span className="h-px w-6 bg-cobalt/60" aria-hidden="true" />
-        {eyebrow}
-      </p>
+      {tagline && (
+        <p className="mb-4 font-display text-[clamp(2.4rem,5.6vw,4.6rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-cobalt">
+          {tagline}
+        </p>
+      )}
       <SplitText
         text={heading}
         tag={as}
@@ -94,7 +97,10 @@ export function Head({
         rootMargin="0px"
         className={cn(
           'block font-semibold tracking-[-0.035em] text-ink',
-          size === 'lg'
+          // With a tagline, the tagline is the big line and the headline sits under it, smaller.
+          tagline
+            ? 'text-[clamp(1.4rem,2.6vw,2.2rem)] leading-[1.3] tracking-[-0.025em]'
+            : size === 'lg'
             ? 'text-[clamp(2.4rem,5.6vw,4.9rem)] leading-[1.02]'
             : 'text-[clamp(1.9rem,4vw,3.35rem)] leading-[1.06]'
         )}
