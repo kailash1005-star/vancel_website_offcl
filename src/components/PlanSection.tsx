@@ -9,9 +9,9 @@ gsap.registerPlugin(ScrollTrigger);
 
 const PLAN_MEDIA = [
   {
-    image: '/assets/plan-assess.jpg',
-    alt: 'Engineering architecture planning and system review whiteboard',
-    position: 'center',
+    image: '/assets/plan-assess-scan.jpg',
+    alt: 'A beam of light scanning an enterprise system, representing an assessment of data, infrastructure and risk',
+    position: '65% center',
   },
   {
     image: '/assets/hero-data-layers.jpg',

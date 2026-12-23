@@ -283,13 +283,6 @@ export function PillarsSection() {
                       </li>
                     ))}
                   </ul>
-                  <a
-                    href={`#${pillar.id}`}
-                    className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[#F3F4F6]"
-                  >
-                    <span>{pillar.linkLabel}</span>
-                    <ArrowRight className="w-4 h-4 text-cobalt-light" aria-hidden="true" />
-                  </a>
                 </div>
               </article>
             );

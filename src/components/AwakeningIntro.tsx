@@ -759,20 +759,6 @@ export function AwakeningIntro() {
                     isActive ? 'pointer-events-auto' : 'pointer-events-none'
                   }`}
                 >
-                  <div className="overflow-hidden pb-1">
-                    <span
-                      className={`inline-block font-mono text-[11px] tracking-[0.28em] uppercase text-cobalt-soft transition-all duration-500 ease-expo ${
-                        isActive
-                          ? 'opacity-100 translate-y-0'
-                          : isPast
-                            ? 'opacity-0 -translate-y-full'
-                            : 'opacity-0 translate-y-full'
-                      }`}
-                    >
-                      {beat.eyebrow}
-                    </span>
-                  </div>
-
                   <h2
                     aria-label={beat.headline}
                     className="mt-3 pb-2 font-display font-semibold tracking-[-0.035em] leading-[1.1] text-white text-[clamp(1.85rem,3.6vw,3.35rem)]"
