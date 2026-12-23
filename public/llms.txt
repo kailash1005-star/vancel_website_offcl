@@ -1,0 +1,27 @@
+# Vancel
+
+> Vancel designs, builds and runs private AI inside an organisation's own infrastructure, on data that is ready for it, with safety built in from the first day. Built for organisations where data cannot leave: banking, healthcare, the public sector, and manufacturing and energy.
+
+Vancel helps regulated organisations adopt AI without handing over their data. Most AI projects do not fail because the model is weak; they fail because the data is not ready, the risk team cannot say yes, or the cost and control sit with someone else. Vancel fixes those three things together.
+
+## What Vancel does
+
+- **Private AI**: on-premise and local models, orchestration and pipelines that run inside the client's own data centre or private environment, behind their firewall. No data leaves, no per-token cost; air-gapped operation where required.
+- **Data engineering**: audits, ETL pipelines, cleaning, deduplication and labelling, and a governed warehouse so AI is built on data it can actually learn from.
+- **AI safety**: explainability, risk and impact assessment, monitoring and governance aligned with frameworks such as the NIST AI RMF, ISO/IEC 42001 and the EU AI Act.
+
+## How an engagement works
+
+1. Assess: review data, infrastructure and risk requirements, and say honestly what is possible.
+2. Prepare: clean and structure the data the AI will depend on.
+3. Deploy: run models and pipelines inside the client's environment.
+4. Govern: put monitoring, explainability and safety controls in place, and keep them working.
+
+## Key pages
+
+- [Home](https://www.vanceltech.com/): overview of private, safe AI for regulated enterprises
+- [Platform](https://www.vanceltech.com/platform): private AI, data engineering and AI safety, and how private on-premise AI compares with public AI services
+- [Research](https://www.vanceltech.com/research): research on explainability, causality and safe AI deployment in regulated settings
+- [Portfolio](https://www.vanceltech.com/portfolio): examples of private AI delivered in banking, healthcare, the public sector and energy
+- [Team](https://www.vanceltech.com/team): the people behind Vancel
+- [Contact](https://www.vanceltech.com/contact): request a private AI assessment
