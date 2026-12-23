@@ -13,6 +13,7 @@ import { CHAPTER_STOPS, INTRO_SCREENS, warpProgress } from './intro/timing';
 import { takeHomeLanding } from '../lib/router';
 import { whenIntroClockDone, whenIntroClockStarted } from './intro/clock';
 import { RUN_DISTANCE, RUN_START_X } from './intro/timing';
+import { renderPixelRatio } from '../lib/renderQuality';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -101,7 +102,7 @@ export function AwakeningIntro() {
     const width = window.innerWidth || host.clientWidth;
     const height = window.innerHeight || host.clientHeight;
     const isMobile = width < 768;
-    const pixelRatio = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
+    const pixelRatio = renderPixelRatio();
 
     // The heavy 3D world (WebGL renderer, studio, robot, particles) is built only after the logo
     // spin has finished and the browser has a quiet moment, so nothing competes with the logo.
@@ -298,6 +299,10 @@ export function AwakeningIntro() {
               wipe.p >= 1
                 ? 'polygon(0 0, 0 0, 0 0)'
                 : `polygon(${e + SKEW + BAND}% 0, 100% 0, 100% 100%, ${e - SKEW + BAND}% 100%)`;
+            // Fully wiped away: remove it from layout, so the logo's 3D scene and the silk
+            // background (which pause when off-screen) stop rendering behind the walkthrough.
+            // Scrolling back brings it back (display restored before the wipe reverses).
+            landing.style.display = wipe.p >= 1 ? 'none' : '';
           }
           if (band) {
             band.style.opacity = wipe.p > 0.001 && wipe.p < 0.999 ? '1' : '0';
@@ -542,8 +547,7 @@ export function AwakeningIntro() {
       if (!renderer || !host) return;
       const nw = window.innerWidth || host.clientWidth;
       const nh = window.innerHeight || host.clientHeight;
-      const mobile = nw < 768;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
+      renderer.setPixelRatio(renderPixelRatio());
       cameraRig.camera.aspect = nw / nh;
       cameraRig.camera.updateProjectionMatrix();
       renderer.setSize(nw, nh, false);

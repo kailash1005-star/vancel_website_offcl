@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PatternWaves from './PatternWaves';
 import { LogoMark3D, MARK_ARRIVE, MARK_LOCK } from './intro/LogoMark3D';
 import { Wordmark } from './intro/Wordmark';
-import { playOnIntroClock } from './intro/clock';
+import { playOnIntroClock, whenIntroClockStarted } from './intro/clock';
 
 /** The world around the mark (silk, marquee, crosshairs) appears as the mark nears the centre. */
 const ENV_REVEAL = MARK_ARRIVE - 0.4;
@@ -29,6 +29,24 @@ export function VancelLogoIntro() {
   const wordRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
   const silkRef = useRef<HTMLDivElement>(null);
+  const [silkReady, setSilkReady] = useState(reducedMotion);
+  useEffect(() => {
+    if (reducedMotion) {
+      setSilkReady(true);
+      return;
+    }
+    let idle = 0;
+    const stop = whenIntroClockStarted(() => {
+      const go = () => setSilkReady(true);
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(go, { timeout: 700 });
+      else idle = window.setTimeout(go, 150);
+    });
+    return () => {
+      stop();
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+      window.clearTimeout(idle);
+    };
+  }, [reducedMotion]);
   const tickerWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -151,6 +169,7 @@ export function VancelLogoIntro() {
         style={reducedMotion ? undefined : { opacity: 0 }}
         className="pointer-events-auto absolute inset-0 z-0"
       >
+        {silkReady && (
         <PatternWaves
           preset="silk"
           color="#3B82F6"
@@ -167,6 +186,7 @@ export function VancelLogoIntro() {
           speed={1.35}
           fadeSize={0.85}
         />
+        )}
       </div>
 
       {/* Subtle architectural cobalt ambient vignette for legibility */}

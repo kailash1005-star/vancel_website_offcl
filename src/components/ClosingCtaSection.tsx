@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { CLOSING_CTA_COPY } from '../content/homepage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MagneticButton } from './MagneticButton';
+import { renderPixelRatio } from '../lib/renderQuality';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,6 +14,24 @@ export function ClosingCtaSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
+  // The 3D particle field is created only when the section is about to come into view, so its
+  // set-up never competes with the intro at page load.
+  const [fieldNear, setFieldNear] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setFieldNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '120% 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
@@ -54,7 +73,7 @@ export function ClosingCtaSection() {
 
   // Subtle Three.js converging particle field (pauses when offscreen)
   useEffect(() => {
-    if (reducedMotion || !sectionRef.current || !canvasHostRef.current) return;
+    if (reducedMotion || !fieldNear || !sectionRef.current || !canvasHostRef.current) return;
     const host = canvasHostRef.current;
     const width = host.clientWidth || window.innerWidth;
     const height = host.clientHeight || 560;
@@ -66,7 +85,7 @@ export function ClosingCtaSection() {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(renderPixelRatio(), 1.5));
     renderer.setSize(width, height);
     host.appendChild(renderer.domElement);
 
@@ -142,7 +161,7 @@ export function ClosingCtaSection() {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, fieldNear]);
 
   return (
     <section

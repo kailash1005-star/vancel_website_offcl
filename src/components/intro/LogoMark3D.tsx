@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import gsap from 'gsap';
 import { MARK_OUTLINE } from './markOutline';
 import { playOnIntroClock } from './clock';
+import { renderPixelRatio } from '../../lib/renderQuality';
 
 /*
  * The Vancel mark as a 3D object in its own navy. It comes in from the left
@@ -83,7 +84,7 @@ export function LogoMark3D({
     if (!host) return;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(renderPixelRatio());
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Neutral keeps the brand blue saturated (ACES washes it toward lilac).
     renderer.toneMapping = THREE.NeutralToneMapping;

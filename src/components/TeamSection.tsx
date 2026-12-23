@@ -8,6 +8,8 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 // three.js + physics load in their own chunk, so the page text paints before they arrive.
 const Lanyard = lazy(() => import('./reactbits/Lanyard'));
 import { buildCardArt } from './teamCardArt';
+import { whenIntroClockDone } from './intro/clock';
+import { renderPixelRatio } from '../lib/renderQuality';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -32,9 +34,6 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
   );
   const GroupHeading = standalone ? 'h2' : 'h3';
-  // Only the rows near the viewport run their WebGL lanyards; the rest are released, so six
-  // canvases never compete for GPU memory at once.
-  const [live, setLive] = useState<boolean[]>(() => TEAM_COPY.groups.map(() => false));
   const groupRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
@@ -70,24 +69,6 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     };
   }, [wide, art]);
 
-  useEffect(() => {
-    const els = groupRefs.current.filter((el): el is HTMLDivElement => !!el);
-    if (!els.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        setLive((prev) => {
-          const next = [...prev];
-          entries.forEach((e) => {
-            next[Number((e.target as HTMLElement).dataset.group)] = e.isIntersecting;
-          });
-          return next;
-        });
-      },
-      { rootMargin: '120px 0px' }
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
 
   // Is the section close? The 3D cards mount only then (on the homepage, well ahead of arrival).
   useEffect(() => {
@@ -117,8 +98,12 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     }
     const go = () => setPrepare(true);
     window.addEventListener('vancel:intro-done', go, { once: true });
+    const stopClock = whenIntroClockDone(go);
     if (near) go(); // safety net: never wait if the visitor is already close
-    return () => window.removeEventListener('vancel:intro-done', go);
+    return () => {
+      window.removeEventListener('vancel:intro-done', go);
+      stopClock();
+    };
   }, [standalone, textDone, near]);
 
   useEffect(() => {
@@ -145,17 +130,40 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
     };
   }, [prepare]);
 
-  // Mount the lanyards one at a time, each in an idle moment, once the section is near.
+  // Mount the lanyards one at a time, in idle moments while the visitor is not scrolling, starting
+  // well before the section arrives. Their start-up work never lands in the middle of a scroll.
+  const lastScrollRef = useRef(0);
+  useEffect(() => {
+    const onScroll = () => {
+      lastScrollRef.current = performance.now();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   useEffect(() => {
     if (!art || !near || mounted >= art.length) return;
     let handle = 0;
-    const next = () => setMounted((n) => n + 1);
+    let timer = 0;
+    let cancelled = false;
+    const tryMount = () => {
+      if (cancelled) return;
+      // Still scrolling? Wait for a quiet moment.
+      if (performance.now() - lastScrollRef.current < 220) {
+        timer = window.setTimeout(tryMount, 160);
+        return;
+      }
+      setMounted((n) => n + 1);
+    };
     if (typeof window.requestIdleCallback === 'function') {
-      handle = window.requestIdleCallback(next, { timeout: 500 });
-      return () => window.cancelIdleCallback(handle);
+      handle = window.requestIdleCallback(tryMount, { timeout: 1200 });
+    } else {
+      timer = window.setTimeout(tryMount, mounted === 0 ? 0 : 200);
     }
-    handle = window.setTimeout(next, mounted === 0 ? 0 : 200);
-    return () => window.clearTimeout(handle);
+    return () => {
+      cancelled = true;
+      if (handle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(handle);
+      window.clearTimeout(timer);
+    };
   }, [art, near, mounted]);
 
   useEffect(() => {
@@ -271,19 +279,22 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                       {group.members.map((m, j) => {
                         const idx = start + j;
                         const card = art?.[idx];
-                        if (!card || idx >= mounted || !live[gi]) return null;
+                        const live3d = !!card && idx < mounted;
+                        const left = `${(ANCHORS_BY_COUNT[count]?.[j] ?? 0.5) * 100}%`;
                         return (
+                          <div key={m.name} className="contents">
+                            <HangingCardStandIn front={card?.front} left={left} hidden={live3d} />
+                            {live3d && (
                           <div
-                            key={m.name}
                             className="team-lanyard-in absolute inset-y-0 w-[760px] -translate-x-1/2"
-                            style={{ left: `${(ANCHORS_BY_COUNT[count]?.[j] ?? 0.5) * 100}%` }}
+                            style={{ left }}
                           >
                             <Suspense fallback={null}>
                               <Lanyard
                                 frontImage={card.front}
                                 backImage={card.back}
                                 strapImage={card.strap}
-                                maxPixelRatio={1.5}
+                                maxPixelRatio={Math.min(renderPixelRatio(), 1.5)}
                                 cornerRadius={0.15}
                                 gravity={0.6}
                                 size={0.4}
@@ -295,6 +306,8 @@ export function TeamSection({ standalone = false }: { standalone?: boolean }) {
                                 intro={false}
                               />
                             </Suspense>
+                          </div>
+                            )}
                           </div>
                         );
                       })}
@@ -391,6 +404,30 @@ function FlipCard({ label, front, back, delay }: { label: string; front?: string
           </span>
         </span>
       </button>
+    </div>
+  );
+}
+
+/**
+ * Desktop stand-in for a 3D lanyard card while it sets up: the same card art hanging from a
+ * strap, in the same place. Fades out as the live 3D card fades in over it.
+ */
+function HangingCardStandIn({ front, left, hidden }: { front?: string; left: string; hidden: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 flex -translate-x-1/2 flex-col items-center transition-opacity duration-[900ms] ease-out"
+      style={{ left, opacity: hidden ? 0 : 1 }}
+    >
+      <span className="h-[112px] w-9 rounded-b-sm bg-gradient-to-b from-[#0F172A] to-[#1E3A8A] shadow-inner ring-1 ring-[#2563EB]/40" />
+      <span className="-mt-1 h-4 w-12 rounded-sm bg-gradient-to-b from-slate-300 to-slate-400 shadow" />
+      <span className="mt-1 block aspect-[1024/1440] w-[255px] overflow-hidden rounded-[16px] bg-[#0F172A] shadow-[0_28px_60px_-24px_rgba(15,23,42,0.55)]">
+        {front ? (
+          <img src={front} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <span className="block h-full w-full animate-pulse bg-gradient-to-b from-[#1E293B] to-[#E2E8F0]" />
+        )}
+      </span>
     </div>
   );
 }

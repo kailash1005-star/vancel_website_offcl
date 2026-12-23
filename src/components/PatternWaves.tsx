@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import { Renderer, Program, Mesh, Triangle, RenderTarget, Texture } from 'ogl';
 
 import './PatternWaves.css';
+import { renderPixelRatio } from '../lib/renderQuality';
 
 type PresetName = 'silk' | 'ocean' | 'pond' | 'lines' | 'terminal' | 'mesh';
 type PatternName = 'dot' | 'square' | 'plus' | 'line' | 'glyph';
@@ -761,7 +762,7 @@ export function PatternWaves({
       height = Math.max(1, container.clientHeight);
       renderer.dpr = Math.min(
         window.devicePixelRatio || 1,
-        2,
+        renderPixelRatio(),
         Math.sqrt(PIXEL_BUDGET / (width * height))
       );
       renderer.setSize(width, height);

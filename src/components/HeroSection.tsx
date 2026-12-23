@@ -8,6 +8,7 @@ import { MagneticButton } from './MagneticButton';
 import Particles from './reactbits/Particles';
 import { INTRO_BASE_SCREENS, INTRO_SCREENS } from './intro/timing';
 import ShinyText from './reactbits/ShinyText';
+import { renderPixelRatio } from '../lib/renderQuality';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -404,7 +405,7 @@ export function HeroSection() {
             particleHoverFactor={0.6}
             clickBurst={false}
             opacity={0.45}
-            pixelRatio={1.5}
+            pixelRatio={Math.min(renderPixelRatio(), 1.5)}
           />
         </div>
       )}

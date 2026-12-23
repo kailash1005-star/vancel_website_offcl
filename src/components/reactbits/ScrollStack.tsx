@@ -300,7 +300,19 @@ const ScrollStack = ({
       rest = window.setTimeout(settle, 140);
     };
 
+    // Perf: skip all work while the stack is far from the viewport.
+    let near = true;
+    const nearObserver = new IntersectionObserver(
+      ([entry]) => {
+        near = entry.isIntersecting;
+        if (near) schedule();
+      },
+      { rootMargin: '50% 0px' }
+    );
+    nearObserver.observe(root);
+
     const onScroll = () => {
+      if (!near) return;
       schedule();
       if (!gliding) settleSoon();
     };
@@ -347,6 +359,7 @@ const ScrollStack = ({
       cancelAnimationFrame(glide);
       window.clearTimeout(rest);
       observer.disconnect();
+      nearObserver.disconnect();
       target.removeEventListener('scroll', onScroll);
       target.removeEventListener('wheel', onWheel);
       target.removeEventListener('pointerdown', onPress);
