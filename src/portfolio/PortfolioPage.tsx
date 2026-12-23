@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import StarBorder from '@/components/reactbits/StarBorder';
@@ -34,6 +34,13 @@ export function PortfolioPage() {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const glowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  // Phones and tablets (touch is the only input): swipe left/right to turn the wheel instead of
+  // scrolling through a long pinned section. Mouse and trackpad keep scroll-to-turn.
+  const [swipeMode] = useState(() => typeof window !== 'undefined' && ScrollTrigger.isTouch === 1);
+  const wheelPos = useRef({ pos: 0 });
+  const lastDragAt = useRef(0);
   const openTimer = useRef(0);
   const reducedMotion = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -72,7 +79,7 @@ export function PortfolioPage() {
     const ctx = gsap.context(() => {
       const state = { pos: 0 };
       layout(0);
-      gsap.to(state, {
+      if (!swipeMode) gsap.to(state, {
         pos: N - 1,
         ease: 'none',
         onUpdate: () => {
@@ -105,6 +112,96 @@ export function PortfolioPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reducedMotion]);
 
+  // Swipe mode: turn the wheel by whole cards.
+  const renderWheel = () => {
+    const pos = wheelPos.current.pos;
+    layout(pos);
+    setActive(((Math.round(pos) % N) + N) % N);
+  };
+  const turnTo = (target: number) => {
+    gsap.to(wheelPos.current, {
+      pos: target,
+      duration: reducedMotion ? 0 : 0.6,
+      ease: 'power3.out',
+      overwrite: true,
+      onUpdate: renderWheel,
+    });
+  };
+
+  // Swipe mode: the cards follow a sideways swipe on the wheel, then settle on the nearest card
+  // (a quick flick moves on to the next one). Up/down swipes still scroll the page.
+  useEffect(() => {
+    const wheel = wheelRef.current;
+    if (!swipeMode || !wheel) return;
+    const state = wheelPos.current;
+    let startX = 0;
+    let startY = 0;
+    let startPos = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let vx = 0;
+    let lock: 'x' | 'y' | null = null;
+    let tracking = false;
+    const step = () => Math.max(110, Math.min(200, wheel.clientWidth * 0.45)); // px per card
+
+    const onStart = (e: TouchEvent) => {
+      tracking = e.touches.length === 1 && wheel.contains(e.target as Node);
+      if (!tracking) return;
+      gsap.killTweensOf(state);
+      startX = lastX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startPos = state.pos;
+      lastT = performance.now();
+      vx = 0;
+      lock = null;
+    };
+    const onMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!tracking || !t) return;
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (!lock) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      }
+      if (lock !== 'x') return;
+      // A sideways swipe belongs to the wheel: keep the page still.
+      e.preventDefault();
+      e.stopPropagation();
+      const now = performance.now();
+      if (now > lastT) vx = (t.clientX - lastX) / (now - lastT);
+      lastX = t.clientX;
+      lastT = now;
+      state.pos = startPos - dx / step();
+      renderWheel();
+    };
+    const onEnd = () => {
+      tracking = false;
+      if (lock !== 'x') return;
+      lock = null;
+      lastDragAt.current = performance.now();
+      const projected = state.pos - (vx * 160) / step();
+      const target = Math.round(Math.max(state.pos - 1, Math.min(state.pos + 1, projected)));
+      turnTo(target);
+    };
+
+    // Listen on window in the capture phase: GSAP's touch scrolling takes sideways drags at the
+    // document level, so the wheel must see them first.
+    const cap = { capture: true };
+    window.addEventListener('touchstart', onStart, { capture: true, passive: true });
+    window.addEventListener('touchmove', onMove, { capture: true, passive: false });
+    window.addEventListener('touchend', onEnd, cap);
+    window.addEventListener('touchcancel', onEnd, cap);
+    return () => {
+      window.removeEventListener('touchstart', onStart, cap);
+      window.removeEventListener('touchmove', onMove, cap);
+      window.removeEventListener('touchend', onEnd, cap);
+      window.removeEventListener('touchcancel', onEnd, cap);
+      gsap.killTweensOf(state);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swipeMode, reducedMotion]);
+
   // Hover opens after a short dwell so sweeping the pointer across the arc doesn't flash panels.
   const hoverCard = (p: PortfolioProject) => {
     window.clearTimeout(openTimer.current);
@@ -119,7 +216,7 @@ export function PortfolioPage() {
   // Close on Escape, and as soon as the visitor scrolls on (the wheel keeps turning underneath).
   // On touch, a swipe on the panel itself is reading (it scrolls the panel), not leaving.
   useEffect(() => {
-    if (!focus) return;
+    if (!focus || swipeMode) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeFocus();
     const onScroll = () => closeFocus();
     const onTouchMove = (e: TouchEvent) => {
@@ -134,7 +231,72 @@ export function PortfolioPage() {
       window.removeEventListener('wheel', onScroll);
       window.removeEventListener('touchmove', onTouchMove);
     };
-  }, [focus]);
+  }, [focus, swipeMode]);
+
+  // Swipe mode, project open: the ✕ button or a tap outside closes it, and so do
+  // - a swipe down while the panel is at its top (like closing a sheet),
+  // - scrolling the page away from it.
+  // A sideways swipe moves to the next / previous project (the wheel turns along behind).
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!focus || !swipeMode || !overlay) return;
+    let startX = 0;
+    let startY = 0;
+    let atTop = true;
+    let lock: 'x' | 'down' | 'up' | null = null;
+    let done = false;
+    let tracking = false;
+    const openY = window.scrollY;
+
+    const onStart = (e: TouchEvent) => {
+      tracking = e.touches.length === 1 && overlay.contains(e.target as Node);
+      if (!tracking) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      atTop = overlay.scrollTop <= 0;
+      lock = null;
+      done = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!tracking || !t || done) return;
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (!lock) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        lock = Math.abs(dx) > Math.abs(dy) ? 'x' : dy > 0 ? 'down' : 'up';
+      }
+      if (lock === 'x') {
+        e.preventDefault();
+        if (Math.abs(dx) > 60) {
+          done = true;
+          const dir = dx < 0 ? 1 : -1;
+          const idx = PROJECTS.findIndex((p) => p.id === focus.id);
+          setFocus(PROJECTS[(idx + dir + N) % N]);
+          overlay.scrollTop = 0;
+          turnTo(Math.round(wheelPos.current.pos) + dir);
+        }
+      } else if (lock === 'down' && atTop && overlay.scrollTop <= 0 && dy > 90) {
+        done = true;
+        closeFocus();
+      }
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeFocus();
+    const onScroll = () => Math.abs(window.scrollY - openY) > 120 && closeFocus();
+
+    const cap = { capture: true };
+    window.addEventListener('touchstart', onStart, { capture: true, passive: true });
+    window.addEventListener('touchmove', onMove, { capture: true, passive: false });
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart, cap);
+      window.removeEventListener('touchmove', onMove, cap);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, swipeMode]);
 
   const current = PROJECTS[active];
 
@@ -187,7 +349,11 @@ export function PortfolioPage() {
           </div>
 
           {/* The wheel */}
-          <div className="pf-wheel absolute inset-x-0 bottom-0 top-[55%] z-10">
+          <div
+            ref={wheelRef}
+            className="pf-wheel absolute inset-x-0 bottom-0 top-[55%] z-10"
+            style={swipeMode ? { touchAction: 'pan-y' } : undefined}
+          >
             {WHEEL.map((p, i) => (
               <button
                 key={`${p.id}-${i}`}
@@ -195,7 +361,11 @@ export function PortfolioPage() {
                   cardRefs.current[i] = el;
                 }}
                 type="button"
-                onClick={() => setFocus(p)}
+                onClick={() => {
+                  // A swipe that ends on a card is a turn, not a tap.
+                  if (performance.now() - lastDragAt.current < 350) return;
+                  setFocus(p);
+                }}
                 onPointerEnter={(e) => e.pointerType === 'mouse' && hoverCard(p)}
                 onPointerLeave={leaveCard}
                 onFocus={() => setFocus(p)}
@@ -222,8 +392,9 @@ export function PortfolioPage() {
 
           {/* Project overview: hovered card expands on the left, overview on the right, the rest blurs */}
           <div
+            ref={overlayRef}
             aria-hidden={!focus}
-            className={`absolute inset-0 z-30 flex justify-center overflow-y-auto overscroll-contain px-6 pt-24 pb-10 transition-[opacity,backdrop-filter] duration-500 ease-out ${
+            className={`absolute inset-0 z-30 flex justify-center overflow-y-auto overscroll-contain px-6 ${swipeMode ? 'pt-36' : 'pt-24'} pb-10 transition-[opacity,backdrop-filter] duration-500 ease-out ${
               focus ? 'pointer-events-auto opacity-100 backdrop-blur-xl' : 'pointer-events-none opacity-0 backdrop-blur-0'
             } bg-[#05070B]/55`}
             onClick={(e) => e.target === e.currentTarget && closeFocus()}
@@ -293,6 +464,20 @@ export function PortfolioPage() {
             )}
           </div>
 
+          {swipeMode && (
+            <button
+              type="button"
+              onClick={closeFocus}
+              aria-label="Close project overview"
+              tabIndex={focus ? 0 : -1}
+              className={`absolute right-5 top-[5.5rem] z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition-opacity duration-300 ${
+                focus ? 'opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
+
           {/* Focus readout + progress */}
           <div className="absolute inset-x-0 bottom-6 z-20 mx-auto flex max-w-[1180px] items-end justify-between px-6 text-xs text-white/70">
             <p aria-live="polite" className="hidden sm:block">
@@ -309,7 +494,7 @@ export function PortfolioPage() {
               ))}
             </div>
             <p className="hidden items-center gap-2 sm:flex">
-              Scroll to turn <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {swipeMode ? 'Swipe to turn' : 'Scroll to turn'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </p>
           </div>
         </section>
