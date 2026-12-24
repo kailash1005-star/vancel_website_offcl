@@ -35,6 +35,11 @@ export const PAGE_SEO: Record<string, PageSeo> = {
     description:
       'How Vancel delivers private AI inside regulated organisations across banking, healthcare, the public sector and energy.',
   },
+  '/privacy': {
+    title: 'Privacy Policy | Vancel',
+    description:
+      'What the Vancel website collects, which cookies it uses and why, and how to change your choices or contact us about your data.',
+  },
   '/contact': {
     title: 'Request a private AI assessment | Vancel',
     description:

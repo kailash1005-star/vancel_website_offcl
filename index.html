@@ -1,13 +1,37 @@
 <!doctype html>
 <html lang="en" class="dark scroll-smooth">
   <head>
-    <!-- Google tag (Google Tag Manager container GTM-W9MLC5R9) -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W9MLC5R9"></script>
+    <!--
+      Cookie consent, set BEFORE Google Tag Manager loads: analytics is denied until the visitor
+      accepts in the cookie banner (src/components/CookieBanner.tsx, src/lib/consent.ts). A visitor
+      who accepted earlier (cookie "vancel_consent", version 1) starts as granted.
+    -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function () {
+        var analytics = 'denied';
+        try {
+          var m = document.cookie.match(/(?:^|; )vancel_consent=([^;]*)/);
+          var c = m && JSON.parse(decodeURIComponent(m[1]));
+          if (c && c.v === 1 && c.analytics === true) analytics = 'granted';
+        } catch (e) {}
+        gtag('consent', 'default', {
+          analytics_storage: analytics,
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          wait_for_update: 500
+        });
+        if (analytics === 'granted') {
+          window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+          window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' });
+        }
+      })();
       gtag('js', new Date());
     </script>
+    <!-- Google tag (Google Tag Manager container GTM-W9MLC5R9) -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W9MLC5R9"></script>
     <meta charset="UTF-8" />
     <!-- Favicon: the official Vancel logo file, used as-is everywhere (600x600, square) -->
     <link rel="icon" type="image/jpeg" sizes="600x600" href="/favicon.jpg" />

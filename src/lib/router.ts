@@ -20,7 +20,7 @@ export const takeHomeLanding = () => {
 /** Old addresses that now live elsewhere (the server redirects these too, see vercel.json). */
 const MOVED_ROUTES: Record<string, string> = { '/platform': '/services' };
 /** Pages that exist in the code but are not shown yet: they open the homepage instead. */
-const HIDDEN_ROUTES = ['/portfolio'];
+const HIDDEN_ROUTES = ['/portfolio', '/privacy'];
 
 export const normalizePath = (p: string) => {
   const path = p.replace(/\/+$/, '') || '/';

@@ -1,5 +1,6 @@
 import { NAV_LINKS } from '../content/homepage';
 import { jumpToSection, navHref } from '../lib/nav';
+import { openCookieSettings } from '../lib/consent';
 
 export function Footer() {
   return (
@@ -35,6 +36,17 @@ export function Footer() {
               {item.label}
             </a>
           ))}
+          {/* Privacy Policy link: restore once /privacy is published (see HIDDEN_ROUTES in lib/router.ts).
+          <a href="/privacy" className="text-sm text-slate-300 hover:text-white transition-colors">
+            Privacy Policy
+          </a> */}
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="text-sm text-slate-300 hover:text-white transition-colors"
+          >
+            Cookie settings
+          </button>
         </nav>
       </div>
     </footer>

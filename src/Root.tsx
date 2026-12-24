@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
 import App from './App.tsx';
 import { warmTeamCards } from './components/TeamSection';
+import { CookieBanner } from './components/CookieBanner';
 import { normalizePath, requestHomeLanding, routableUrl } from './lib/router';
 import { applySeo } from './lib/seo';
 
@@ -14,6 +15,9 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   // Portfolio is hidden for now (see HIDDEN_ROUTES in lib/router.ts). Restore this line to bring it back.
   // '/portfolio': () => import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
   '/contact': () => import('./contact/ContactPage.tsx').then((m) => ({ default: m.ContactPage })),
+  // Privacy Policy is hidden until the company details are filled in (src/content/privacy.ts).
+  // Restore this line, remove '/privacy' from HIDDEN_ROUTES and restore the two links to publish it.
+  // '/privacy': () => import('./privacy/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })),
 };
 const PAGES = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
 const prefetched = new Set<string>();
@@ -124,14 +128,18 @@ export function Root() {
 
   const Page = PAGES[path];
   return (
-    <div key={path} className="route-in">
-      {Page ? (
-        <Suspense fallback={<div className="min-h-screen bg-[#05070B]" />}>
-          <Page />
-        </Suspense>
-      ) : (
-        <App />
-      )}
-    </div>
+    <>
+      <div key={path} className="route-in">
+        {Page ? (
+          <Suspense fallback={<div className="min-h-screen bg-[#05070B]" />}>
+            <Page />
+          </Suspense>
+        ) : (
+          <App />
+        )}
+      </div>
+      {/* Outside the page so it stays put across page switches */}
+      <CookieBanner />
+    </>
   );
 }
